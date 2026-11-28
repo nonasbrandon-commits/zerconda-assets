@@ -1,0 +1,25 @@
+import timing from './hospital-phone-timing-v492.json';
+import pa from './hospital-pa-timing-v492.json';
+export function createHospitalDeskAudio(){
+ let context=null,bus=null,phoneGain=null,buffer=null,noise=null,source=null,pending=null,phoneStart=0,nextCall=5,nextKey=0,time=0,voiceRetry=0,clicks=0,calls=0,nearPhone=false,currentPhoneGain=0,currentKeyGain=0;
+ let paBuffer=null,paPending=null,paSource=null,paRetry=0,paPresentSeconds=0,paCalls=0;
+ function unlock(){if(!context){const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return;context=new C();bus=context.createGain();bus.gain.value=1;bus.connect(context.destination);phoneGain=context.createGain();phoneGain.gain.value=0;phoneGain.connect(bus);noise=context.createBuffer(1,Math.ceil(context.sampleRate*.028),context.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);}context.resume().catch(()=>{});}
+ addEventListener('pointerdown',unlock,{passive:true});addEventListener('keydown',unlock);
+ function stop(){if(source){try{source.stop();}catch{}source=null;}phoneStart=0;}
+ function stopPa(){if(paSource){try{paSource.stop();}catch{}paSource=null;}}
+ addEventListener('visibilitychange',()=>{if(context)bus.gain.setTargetAtTime(document.hidden?0:1,context.currentTime,.08);if(document.hidden){stop();stopPa();paPresentSeconds=0;nextCall=time+12;}});
+ async function verifiedPart(p){const r=await fetch(new URL('./'+p.file,import.meta.url));if(!r.ok)throw Error('Hospital audio '+r.status);const b=await r.arrayBuffer(),h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');if(h!==p.sha256)throw Error('Hospital audio integrity mismatch');return b;}
+ function load(){if(buffer||pending||!context||time<voiceRetry)return;pending=Promise.all(timing.audioParts.map(verifiedPart)).then(parts=>new Blob(parts).arrayBuffer()).then(b=>context.decodeAudioData(b)).then(b=>buffer=b).catch(()=>{voiceRetry=time+15;nextCall=time+15;}).finally(()=>pending=null);}
+ function loadPa(){if(paBuffer||paPending||!context||time<paRetry)return;paPending=verifiedPart(pa).then(b=>context.decodeAudioData(b)).then(b=>paBuffer=b).catch(()=>paRetry=time+15).finally(()=>paPending=null);}
+ function click(gain){if(!context||context.state!=='running'||!noise)return;const n=context.createBufferSource(),filter=context.createBiquadFilter(),g=context.createGain();n.buffer=noise;n.playbackRate.value=.88+Math.random()*.25;filter.type='bandpass';filter.frequency.value=1100+Math.random()*900;filter.Q.value=.65;const t=context.currentTime;g.gain.setValueAtTime(.00001,t);g.gain.exponentialRampToValueAtTime(gain,t+.002);g.gain.exponentialRampToValueAtTime(.00001,t+.027);n.connect(filter);filter.connect(g);g.connect(bus);n.start();n.onended=()=>{n.disconnect();filter.disconnect();g.disconnect();};clicks++;}
+ function update(dt,{phoneDistance=Infinity,typingDistance=Infinity,typing=false,visible=true,hospitalPresent=false}={}){
+  dt=Math.min(.1,Math.max(0,dt));time+=dt;const present=hospitalPresent&&visible&&!document.hidden;if(present)paPresentSeconds+=dt;else{paPresentSeconds=0;stopPa();}
+  nearPhone=visible&&phoneDistance<12&&!document.hidden;currentPhoneGain=nearPhone ? .48*Math.pow(Math.max(0,1-phoneDistance/12),1.5)*(paSource ? .30:1):0;currentKeyGain=visible&&typingDistance<7&&!document.hidden ? .035*Math.pow(Math.max(0,1-typingDistance/7),2):0;if(!context)return;
+  phoneGain.gain.setTargetAtTime(currentPhoneGain,context.currentTime,.15);
+  if(present){loadPa();if(paBuffer&&!paSource&&paPresentSeconds>=pa.intervalSeconds&&context.state==='running'){paSource=context.createBufferSource();paSource.buffer=paBuffer;const gain=context.createGain();gain.gain.value=.48;paSource.connect(gain);gain.connect(bus);const playing=paSource;playing.onended=()=>{playing.disconnect();gain.disconnect();if(paSource===playing)paSource=null;};playing.start();paCalls++;paPresentSeconds-=pa.intervalSeconds;}}
+  if(nearPhone){load();if(buffer&&!source&&time>=nextCall&&context.state==='running'){source=context.createBufferSource();source.buffer=buffer;source.connect(phoneGain);phoneStart=context.currentTime;calls++;const playing=source;source.onended=()=>{playing.disconnect();if(source===playing){source=null;phoneStart=0;nextCall=time+70;}};source.start();}}else if(source){stop();nextCall=time+12;}
+  if(typing&&currentKeyGain>.0001&&context.currentTime>=nextKey){click(currentKeyGain);nextKey=context.currentTime+.085+Math.random()*.16;}
+ }
+ function speech(){if(!source||!context||!nearPhone)return{speaking:false,listening:false};const elapsed=context.currentTime-phoneStart,line=timing.lines.find(l=>elapsed>=l.start&&elapsed<l.end);return{speaking:!!line,listening:!line,elapsed,line:line?.text};}
+ return{update,speech,unlock,stats:()=>({ready:!!buffer,unlocked:context?.state==='running',clicks,calls,phoneGain:currentPhoneGain,keyGain:currentKeyGain,paReady:!!paBuffer,paCalls,paPresentSeconds,paPlaying:!!paSource,...speech()})};
+}

@@ -1,0 +1,1401 @@
+[
+  {
+    "name": "midnight-new",
+    "source": {
+      "author": "Zizian1987 (https://sketchfab.com/493caf85284a49b4a090c9c6eb1935)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/midnight-lace-aa5aaaafb3d04ace97a12c5ea00edf2e",
+      "title": "Midnight Lace"
+    },
+    "originalSHA256": "8cbe246f6a1a85e32031acfecb382a895164b6ceeeaa90182ff09ca1bee6c366",
+    "optimizedSHA256": "3bcf1e17ba546feb5784ba98b601b1e9de5bc124985d147766d39c73f15d7bf5",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "midnight-new-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "373afd4b68b6c7c9e1ee4d4898d75e543ff58b3aa4a9c54a9a593582dbd3bcbf"
+      },
+      {
+        "file": "midnight-new-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "30c912c1e7a71e884c9e8d5242cb8c7e99cba579f67618b6fd4be217a8293829"
+      },
+      {
+        "file": "midnight-new-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "b0bba8dc39ef7c8e14b815563efa97712f0fbc2c3bcd0c63cea02c68ec6be3ed"
+      },
+      {
+        "file": "midnight-new-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "261ce9839c3fbb04da680480f4b76120ab47ed491d4465871f85ed7f75d35804"
+      },
+      {
+        "file": "midnight-new-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "3e2e4fd68064af13fcab50eded1a009819e552a20751f142f23e0b127f7a7eee"
+      },
+      {
+        "file": "midnight-new-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "e00b92f94d973ecd73d5dfbe792294f22fe19400d36bbdde6755f54c794089f2"
+      },
+      {
+        "file": "midnight-new-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "dd08eb06dfdd32f0aae5d71b617ef4d4a63ed9cb7195bfb2d6783685eca43807"
+      },
+      {
+        "file": "midnight-new-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "6dc3a2a53a0795a87ffa9c6a2c36a60f05feb5c5dc8c11d7ea8ea577bbccd9de"
+      },
+      {
+        "file": "midnight-new-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "217d2aa65b55b8bf33559e6a386c60f0763306b827c41b1d8618dccab16113a4"
+      },
+      {
+        "file": "midnight-new-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "880d5af9549a3260efa5e89348afa8a36b5469ffb7b051f39f681a2263b78fd9"
+      },
+      {
+        "file": "midnight-new-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "36e77759de656af3ec1a2e940e68346f8b3d00702436902aebf3d31cfa174f2c"
+      },
+      {
+        "file": "midnight-new-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "9e6a8d473bf897cfb5c5acaa40b61bc0704b0fbda8ea3a1d935e0956c6faf12d"
+      },
+      {
+        "file": "midnight-new-v491-12.bin",
+        "bytes": 98304,
+        "sha256": "458e3bf266e39572cd1b3cbf4ff915e098de4267d072feb42737cd93a3669c42"
+      },
+      {
+        "file": "midnight-new-v491-13.bin",
+        "bytes": 98304,
+        "sha256": "0743b24b32c83006ad28c76c8de74925384739c26a712a88cff04e67c50012c1"
+      },
+      {
+        "file": "midnight-new-v491-14.bin",
+        "bytes": 98304,
+        "sha256": "cf53b2a9b0dd804d58a8c7ea5bfd6b0a7389fc48c989a143c1c097fd499b1e0b"
+      },
+      {
+        "file": "midnight-new-v491-15.bin",
+        "bytes": 98304,
+        "sha256": "12bae51084a3242b689adbd733d5b6191f945bd9b08d889b32b6af0b27bbd87e"
+      },
+      {
+        "file": "midnight-new-v491-16.bin",
+        "bytes": 98304,
+        "sha256": "9a7df9a4538d6bf213e29bf73eb8c260d7b09a2470902f3f99152ddcc0966549"
+      },
+      {
+        "file": "midnight-new-v491-17.bin",
+        "bytes": 98304,
+        "sha256": "7aae4df59342ee262eb7cb497591cb7978971f55e739cc0b5ecf034543a276d2"
+      },
+      {
+        "file": "midnight-new-v491-18.bin",
+        "bytes": 98304,
+        "sha256": "0d9bf72a7fed3f86a15cec8bf9d37d7bf2aed663c9c655b72d393bc1e2965799"
+      },
+      {
+        "file": "midnight-new-v491-19.bin",
+        "bytes": 98304,
+        "sha256": "1dcaa66da7a955bf479533aa0a1b80e9c160dd7e45501ee68513202191cf13fc"
+      },
+      {
+        "file": "midnight-new-v491-20.bin",
+        "bytes": 98304,
+        "sha256": "fb0e5590b258f3b55750e2bca8c022ddda19811a80577231927dda67dd8ad57c"
+      },
+      {
+        "file": "midnight-new-v491-21.bin",
+        "bytes": 98304,
+        "sha256": "68254a1bbee0704370bfc07e43ff5462def16ab9dc69762726ea34b247f9a774"
+      },
+      {
+        "file": "midnight-new-v491-22.bin",
+        "bytes": 72249,
+        "sha256": "89ae3ed5116e718c3e3be884ede97e18b35e22644ce0a83478f430e0018c0ac8"
+      }
+    ]
+  },
+  {
+    "name": "zoe",
+    "source": {
+      "author": "bestoftikthots (https://sketchfab.com/bestoftikthots)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/zoe-91717aea2e58487d94fccbd8f369edae",
+      "title": "Zoe"
+    },
+    "originalSHA256": "c1db9a6621aaa9c99a8e23a0b92b131b2aab8a3d2a360637bbcaac15201aded2",
+    "optimizedSHA256": "05cb5e0454dae22c5cf51d49ef354b297a10f64750d74c9a26946d4d6fe7a440",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "zoe-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "ea5cee520008f45e3ffbfc9fb6b527f0bbeae60ccb7258f59c410a6d5b4e07c8"
+      },
+      {
+        "file": "zoe-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "51f3911339537fd26bc32483fbdae925d980de52f2dc4ac8eafcd0d23da0f93c"
+      },
+      {
+        "file": "zoe-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "29f17dda0bacfb5d8de19973b2142e9ba99040a23f676e842cc8b5da7c561bb0"
+      },
+      {
+        "file": "zoe-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "de082854b2fa1b8a5417703e19a22b584e99e15b65ec4230930b65d488e8dcad"
+      },
+      {
+        "file": "zoe-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "3e006a23c660456a656fd0a50bb10f9e6e629a7587edc64b28157bfc036ab5f4"
+      },
+      {
+        "file": "zoe-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "1ffbc8b1a9272ff4724c7bacbc0373d69ee3b1d33444664daa0266bcc995a816"
+      },
+      {
+        "file": "zoe-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "8a344b28c0cbbe0f239865a310aeee4f213e5c4e147cbfa625c398802e62fc98"
+      },
+      {
+        "file": "zoe-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "d660c100e1b1913d22ee0aa404c8afbd947c4717837e4ea9edbae99e64deb39f"
+      },
+      {
+        "file": "zoe-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "0a3ba822df7f58d9d507af29595d62bd51ef964f3ef3e7075701de75193aa227"
+      },
+      {
+        "file": "zoe-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "fbb0a3a97bdffc60649ff143f48efa21277482a3878cfb6e21c19a55e44d3994"
+      },
+      {
+        "file": "zoe-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "34181bf79f445b3569fb2f89259c81735d52a02ad1eb9425247dfff6e84ecd3c"
+      },
+      {
+        "file": "zoe-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "059888db76a505e69565db6f806700be4c6fa20aa4ea13fb69af70be05f97ad1"
+      },
+      {
+        "file": "zoe-v491-12.bin",
+        "bytes": 98304,
+        "sha256": "40c346050970030deacd4260f7ec7b44612469deebe471e330a975d9d6c2f086"
+      },
+      {
+        "file": "zoe-v491-13.bin",
+        "bytes": 98304,
+        "sha256": "b5ff01e307062ce66dfab0e19c8316ce78ca8d4857e84c39b43d0ff4b1a9b2f0"
+      },
+      {
+        "file": "zoe-v491-14.bin",
+        "bytes": 98304,
+        "sha256": "2aa728503ff38b18c6dc9c8e7ae666e976406d3e7b9d8d9dc1de9c72ff3d3da0"
+      },
+      {
+        "file": "zoe-v491-15.bin",
+        "bytes": 98304,
+        "sha256": "347bc8c81f521b4d6476e9485a35f373f509fd26e2f1e0e8bede65763513f32f"
+      },
+      {
+        "file": "zoe-v491-16.bin",
+        "bytes": 98304,
+        "sha256": "def28002afd1e38e0ad954c14fbb210c9b8e12c6081d2414b43478abb1cfb4a2"
+      },
+      {
+        "file": "zoe-v491-17.bin",
+        "bytes": 98304,
+        "sha256": "869d00f67348d30fa5e9f0106ac4d6a75680ed24dd88541fae8cbd4e71ed093f"
+      },
+      {
+        "file": "zoe-v491-18.bin",
+        "bytes": 98304,
+        "sha256": "039ff78bee71e4c605e66632b22eb817ae2f189bebfcbe158fd3677c70444c30"
+      },
+      {
+        "file": "zoe-v491-19.bin",
+        "bytes": 98304,
+        "sha256": "418587efa6cb7af51ac5518dbb629723c2e9f25f03c893ceee7387ccc8cb3067"
+      },
+      {
+        "file": "zoe-v491-20.bin",
+        "bytes": 98304,
+        "sha256": "bb8339b7b563aa3a4cfa0c977df8455c2ef957b4ebc3d32eed632323635efdff"
+      },
+      {
+        "file": "zoe-v491-21.bin",
+        "bytes": 98304,
+        "sha256": "305cd32c621820c647cab5cc17201f5f5174b69683bf53122b844b8324dd55c3"
+      },
+      {
+        "file": "zoe-v491-22.bin",
+        "bytes": 98304,
+        "sha256": "7d6fb093bcd899ef233724ad65d3bfdd4109d00f8009f8bd5c5a92e6e74f8536"
+      },
+      {
+        "file": "zoe-v491-23.bin",
+        "bytes": 98304,
+        "sha256": "76cf15f04ee76a14c751165f0c06253f9fc6f088d89f4fc40f0b0443d086c6c4"
+      },
+      {
+        "file": "zoe-v491-24.bin",
+        "bytes": 98304,
+        "sha256": "24a7f259121aaab9820335dc74bb5cb1b2e81025fa035b886efce7ed2b5fbf92"
+      },
+      {
+        "file": "zoe-v491-25.bin",
+        "bytes": 98304,
+        "sha256": "0f6d6ee1a2b4e94a0f886946b5e3ec3343760083fba1eaccb9dc1e3787d67657"
+      },
+      {
+        "file": "zoe-v491-26.bin",
+        "bytes": 98304,
+        "sha256": "d9490df7984b4a170cf5b9e585d239b95a4ab7e7b34006a35bfc297feebb884f"
+      },
+      {
+        "file": "zoe-v491-27.bin",
+        "bytes": 98304,
+        "sha256": "cdf2d19104af7aa17699be13dc32a8bce8657cfd266092a9626e63c90e44cabe"
+      },
+      {
+        "file": "zoe-v491-28.bin",
+        "bytes": 98304,
+        "sha256": "7284a2df22b9c8f77b5b54062cdf10f36a9bdbdb19cd775c83369a669ff09e0f"
+      },
+      {
+        "file": "zoe-v491-29.bin",
+        "bytes": 98304,
+        "sha256": "8b203cb05d88df5abee29fac8363a9cd457449bd3178fe587216224c85c165de"
+      },
+      {
+        "file": "zoe-v491-30.bin",
+        "bytes": 98304,
+        "sha256": "40f4e17bd866f2c7ed1f6c8edc4babfeadddc98e4bfa12182ce088d876d10f60"
+      },
+      {
+        "file": "zoe-v491-31.bin",
+        "bytes": 98304,
+        "sha256": "8ad1866a59d216688512fba088536faa8edc1a90f51a84285f4b2c27f3cc1c3b"
+      },
+      {
+        "file": "zoe-v491-32.bin",
+        "bytes": 98304,
+        "sha256": "e5206ec969375de74c46e72453a87a15080d98c017eb6d2eb816e410ed235732"
+      },
+      {
+        "file": "zoe-v491-33.bin",
+        "bytes": 98304,
+        "sha256": "7b6eb14cd5bab5ad45c658260737da87fb93b3eec14c701f9547bc55269769d4"
+      },
+      {
+        "file": "zoe-v491-34.bin",
+        "bytes": 98304,
+        "sha256": "8e4ba8caf4f25b2bc4f0331b32058ce1162a9c58ff2f9cd448ad1629433053a6"
+      },
+      {
+        "file": "zoe-v491-35.bin",
+        "bytes": 98304,
+        "sha256": "f7d4712eeaf78f0fedd06faa80c6f1a4d4f266d9c9db4486dd6025f977e05be3"
+      },
+      {
+        "file": "zoe-v491-36.bin",
+        "bytes": 98304,
+        "sha256": "ed586f9a16f05caee6714bb9ff4bf6c1a0dcbca1e6af57779372f7d0e5152712"
+      },
+      {
+        "file": "zoe-v491-37.bin",
+        "bytes": 98304,
+        "sha256": "1033308324738b038cbd88fd7fb3a34c564efb59bf919ce662e2cf0fd2d3016b"
+      },
+      {
+        "file": "zoe-v491-38.bin",
+        "bytes": 48870,
+        "sha256": "3fab83ef2aba46a964f85e3d4a4bb9903443e81198c2a62949d04da1457cad2a"
+      }
+    ]
+  },
+  {
+    "name": "club-background",
+    "source": {
+      "author": "Jungle Jim (https://sketchfab.com/jungle_jim)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/background-people-add-on-for-blender-90c6afc1f0374bed98ecf404d9ce228c",
+      "title": "Background People add-on for Blender"
+    },
+    "originalSHA256": "d6bc71ab63790dcad18068c1b6b54eb0ba352e8505b0ca23834cf777b5af8983",
+    "optimizedSHA256": "8129b9cecb40d1660610751ade080c11bb1f10cd17479714338281f041805d42",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "club-background-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "8a9ad51471efb36646cb7bad71f5aaaa8d9ffaeeebfa134b32023b0f9196cdf6"
+      },
+      {
+        "file": "club-background-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "bc8901c0b31a36bb38a90ed5caeeebf961412caa9df40b7690727a930abd706d"
+      },
+      {
+        "file": "club-background-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "e14c5ae2bce57e5ab7a70ceba83e7020762dd325989ee3a59672526f99c68e7c"
+      },
+      {
+        "file": "club-background-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "2901dd148b45b6f8ad2fe41201810c48f164e9135a41a4a7b0bfd7732afbe792"
+      },
+      {
+        "file": "club-background-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "7f1b6b21156baebdd3129ab709a6ade288301e051df453a728b7a0f90f867e28"
+      },
+      {
+        "file": "club-background-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "945e58273c97e19c90572f6a03a88c6dc246f5b39fc6b983a1a9e2bd5e0b6f44"
+      },
+      {
+        "file": "club-background-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "da6a296233c6b98614ce28de7c088ad50e606db340a0c2960cd31178b86536f4"
+      },
+      {
+        "file": "club-background-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "cbfa53e1e8339c1001278b71f0759f1ad3f4b530aa53aaf20738864a234dad0f"
+      },
+      {
+        "file": "club-background-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "13ebf3def4a9129c3c4b0711133f6422c111c73c8ea5fb68246a80c0b37755d6"
+      },
+      {
+        "file": "club-background-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "0a5de48ae240a5d90ba19f97ae97b3e74421288919b1e6bf76849100af9a73fd"
+      },
+      {
+        "file": "club-background-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "99101d4e31cdeb02c830df9370de27f34ff760d5678be9ff383b6db655c16e12"
+      },
+      {
+        "file": "club-background-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "765ec37b78f8cc223db11f1801eb727612fe58cefc4ded8b32c4a32044a3579e"
+      },
+      {
+        "file": "club-background-v491-12.bin",
+        "bytes": 98304,
+        "sha256": "e2e58df68de99aa5740572833efb7faf4d3be534486deaebbfea6ddbea2e727c"
+      },
+      {
+        "file": "club-background-v491-13.bin",
+        "bytes": 98304,
+        "sha256": "b0eb4dff8f6753b3f8d34b2b23cfc24b05d876e161c6e3ce81ba401fd6bae16f"
+      },
+      {
+        "file": "club-background-v491-14.bin",
+        "bytes": 98304,
+        "sha256": "1519d4eea47eb71586985333b8043afb5d00dbd841ff80dde9dd6be0c024558e"
+      },
+      {
+        "file": "club-background-v491-15.bin",
+        "bytes": 98304,
+        "sha256": "76eee37b9b04c7a8538c046f37820fd8a10bcdd708ce1b4580142e152a491dea"
+      },
+      {
+        "file": "club-background-v491-16.bin",
+        "bytes": 81557,
+        "sha256": "0c0e6cbd5d72ea9064f56312ccc8ec051a47102e9e95731d68057e17578c5c2e"
+      }
+    ]
+  },
+  {
+    "name": "club-dancer",
+    "source": {
+      "author": "3D Arena (https://sketchfab.com/Jamesaalam)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/walking-and-dancing-woman-87fcc917c1c049acac1e449fcad4dc9e",
+      "title": "walking and dancing woman"
+    },
+    "originalSHA256": "cb2731c463d363871084a1aab2abd2ccb3610d0004898f98b346d0186185b97a",
+    "optimizedSHA256": "bb48adbd4bd5fd117e660abaff5fcbb62cfa748cf602c545bf167d075d0a2d50",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "club-dancer-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "b31434d401f276f0d518d1deda3fb737a954cef3c4783ae48d4adeaadb84cddd"
+      },
+      {
+        "file": "club-dancer-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "08eeddd8201e6bacd81df39e95c216095ede81afa0b082f76b13b4d5d186250b"
+      },
+      {
+        "file": "club-dancer-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "3c2887a810284fadc24c6fd691901a96dbd130bc17d026bab20718db69d96bdc"
+      },
+      {
+        "file": "club-dancer-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "b4a717c234207f67530bea0f43ef3f843606b80e7f68449c2a3d51c02baf4ac3"
+      },
+      {
+        "file": "club-dancer-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "1c53e2f20725753868a8528d99604c2c35b9fcb10fc7a6ac2e9b7f311dd2e6d8"
+      },
+      {
+        "file": "club-dancer-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "11aaf4379a619d50e5352f42a5088bda555484930c350d25a8cc61875f2beb21"
+      },
+      {
+        "file": "club-dancer-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "5085368d5398a63eaf937004e1899eee29a4c6c1846cc8ee7e70e6faca031ac7"
+      },
+      {
+        "file": "club-dancer-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "5e8e155402b26683c79e6f5d32359f235a606d81c2930772a65058a017d867c7"
+      },
+      {
+        "file": "club-dancer-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "e0167c8b5b338db6747624a52a2ab98038d9f4ed75d4bbe6ec0bd4a4cdd7ca9a"
+      },
+      {
+        "file": "club-dancer-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "eed8cbe755a2cc1aacff3a2b917cc681f31391beb24f5e8099cd962b5f3f837c"
+      },
+      {
+        "file": "club-dancer-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "b8800792a6aafc669d05be7c5e7f8a22dbd9db54648a2117ddbfb080a0c73cad"
+      },
+      {
+        "file": "club-dancer-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "f93d45e310df5c42d8981269437c8752c082e1285dc349ebc8dfc93f58be42f1"
+      },
+      {
+        "file": "club-dancer-v491-12.bin",
+        "bytes": 98304,
+        "sha256": "9a75a4009c367a8cb7a9428ee1689843bfb9751f038e8d1f32af5de4c4c64b4f"
+      },
+      {
+        "file": "club-dancer-v491-13.bin",
+        "bytes": 98304,
+        "sha256": "7731805b6921f12dd20aeffc067abd552ea707ae8aaea25cf094bf483d8d6644"
+      },
+      {
+        "file": "club-dancer-v491-14.bin",
+        "bytes": 98304,
+        "sha256": "24d867982c10043c8168344f8a6bbf4aa6d16cdeac78d25430a8a7fc389e33b2"
+      },
+      {
+        "file": "club-dancer-v491-15.bin",
+        "bytes": 98304,
+        "sha256": "50b3f11dbd0c8376633de9d1ffa83afff0bce61ee653acadccff5f90ee5b5f17"
+      },
+      {
+        "file": "club-dancer-v491-16.bin",
+        "bytes": 98304,
+        "sha256": "94bbe1a140a90c1617f187db746e949c97a25c4cb775faa74ecae0f6c5343035"
+      },
+      {
+        "file": "club-dancer-v491-17.bin",
+        "bytes": 98304,
+        "sha256": "4c7572d8d06b6ff0ec1ec00b7bedf827157472ee70cce8897e7f1ae894e46481"
+      },
+      {
+        "file": "club-dancer-v491-18.bin",
+        "bytes": 98304,
+        "sha256": "71bc880bd9502d8182a4fc6f70d7b07a952addd1eab1b652d312e51f4e3c22b9"
+      },
+      {
+        "file": "club-dancer-v491-19.bin",
+        "bytes": 98304,
+        "sha256": "6b28ee535775e8a042cfc6b2298b199c7da7b6456592bed1ec28f964d54b7b48"
+      },
+      {
+        "file": "club-dancer-v491-20.bin",
+        "bytes": 98304,
+        "sha256": "99337c2830604ff068ef4d452d23fc947b119a64458e49c1833c27215ef29e17"
+      },
+      {
+        "file": "club-dancer-v491-21.bin",
+        "bytes": 98304,
+        "sha256": "efc1ddc957448f11ec5e4cceac2d3f38573d0ad03ed2155894ef881560f1d5dd"
+      },
+      {
+        "file": "club-dancer-v491-22.bin",
+        "bytes": 98304,
+        "sha256": "4f8a499857f81af0c10da2819c81e8afdecfc8e7873275eff0e64a3206b964e2"
+      },
+      {
+        "file": "club-dancer-v491-23.bin",
+        "bytes": 98304,
+        "sha256": "3cbff056168762f005f9cae3b5833894ee28e0614bade94223cb3c63307bf24e"
+      },
+      {
+        "file": "club-dancer-v491-24.bin",
+        "bytes": 98304,
+        "sha256": "4e6a6d57c4ff6c3eb0319c2104c615445d3f6facbfb98b9b04bb6d97327d77df"
+      },
+      {
+        "file": "club-dancer-v491-25.bin",
+        "bytes": 98304,
+        "sha256": "49a87f2c261794e0c5770c2692d4794406c6dcc21097cc608c1f94e61a21a976"
+      },
+      {
+        "file": "club-dancer-v491-26.bin",
+        "bytes": 98304,
+        "sha256": "c1738539348377e1f8ed747222aa68495255630ebb32c2e494bb330a406e455a"
+      },
+      {
+        "file": "club-dancer-v491-27.bin",
+        "bytes": 98304,
+        "sha256": "9785a33013bd59de2d766ff040baf963b0e4acc580acef81d2d3bd791354c9be"
+      },
+      {
+        "file": "club-dancer-v491-28.bin",
+        "bytes": 98304,
+        "sha256": "cf47a28caec2d598f71f1a7c7c185c6c04e7534ca8f4d9a9f5e6b0cce4bc6c47"
+      },
+      {
+        "file": "club-dancer-v491-29.bin",
+        "bytes": 98304,
+        "sha256": "406e56d3553195f9b2fe5841f95dbde246dea00efc83f968e985dd5ce317f229"
+      },
+      {
+        "file": "club-dancer-v491-30.bin",
+        "bytes": 98304,
+        "sha256": "3cef069bda292354007f0ea08bfc32abfdb37ad6be9829bbb65f1158b7600e82"
+      },
+      {
+        "file": "club-dancer-v491-31.bin",
+        "bytes": 98304,
+        "sha256": "7b3c24fb3f2d93fa1d763fa19218b2e6b85550c3c47b0410ebdbbcaacfa58c37"
+      },
+      {
+        "file": "club-dancer-v491-32.bin",
+        "bytes": 98304,
+        "sha256": "691aa68d94c8cc6af73bd737e34ac036d6f23019401c5899d4beac47e2f1bc92"
+      },
+      {
+        "file": "club-dancer-v491-33.bin",
+        "bytes": 98304,
+        "sha256": "d881f12fc85957fb69c3a938769c517a45ca714c9cc76872502bde6a03d1ae96"
+      },
+      {
+        "file": "club-dancer-v491-34.bin",
+        "bytes": 98304,
+        "sha256": "417483ae6c572662b77b195632a4bb74cb7aa1e7524e083b610c71981357e553"
+      },
+      {
+        "file": "club-dancer-v491-35.bin",
+        "bytes": 98304,
+        "sha256": "35ba0c1f5d92fdd2a7a8aae236c7a46afc855106d6e895dd842500a57053e6b4"
+      },
+      {
+        "file": "club-dancer-v491-36.bin",
+        "bytes": 98304,
+        "sha256": "512d59c7f902d63686706dea15a9ec5fae9efaccef5c1b0816f9a84a9d246589"
+      },
+      {
+        "file": "club-dancer-v491-37.bin",
+        "bytes": 98304,
+        "sha256": "df38656cee9531217c1444e8bddfbe2a554565def05d31f36cd60de0e4ab8224"
+      },
+      {
+        "file": "club-dancer-v491-38.bin",
+        "bytes": 98304,
+        "sha256": "7e68e51126722d15bd242d089d44bf0648462d1b50b11223c40b219f6d2aa60e"
+      },
+      {
+        "file": "club-dancer-v491-39.bin",
+        "bytes": 98304,
+        "sha256": "ed5c6c4bf992973735c1a1dd9c8b85dba37b42c4fc7c8f55d00791c6cd9aab4b"
+      },
+      {
+        "file": "club-dancer-v491-40.bin",
+        "bytes": 98304,
+        "sha256": "3850867e5da6534f7bccc4ccf2777e4f4178ef981c4bfd9def8614033cf67083"
+      },
+      {
+        "file": "club-dancer-v491-41.bin",
+        "bytes": 98304,
+        "sha256": "2ace28ebb6389ae737009d1d786d9ed8a044555962dd8f2a50a82c8419ea1dd6"
+      },
+      {
+        "file": "club-dancer-v491-42.bin",
+        "bytes": 98304,
+        "sha256": "000cfa6371d555832fd3be0fcae1bceb0406e138539640f84cd4cf41d14ea3d0"
+      },
+      {
+        "file": "club-dancer-v491-43.bin",
+        "bytes": 98304,
+        "sha256": "37e9148b54b0c0abbca4d28fcc41819ccc1f720dae2db217f5e92db632b4a997"
+      },
+      {
+        "file": "club-dancer-v491-44.bin",
+        "bytes": 98304,
+        "sha256": "8528c547039c61097daf179018e9b40d36ea9776401d533f3782ee174c6d9242"
+      },
+      {
+        "file": "club-dancer-v491-45.bin",
+        "bytes": 98304,
+        "sha256": "66e38f0bfb4ebe06bb3d8bc98ade4f24d89b1bb8bb5b83b9f3d2d9048807ce2a"
+      },
+      {
+        "file": "club-dancer-v491-46.bin",
+        "bytes": 98304,
+        "sha256": "5029109c8b0d626ccd445e272fd2d287d6ba6d2bd433842f1dc74078898e98f6"
+      },
+      {
+        "file": "club-dancer-v491-47.bin",
+        "bytes": 98304,
+        "sha256": "a3f54e87e3163c00ed61d965f0d1ba27fcb97cd97ec65b10bf7ca2dc16d3b2be"
+      },
+      {
+        "file": "club-dancer-v491-48.bin",
+        "bytes": 98304,
+        "sha256": "27f13466f6d0231a0e586fd87c3b539d89db0dddb9aae2b915831e3672509f5c"
+      },
+      {
+        "file": "club-dancer-v491-49.bin",
+        "bytes": 98304,
+        "sha256": "b00aefdf8ebd8aed84a2c22dfac68bc3343c5ae40bf6b6d9edbe0620b74b9e71"
+      },
+      {
+        "file": "club-dancer-v491-50.bin",
+        "bytes": 98304,
+        "sha256": "0df9abfb53ae83d829080a0f03a8349ed09a0333c97830bc1f1bcc992f61b34f"
+      },
+      {
+        "file": "club-dancer-v491-51.bin",
+        "bytes": 72072,
+        "sha256": "18c4ce1484ea85eb733e6d83aac7ea0e1d1ce8f0fb649af74187fd76657dadd7"
+      }
+    ]
+  },
+  {
+    "name": "military-man",
+    "source": {
+      "author": "samsikua (https://sketchfab.com/samsikua)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/military-man-2d530d73ba274709bc2a28aa81ee7276",
+      "title": "Military man"
+    },
+    "originalSHA256": "bc50f97e502ae6bf245bf95a50c1f37f2853366978ee48126bc85ee159cc798e",
+    "optimizedSHA256": "c3a637fd9b7cf9f0af3b40785ec728a8cb048414630fd868bf0f20256d4eec79",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "military-man-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "3ce4d21c38fef312b32344ba3accbb4bee3c51a3d256d7502b068289869113a3"
+      },
+      {
+        "file": "military-man-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "719c3f51c8b0067a8a05fac6b34dff2a18ceeb452e44c88d0a904d790bb4b5fc"
+      },
+      {
+        "file": "military-man-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "5a01fb8198e3f5c6565480e6858b7b7733f885573a8d3d99163387debb7c481a"
+      },
+      {
+        "file": "military-man-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "9dc314a68458e4b34bb73dcac70d98a6ce0d03b4fabd5b672eeae2e8983855ad"
+      },
+      {
+        "file": "military-man-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "99bfb7d6e17bbf2c8c55bb26a777581517de9ab106ef711a6fbd6ca00f93115c"
+      },
+      {
+        "file": "military-man-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "e3f5b78bd63084a5c3f3e6a29d71f64f1a69a604afefbb272d581092b34e06ae"
+      },
+      {
+        "file": "military-man-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "936c4633d754a543de9cce24f4225fdbddbddbb55381ed43834bc301b5f89b10"
+      },
+      {
+        "file": "military-man-v491-07.bin",
+        "bytes": 12322,
+        "sha256": "f699f2a2590f42fe801c96765ab5fa5dd7cd9402ce0e4e5b3c724dc6c910a6a4"
+      }
+    ]
+  },
+  {
+    "name": "tactical-soldier",
+    "source": {
+      "author": "ItsKrish7 (https://sketchfab.com/f1ec06ea1594482bb780a65d0f9afb)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533",
+      "title": "Modern Tactical Soldier"
+    },
+    "originalSHA256": "15e46fb667e85eddb86149f7216488c18118211e763b8efe6cc962944612a271",
+    "optimizedSHA256": "07568fb892c972a431def907e32e12f1a1ad966f24f916e7bcd9a9461d1d80fe",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "tactical-soldier-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "98bdfa67e20c7f1f69d95f41c5622cb3121d6ec4d2b13d364c537901d737005d"
+      },
+      {
+        "file": "tactical-soldier-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "7520493cc4fb50c2c68d4a45c18837a2896c6d45b0bd34032a200e87379b23f7"
+      },
+      {
+        "file": "tactical-soldier-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "290d8d5eccf4b1e7a3735e9697ec08efc4869243870dee9873b2657ba2d2c7d3"
+      },
+      {
+        "file": "tactical-soldier-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "990346a7e3d2791ead1239896e72719fdf6d7fcd495f7eea29fe3772244dc38e"
+      },
+      {
+        "file": "tactical-soldier-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "fe9007aac1c6bda975ebea22c72ba785fb6b107e0c8dbdb40f780be10dcef052"
+      },
+      {
+        "file": "tactical-soldier-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "cb56304ef32fafd12a4eecc9caa4f6ae89b72454c78dda0e09e721f8269caefd"
+      },
+      {
+        "file": "tactical-soldier-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "049d03cedd630c1b4522556b5d986b8c095f613b1393f93ba4add8106c4ffaea"
+      },
+      {
+        "file": "tactical-soldier-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "c76810a852ba5f3e71c6efe2d725eae5dcac5b87b12a60eaad98862985f19bf8"
+      },
+      {
+        "file": "tactical-soldier-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "19b4a314d3703f6d6502b09ad83fddff9dc706baa9995bcfbfec54f9f7529fb5"
+      },
+      {
+        "file": "tactical-soldier-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "91eb4fce4ceb4f78d01e5dae7056bb6e4bb63c35f679690ab4f25fff08df13ab"
+      },
+      {
+        "file": "tactical-soldier-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "7eae7969e511cdea17646551a3866cb4e473a9789af2998acb883c848cb4877a"
+      },
+      {
+        "file": "tactical-soldier-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "eb79276d59d756c45208e50c13703a6675b65db71b93312382bd93dc876d235b"
+      },
+      {
+        "file": "tactical-soldier-v491-12.bin",
+        "bytes": 98304,
+        "sha256": "ac6d2abb51a96ff2a2b763e5c8cce5d93f1e57def9d3c35737471b4f1b8f6d93"
+      },
+      {
+        "file": "tactical-soldier-v491-13.bin",
+        "bytes": 98304,
+        "sha256": "d8f620fd01168a612d6f8f0e003e3cd947ec3e0836d6b0aa8e5e303b189d5201"
+      },
+      {
+        "file": "tactical-soldier-v491-14.bin",
+        "bytes": 98304,
+        "sha256": "2701fab79aff95a45560318a74b6b486c8a50990f1dc6568bdfd95bbed02b621"
+      },
+      {
+        "file": "tactical-soldier-v491-15.bin",
+        "bytes": 98304,
+        "sha256": "2a248510705e1e63fb7b91a8ae04f9e3543b844d8a2b9817f98bb896594499ce"
+      },
+      {
+        "file": "tactical-soldier-v491-16.bin",
+        "bytes": 98304,
+        "sha256": "374332d2fbfab4b6efde892f02918b0820ed8625704a81bd4d843a9666001070"
+      },
+      {
+        "file": "tactical-soldier-v491-17.bin",
+        "bytes": 98304,
+        "sha256": "36e3d8c1750a79d3d4462a70a35ec788407abbd6f52339383ace0cbafd0732c5"
+      },
+      {
+        "file": "tactical-soldier-v491-18.bin",
+        "bytes": 98304,
+        "sha256": "d6885d324988bc831a3d7cd78d43dad333f3ba1948e76be9fd860356f0137e96"
+      },
+      {
+        "file": "tactical-soldier-v491-19.bin",
+        "bytes": 98304,
+        "sha256": "876e06b525c9f7595d5c10ff85cf15702fec8d34c6783570b860c6dc9726537e"
+      },
+      {
+        "file": "tactical-soldier-v491-20.bin",
+        "bytes": 98304,
+        "sha256": "972f774215b2a32c4f8d86954e4d1a3a968b673bcfa865618b037860f4ca759a"
+      },
+      {
+        "file": "tactical-soldier-v491-21.bin",
+        "bytes": 98304,
+        "sha256": "606fd3456e5e3a031eeba1e3a4e294714b08b8b891dbbe48556a0cec430f133e"
+      },
+      {
+        "file": "tactical-soldier-v491-22.bin",
+        "bytes": 98304,
+        "sha256": "fdef64c4bd804197753edce85524a5edf59bc1dcb0bdd56314c79cd8d5e73ae4"
+      },
+      {
+        "file": "tactical-soldier-v491-23.bin",
+        "bytes": 98304,
+        "sha256": "ce6c6a9e67501f43a112a33c246a73da79aba0be0e22bf29735caec771d0924c"
+      },
+      {
+        "file": "tactical-soldier-v491-24.bin",
+        "bytes": 98304,
+        "sha256": "8d9099986817a9f7bc8b1aa7f637c492427f9e7da8553010ee0a531e3b7e44a2"
+      },
+      {
+        "file": "tactical-soldier-v491-25.bin",
+        "bytes": 98304,
+        "sha256": "0660c274fbe3199ed9f09694cf02bb56c7da589d4b257b04b71ba3c847318f76"
+      },
+      {
+        "file": "tactical-soldier-v491-26.bin",
+        "bytes": 98304,
+        "sha256": "43a2a26ad400e551bbde587072809e2c47011df1498ebbc885fe9252c1f58ec1"
+      },
+      {
+        "file": "tactical-soldier-v491-27.bin",
+        "bytes": 98304,
+        "sha256": "5c3250d29bbfa2e2248fb668c9b89f85dab476721536a5019048009cc5fceb7b"
+      },
+      {
+        "file": "tactical-soldier-v491-28.bin",
+        "bytes": 98304,
+        "sha256": "82fa2e7a20cde7b55c3f0ca431481bb695c37dd384c568719bd8245136b13162"
+      },
+      {
+        "file": "tactical-soldier-v491-29.bin",
+        "bytes": 98304,
+        "sha256": "9b16581ab7e41e2a7b00fdcb2b7dc61635b255b7889e9188cf47a21b89eaa8e6"
+      },
+      {
+        "file": "tactical-soldier-v491-30.bin",
+        "bytes": 98304,
+        "sha256": "281b08d8d43d49a0895615c740baae1319817a4c44c0b4cb8a9bced4d25a9d00"
+      },
+      {
+        "file": "tactical-soldier-v491-31.bin",
+        "bytes": 98304,
+        "sha256": "11b736b0c18b651c920f407eecb49fabf87c4a579876fb54d7b097636cc5b4f9"
+      },
+      {
+        "file": "tactical-soldier-v491-32.bin",
+        "bytes": 25306,
+        "sha256": "6b82eb815a204472a0ac09894866ba11e79109431083503c998e9fa20a049956"
+      }
+    ]
+  },
+  {
+    "name": "military-truck",
+    "source": {
+      "author": "Raphael Escamilla (https://sketchfab.com/Raffey)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/military-truck-d3a85af5faef4fddb217b3fce073614c",
+      "title": "Military Truck"
+    },
+    "originalSHA256": "604a141a83b4e3d3e3f85b93b4c99cddba489751571b9c1bb373ec4579e8c0e7",
+    "optimizedSHA256": "32c36f3fc7bbdfe00a78d54d7f1f5e01bb57fa4fa00d221661c12d568bf04f26",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "military-truck-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "ff4e949da641b2c9302e8b0c5e1b8a8c0339d389cae36d886b325286a3da8d53"
+      },
+      {
+        "file": "military-truck-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "f1ebfb149e649389bd635ec14d8a51d36d660085f8c2911722f859cd91bd3506"
+      },
+      {
+        "file": "military-truck-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "5e5e9627c5598a2ce77a725c69620154bedb8bdc52bde4ef465e82577eda030a"
+      },
+      {
+        "file": "military-truck-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "347a4f096cf13191c78090fe5993a65fd40a98a927033dae87e88196bfb2d9d5"
+      },
+      {
+        "file": "military-truck-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "49ecc315db9d0a74bf0fd8cf7ff1299b921500b6d10534258c6fd62afe8b8346"
+      },
+      {
+        "file": "military-truck-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "1b65628ce7b090cec70a51681382d96ccdcd5f3ee67eb607e68373f768569f2f"
+      },
+      {
+        "file": "military-truck-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "3c6925c675f17c916e53ce774bdf32778c75c118235ab94e0d49ae5fac36fa3e"
+      },
+      {
+        "file": "military-truck-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "5d2c3ff08ccaa1b5af6c50c7840d525051fdc0656b230539003843f5f73ab10d"
+      },
+      {
+        "file": "military-truck-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "a61dfcb455a3a67296c96fc327438b1fb2b592dd8b429b6148b267219079fe5e"
+      },
+      {
+        "file": "military-truck-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "7c54f0eb6a6c700ec3ed0834cdb2ba7139bcb65f1e148685ce37136c8ce15adb"
+      },
+      {
+        "file": "military-truck-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "5a933ad695179cd5d762f39c79ea1d5e68bc90babcafce431391eff3ea331208"
+      },
+      {
+        "file": "military-truck-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "09347dd33681768bd683290e2ea1e46214f08c45a27d4e51e1732cb03c501471"
+      },
+      {
+        "file": "military-truck-v491-12.bin",
+        "bytes": 98304,
+        "sha256": "66361a05ee43e7d07495ed3de8c7de5adf2ce280961fb889305f68d2e85fc46c"
+      },
+      {
+        "file": "military-truck-v491-13.bin",
+        "bytes": 98304,
+        "sha256": "ba1ccac33e1dee319c7860d3edb51e0c32756d6a4d14a67159e202d1239b1994"
+      },
+      {
+        "file": "military-truck-v491-14.bin",
+        "bytes": 98304,
+        "sha256": "3bde49456e6ae8e8e34d0bd49a4b6522f011fd17162f685f51e951232976e916"
+      },
+      {
+        "file": "military-truck-v491-15.bin",
+        "bytes": 98304,
+        "sha256": "938344bc36187061a049190299f8d03ac7cef46ab35e98950a627889a0898b31"
+      },
+      {
+        "file": "military-truck-v491-16.bin",
+        "bytes": 98304,
+        "sha256": "9102bad0b89709eecf72583da3441564fb5ef92489b6d71f2fe93552fb547245"
+      },
+      {
+        "file": "military-truck-v491-17.bin",
+        "bytes": 98304,
+        "sha256": "612b92dedf3272f75282db2508e6037ba6415a7c401adc1f90c4160eb3ddc6dc"
+      },
+      {
+        "file": "military-truck-v491-18.bin",
+        "bytes": 98304,
+        "sha256": "e8bc2973307961c9b3db821f86cc4b85cacc87756fb88104f4e58aad77fc4b9c"
+      },
+      {
+        "file": "military-truck-v491-19.bin",
+        "bytes": 98304,
+        "sha256": "b37840e1ed01134c873a823a6f55084df5ff734ccf3a3fefa18d9e0cf275f255"
+      },
+      {
+        "file": "military-truck-v491-20.bin",
+        "bytes": 98304,
+        "sha256": "030b2f4901167436c778aade360c22beaf7debdfbfd8aeb20ae64ad1d0523f4a"
+      },
+      {
+        "file": "military-truck-v491-21.bin",
+        "bytes": 86633,
+        "sha256": "85b451a05ba8c45ad1f02a7113a8bd13d72cb0ed5cbae5ee4736a3a81cda4e7d"
+      }
+    ]
+  },
+  {
+    "name": "hospital-doctor",
+    "source": {
+      "author": "Chenchanchong (https://sketchfab.com/Chenchanchong)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/doctor-cd00f4c4b7714bb88f7c1af12a91cf6e",
+      "title": "doctor"
+    },
+    "originalSHA256": "90956cda664a5a0e6e311dcb6f92bc9840010fa31e2ff74ec6dc11d2acf21ff9",
+    "optimizedSHA256": "fcae64d782a83983f9553895aa9b3dc8160c1b9e5b15a45a6f5eb6bc4da543b9",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "hospital-doctor-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "460b65e6fc60afefac5c1e57a7b017df813a408d86f19056b83aee827c6da368"
+      },
+      {
+        "file": "hospital-doctor-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "8eb29683564f25987b67fcbeacac6625cc9ab72614d143b749d903c81d183790"
+      },
+      {
+        "file": "hospital-doctor-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "88b47f906757dd6d6798129c4ef0b353fa1935950ff006d06730eb05080438b2"
+      },
+      {
+        "file": "hospital-doctor-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "13db0aefa72e85d1f29145deab60daf6264caab2a27b9ef580c8d1e339dd995f"
+      },
+      {
+        "file": "hospital-doctor-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "9dda31e89e707ca9c429f599da20e871f50af6f5cddc6b5e5bdbe0f485ca6e52"
+      },
+      {
+        "file": "hospital-doctor-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "62a38f2e48a7a1d5fdb546bb9427d5be9e9f72f0db8e3a7956faa9d1be0076fd"
+      },
+      {
+        "file": "hospital-doctor-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "b72430f60ab4ee2f9b85176c0a7b1d7e2b9d57a8df18f6c84a479e0256f05ed2"
+      },
+      {
+        "file": "hospital-doctor-v491-07.bin",
+        "bytes": 81867,
+        "sha256": "82816123d2d2099fe371b90f0b7bef518fd3ce9881b2beb6e37a38668d8a7e55"
+      }
+    ]
+  },
+  {
+    "name": "hospital-doctor2",
+    "source": {
+      "author": "Box Games (https://sketchfab.com/Box_Games)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/doctor-31c09ab8b098489b8c46712650e45bac",
+      "title": "Doctor"
+    },
+    "originalSHA256": "e18ff0d36c7d0a33edad262a223a56c87f1d2abe48192d50fd0e46079d3a4d7d",
+    "optimizedSHA256": "f984f130f1530398b9b6987a40957aa49f802effd0b37b4a609a58e12c2084eb",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "hospital-doctor2-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "9e1d8271a4e1c197b5a60d92bdd13a99d56218fdd2411d177aa97fa2609355f9"
+      },
+      {
+        "file": "hospital-doctor2-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "19a736d7cbb6b21504bb3b218f42e5728a05c5a69fa58ac304d368e775ce9d00"
+      },
+      {
+        "file": "hospital-doctor2-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "7b2a84fe2afa935e6647e2435248386b365e7ed196838eab29bf040780eca806"
+      },
+      {
+        "file": "hospital-doctor2-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "f5857fe9395139a12a336fe6b22882aca903322ce1eae33b3f29818f6aa34d95"
+      },
+      {
+        "file": "hospital-doctor2-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "7575f90f673f943d0e2290231c07ba41cd1d1224c590b32009bc3f5095e02642"
+      },
+      {
+        "file": "hospital-doctor2-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "46f56474c3b254ce65c694cb54057f5281a88d3a04d11bb0740e0d4e3c68be81"
+      },
+      {
+        "file": "hospital-doctor2-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "ff40f117a2b5cf5df60439c63ed6aa995f97aa872c1288f9382640c0d7d9ac70"
+      },
+      {
+        "file": "hospital-doctor2-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "ee0b6fb50ab1dad4f1eb46861920b6f19149972b6cb0bad83de50f2aaf9d793b"
+      },
+      {
+        "file": "hospital-doctor2-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "2535caa4b55c0e59316f61712e14244895dd7e9374d5e3b2f13ee95a37386327"
+      },
+      {
+        "file": "hospital-doctor2-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "51f7787b00e8f5000549ee83e690b9ea4526323a427a0dc2e44f28ed9e96180a"
+      },
+      {
+        "file": "hospital-doctor2-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "dd7f1b7cba8e7343fa1b58799b964309395585ee9cfd91831c6593a1fa5b932f"
+      },
+      {
+        "file": "hospital-doctor2-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "d82e3196130c192f111f87546da35a4e6ae838b1b0e05c47abb9bada73d92a75"
+      },
+      {
+        "file": "hospital-doctor2-v491-12.bin",
+        "bytes": 91307,
+        "sha256": "0e2cf067f4b23a69703a9343328856a10c07f58494a4ab2197afc5e208974a44"
+      }
+    ]
+  },
+  {
+    "name": "hospital-doctor3",
+    "source": {
+      "author": "BrushDip (https://sketchfab.com/BrushDip)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/doctor-sketchfab-weekly-13-mar23-9c89a438a5e940e59a0f9a07c22d6ade",
+      "title": "Doctor - Sketchfab Weekly - 13 Mar'23"
+    },
+    "originalSHA256": "e5d3cb1bcc71bd3372b0c2d556646a230520f3b1f04308d4e4698122763d6bf4",
+    "optimizedSHA256": "05f00a17edaaaaefb468d1fec8558b419ec3489fce56c9ecc32bcabbce3ad050",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "hospital-doctor3-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "d2185b36a1b1d62aaa01f6491b017a0d74e743475266207cd7d0b9de7c9ecc0f"
+      },
+      {
+        "file": "hospital-doctor3-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "b15c41d7806265ce680844695221e3a8260e726d9a68f5f7b7252cfb511d45ad"
+      },
+      {
+        "file": "hospital-doctor3-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "7e16d76faa44fc8ee69bd83cba25d3425d250f1f4eb1a0d02ffb5ef79d48edc4"
+      },
+      {
+        "file": "hospital-doctor3-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "2f2cffbe72d79a115187297a8b26ccf40ad29c421a22a10c3b66dc34b6b93d23"
+      },
+      {
+        "file": "hospital-doctor3-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "e071e4abb7a0667b8bd89402702fbb210ffc60030d089ac23153c730f5b29c59"
+      },
+      {
+        "file": "hospital-doctor3-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "df6bb7e024c2c8a52e60c2acaa5ee20197fc84c1c5208c4932656c7f32411c73"
+      },
+      {
+        "file": "hospital-doctor3-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "073d5642f3f44ceb366877c0404fd6bd21f48f955f4cbfab15aa652052d9861c"
+      },
+      {
+        "file": "hospital-doctor3-v491-07.bin",
+        "bytes": 53398,
+        "sha256": "9b7b2456936fa9b98f69303c9581a1a71d1b5532ff68ecac166bcd4c57d93e8c"
+      }
+    ]
+  },
+  {
+    "name": "club-bartender",
+    "source": {
+      "author": "nobre.lh (https://sketchfab.com/nobre.lh)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/luiz-h-c-nobre-2e7e51026187435f80a4927879bd6327",
+      "title": "Luiz H. C. Nobre"
+    },
+    "originalSHA256": "90c42cefe9eac6aec48c115cf2f066b5555e0ce471f805088d2aa8c06d9326f0",
+    "optimizedSHA256": "3e4df7672bd26b7747cfee9be5554ff4eaec0711703a841f64ee1e77552c9a6f",
+    "changes": "Material conversion when needed; deduplicated geometry; 1024px WebP textures; meshopt compression. Runtime crowd base platform hidden; original animation retained.",
+    "parts": [
+      {
+        "file": "club-bartender-v491-00.bin",
+        "bytes": 98304,
+        "sha256": "b33abea12d39c00e32e3f33232330f545c802fdbcf6e4ba7dcb24d7c8cd8914d"
+      },
+      {
+        "file": "club-bartender-v491-01.bin",
+        "bytes": 98304,
+        "sha256": "efb15f5d2602985ddf6c635c42f984dd514100dbf54ca4a28748104016370eec"
+      },
+      {
+        "file": "club-bartender-v491-02.bin",
+        "bytes": 98304,
+        "sha256": "a0109bd7d5bfb56726511800b323283fe6f27b02d9e817b362b974ac4fcc6220"
+      },
+      {
+        "file": "club-bartender-v491-03.bin",
+        "bytes": 98304,
+        "sha256": "8bf917d21509c4904bd4b23d23cd32642737ca32bd76e242730abc97a351cb59"
+      },
+      {
+        "file": "club-bartender-v491-04.bin",
+        "bytes": 98304,
+        "sha256": "797a0aec646db8e54c97ef4eef98cf4db881ac5cd91cabc70f94b9c1f7923c08"
+      },
+      {
+        "file": "club-bartender-v491-05.bin",
+        "bytes": 98304,
+        "sha256": "ab40019f03da1a29c742a62f675e374e9880d4508afaedc8cab8d091059661d6"
+      },
+      {
+        "file": "club-bartender-v491-06.bin",
+        "bytes": 98304,
+        "sha256": "74ca7eee5cbc6b77f185ce46729c453aa0750586d1301709dd5352694d2a46c4"
+      },
+      {
+        "file": "club-bartender-v491-07.bin",
+        "bytes": 98304,
+        "sha256": "ea154deb9878421b85f77254d6f6294a253d59840829f40205dee39e700e28d0"
+      },
+      {
+        "file": "club-bartender-v491-08.bin",
+        "bytes": 98304,
+        "sha256": "11796c96cd6641a776099a4627f5ad40e073934e89c8bd3eefa2c6e4ce16aa90"
+      },
+      {
+        "file": "club-bartender-v491-09.bin",
+        "bytes": 98304,
+        "sha256": "3fd73e85afb82f6c20e8094812daf52faf24822976c4f5d2051a4e93bcb8e661"
+      },
+      {
+        "file": "club-bartender-v491-10.bin",
+        "bytes": 98304,
+        "sha256": "81a67b6e096a73bf4b4011f8d5dbda81cbbd3ce8f4317942ef8b648689b0b565"
+      },
+      {
+        "file": "club-bartender-v491-11.bin",
+        "bytes": 98304,
+        "sha256": "876b63dfd589ed2dcf90e8833ed5003f09533114e8be75f4b09616247f96a718"
+      },
+      {
+        "file": "club-bartender-v491-12.bin",
+        "bytes": 98304,
+        "sha256": "3b13c442a54232b7600b88e0930922ef132e8777cd104e4e8ebb167a747d951b"
+      },
+      {
+        "file": "club-bartender-v491-13.bin",
+        "bytes": 98304,
+        "sha256": "6ea8a82c9aa0be5a81f5011604e677bde6310371768b88826154e4714c814031"
+      },
+      {
+        "file": "club-bartender-v491-14.bin",
+        "bytes": 98304,
+        "sha256": "aee7c1127cf3099103817d1ea608b629bf1b0d96f98814ccefeb868716556048"
+      },
+      {
+        "file": "club-bartender-v491-15.bin",
+        "bytes": 98304,
+        "sha256": "e68e4628791774bec1982cda60b183b786b41ca488f81b94c71ec5c5f6eb933a"
+      },
+      {
+        "file": "club-bartender-v491-16.bin",
+        "bytes": 98304,
+        "sha256": "92f36daf866fcc0df93e73f5a3a1a5b4681215a1687e9c4a113cd61f950e9b03"
+      },
+      {
+        "file": "club-bartender-v491-17.bin",
+        "bytes": 98304,
+        "sha256": "f720e7c2b6e0d998ad5addc615e9f5a3d330953aac058990e850f0e781950974"
+      },
+      {
+        "file": "club-bartender-v491-18.bin",
+        "bytes": 98304,
+        "sha256": "0e16b53266017b438280ec7be1fa184307821d2ebfeeed889a8ba16a3d0939cf"
+      },
+      {
+        "file": "club-bartender-v491-19.bin",
+        "bytes": 98304,
+        "sha256": "3cb1001834e0c32a5bc1deff11193714eaede05098c6348125bee0754e00e363"
+      },
+      {
+        "file": "club-bartender-v491-20.bin",
+        "bytes": 98304,
+        "sha256": "47e0ddfdc43f755c0dad888f715c9a4291815c1dc37ea2d28e747446d2be6b06"
+      },
+      {
+        "file": "club-bartender-v491-21.bin",
+        "bytes": 98304,
+        "sha256": "efc25ee39b6daf6496e591661071623dfd0ec4282c1270055d6beb1d4c87cd03"
+      },
+      {
+        "file": "club-bartender-v491-22.bin",
+        "bytes": 98304,
+        "sha256": "4f6b8b5c9609bfaef1459ee2af75ee50ccc03ada4acdc033bc5c8030d3abf6f8"
+      },
+      {
+        "file": "club-bartender-v491-23.bin",
+        "bytes": 98304,
+        "sha256": "f0d8adb1cd9b6d8fcfb7234ee11280f64d6513dbcaa97fce75d6d24833e4a9d8"
+      },
+      {
+        "file": "club-bartender-v491-24.bin",
+        "bytes": 98304,
+        "sha256": "c34d702f5ae970ecc3c04018cb3e0331c449fafed56007b54b94eb78a786053e"
+      },
+      {
+        "file": "club-bartender-v491-25.bin",
+        "bytes": 82453,
+        "sha256": "2574b69d4ab2e79c70b442429c7d7dbbadf42e8549222eaf129afc3a78fd66f9"
+      }
+    ]
+  }
+]
