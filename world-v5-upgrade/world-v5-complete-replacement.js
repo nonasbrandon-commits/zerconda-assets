@@ -8,7 +8,7 @@ import {createMountainLake} from './mountain-lake.js?v=447';
 import {createForestRockFormations} from './forest-rock-formations.js?v=447';
 import {createBotHouseResident} from './bot-house-resident.js?v=446';
 import {createTrailSUV} from './trail-suv.js?v=442';
-import {createZercondaServices} from './zerconda-services.js?v=447';
+import {createZercondaServices} from './zerconda-services.js?v=497';
 import {createTownSanitation} from './town-sanitation.js?v=443';
 import {createApartmentGardens} from './apartment-gardens.js?v=442';
 import {createMobileHud} from './mobile-hud.js?v=430';
@@ -97,7 +97,7 @@ import {createResidentialShadeTrees} from './residential-shade-trees.js?v=202611
 import {createBedRest} from './bed-rest.js?v=20261122-private-homes-v214';
 import {allowPrivateHomeAt,allowPrivateHome,privateHomeBlocks,updatePrivateHomes} from './private-home-locks.js?v=447';
 import {installOwnedHomeLocks} from './property-lock-setup.js?v=447';
-import {createMuseumGardenTrees} from './museum-garden-trees.js?v=447';
+import {createMuseumGardenTrees} from './museum-garden-trees.js?v=497';
 import {createHouseSunShadows} from './house-sun-shadows.js?v=20261121-house-realism-v212';
 import {createRoadTreeMaintenance} from './road-tree-maintenance.js?v=447';
 import {createChessTables} from './chess-tables.js?v=20261123-town-v282';
@@ -162,7 +162,7 @@ import {createBusinessCentre} from './business-centre.js?v=20261124-public-doors
 import {createSkatePark} from './skate-park.js?v=20261119-entrance-steering-v118';
 import {createAirfield} from './airfield.js?v=20261125-grass-seam-v379';
 import * as THREE from 'three';
-import {createForestCampground} from './forest-campground.js?v=496';
+import {createForestCampground} from './forest-campground.js?v=497';
 import {createPremierHomes} from './premier-homes.js?v=446';
 import {createZercondaNews} from './zerconda-news.js?v=20261125-daily-v421';
 import {createClothingBoutique} from './clothing-boutique.js?v=20261124-public-doors-v369';
@@ -192,7 +192,7 @@ import {createZercondaBeach} from './zerconda-beach.js?v=20261123-waterfront-v27
 import {createCityMap} from './top-city-map.js?v=20261125-campus-v404';
 import {addSignatureArchitecture} from './signature-apartment-buildings.js?v=20261119-performance-v147';
 import {addWaterfrontHomes} from './waterfront-ocean-view-homes.js?v=20261123-town-v282';
-import {createOwnableHomes} from './ownable-suburban-homes.js?v=20261122-controls-v246';
+import {createOwnableHomes} from './ownable-suburban-homes.js?v=497';
 import {createPedestrians} from './animated-pedestrians.js?v=20261124-repairs-v369';
 import {createEastsideGolfDistrict} from './eastside-golf-district.js?v=20261121-forest-airfield-v193';
 import {createNeedleSportsPark} from './needle-sports-park.js?v=20261123-town-v282';
@@ -1993,7 +1993,7 @@ museumGardenTrees.readyPromise.catch(e=>console.warn('Museum tree assets:',e));
 await yieldStartup();
 
 tattooShop=createZTattoo(scene,{getPlayer:()=>player,controller:realisticPlayer,state:avatarTattoos,onStop:()=>{keys.clear();townControls.stop();},onMessage:m=>townControls.notify(m),canUse:()=>!activeCar&&!airfield.boarded&&!club.active&&!office.active&&!onObservationDeck&&!insideNeedleLobby});
-servicesCenter=createZercondaServices(scene,{getPlayer:()=>player});sanitation=createTownSanitation(scene,{asphalt,paving,curb,getVehicles:()=>[...cars,...(zCabs?.collisionVehicles||[]),...(ambientTraffic?.collisionVehicles||[])],getPlayer:()=>player,canWalk:walkable,getPeople:()=>[...(installedCharacters?.collisionPeople||[]),player,...cityResidents.collisionPeople,...pedestrianSystem.agents.filter(a=>a.human.ready).map(a=>a.group.position)]});
+servicesCenter=createZercondaServices(scene,{getPlayer:()=>player,walkMaterial:paving});sanitation=createTownSanitation(scene,{asphalt,paving,curb,getVehicles:()=>[...cars,...(zCabs?.collisionVehicles||[]),...(ambientTraffic?.collisionVehicles||[])],getPlayer:()=>player,canWalk:walkable,getPeople:()=>[...(installedCharacters?.collisionPeople||[]),player,...cityResidents.collisionPeople,...pedestrianSystem.agents.filter(a=>a.human.ready).map(a=>a.group.position)]});
 await yieldStartup();
 
 courtGames=createCourtGames(needleSportsPark.root,{getPlayer:()=>player,getHeight:groundHeightAt,getYaw:()=>yaw,onFace:value=>{yaw=value;},onEquipmentChange:value=>{courtEquipmentChanging=true;try{if(value){marine?.chooseHand('');zStore?.chooseHand('');}}finally{courtEquipmentChanging=false;}window.dispatchEvent(new Event('zerconda-inventory-change'));},onMessage:m=>townControls.notify(m),canUse:()=>!activeCar&&!club.active&&!office.active&&!airfield.boarded&&!onObservationDeck&&!insideNeedleLobby,onStart:mode=>{keys.clear();townControls.stop();sittingSeat=null;seatReturn=null;if(mode==='tennis')yaw=Math.PI;}});
