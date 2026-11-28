@@ -1,4 +1,6 @@
-import {createWoodlandCabin} from './woodland-cabin.js?v=20261123-cabins-v277';
+import {createCabinNumberSign} from './cabin-number-sign.js?v=496';
+import {createCampOuthouse} from './camp-outhouse.js?v=496';
+import {createWoodlandCabin} from './woodland-cabin.js?v=496';
 import {applyRealisticGravel} from './realistic-gravel.js?v=20261121-collision-v192';
 import {createRealisticFirePit,createFirePitBench} from './realistic-fire-pits.js?v=20261121-collision-v192';
 import {upgradePineMeshes} from './realistic-forest-pines.js?v=20261121-forest-airfield-v193';
@@ -41,14 +43,15 @@ export function createRVPark(scene,{getPlayer,canUse=()=>true,onTeleport=()=>{},
   const fx=x+10.5,fz=z-1;mesh(new THREE.CylinderGeometry(4.3,4.3,.04,40),gravel,[fx,GROUND_LEVEL-.02,fz]);const f={id:r.id,x:fx,z:fz,lit:false};fires.push(f);
   f.visual=createRealisticFirePit(root,{x:fx,z:fz,y:GROUND_LEVEL});f.flames=f.visual.flames;
  for(let j=0;j<4;j++){const a=j*Math.PI/2,xx=fx+Math.sin(a)*2.6,zz=fz+Math.cos(a)*2.6;createFirePitBench(root,{x:xx,z:zz,y:GROUND_LEVEL,angle:a+Math.PI,width:2.1,seatHeight:.59});seats.push({x:xx,z:zz,facing:a+Math.PI,sitHeight:.59,kind:'RV fire-pit bench'});}
- sign('CABIN '+r.id,x,3.0,z+4.03,1.7,0);
+ createCabinNumberSign(root,r.id,x,3.27,z+4.14);
   const door={x,z:z+7.6};action('enter-'+r.id,'Enter cabin '+r.id+'',door,()=>canUse()&&!insideAt(getPlayer().x,getPlayer().z)&&near(door,3.1),()=>enter(r),150);
   action('exit-'+r.id,'Exit cabin '+r.id,{x,z:z+2.6},()=>insideAt(getPlayer().x,getPlayer().z)===r,()=>exit(r),145);
   action('fire-'+r.id,()=>`${f.lit?'Extinguish':'Light'} cabin site ${r.id} fire pit`,{x:fx,z:fz},()=>canUse()&&!insideAt(getPlayer().x,getPlayer().z)&&near(f,4.4),()=>{f.lit=!f.lit;f.visual.setLit(f.lit);onMessage(f.lit?'Fire pit lit. Take a chair and relax.':'Fire extinguished.');});
  }
+ const outhouse=createCampOuthouse(root);path(-48,-207,-56.7,-207,1.8);const outhouseDoor={x:-56.45,z:-207};action('outhouse-door',()=>outhouse.open?'Close outhouse door':'Open outhouse door',outhouseDoor,()=>canUse()&&near(outhouseDoor,3),()=>outhouse.toggle(),155);sign('OUTHOUSE',-56.64,2.47,-207,1.1,Math.PI/2);
  sign('TALL PINES CABINS',-79,2.4,-163,8,-Math.PI/2);box(.14,2.3,.14,-78.86,1.15,-167,wood);box(.14,2.3,.14,-78.86,1.15,-159,wood);
  const segmentDistance=(x,z,s)=>{const dx=s.bx-s.ax,dz=s.bz-s.az,t=THREE.MathUtils.clamp(((x-s.ax)*dx+(z-s.az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-s.ax-dx*t,z-s.az-dz*t);};
- const clear=(x,z)=>(Math.abs(x+79)<2.5&&Math.abs(z+163)<6)||treeOverlapsRoad(x,z,3)||paths.some(p=>segmentDistance(x,z,p)<p.w/2+2.2)||Math.hypot(x+48,z+258)<11||rvs.some(r=>Math.abs(x-r.x)<8.5&&Math.abs(z-r.z)<11.5)||fires.some(f=>Math.hypot(x-f.x,z-f.z)<6.5);
+ const clear=(x,z)=>Math.abs(x+58)<3&&Math.abs(z+207)<3||(Math.abs(x+79)<2.5&&Math.abs(z+163)<6)||treeOverlapsRoad(x,z,3)||paths.some(p=>segmentDistance(x,z,p)<p.w/2+2.2)||Math.hypot(x+48,z+258)<11||rvs.some(r=>Math.abs(x-r.x)<8.5&&Math.abs(z-r.z)<11.5)||fires.some(f=>Math.hypot(x-f.x,z-f.z)<6.5);
  // Tall, varied evergreen crowns use hundreds of textured boughs, not cone trees.
  const leafCanvas=document.createElement('canvas');leafCanvas.width=leafCanvas.height=256;const ctx=leafCanvas.getContext('2d');ctx.clearRect(0,0,256,256);ctx.strokeStyle='#4d643c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(128,256);ctx.lineTo(128,10);ctx.stroke();for(let k=0;k<24;k++){const y=20+k*9,w=8+k*4;for(const side of [-1,1]){ctx.strokeStyle=k%2?'#5d8050':'#365c35';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(128,y);ctx.lineTo(128+side*w,y+25);ctx.stroke();}}const leafTexture=new THREE.CanvasTexture(leafCanvas);leafTexture.colorSpace=THREE.SRGBColorSpace;const sprig=new Image();sprig.onload=()=>{ctx.clearRect(0,0,256,256);for(let k=0;k<13;k++)for(const side of [-1,1]){ctx.save();ctx.translate(128+side*k*3,20+k*17);ctx.rotate(side*.6);ctx.drawImage(sprig,-22,-50,44,90);ctx.restore();}leafTexture.needsUpdate=true;};sprig.src=new URL('../realistic-assets/wilderness/pine-sprig.webp',import.meta.url).href;
  const verts=[],uv=[],ids=[];for(let level=0;level<20;level++){const t=level/20,y=.32+t*.66,r=(1-t)*.18+.012;for(let branch=0;branch<6;branch++){const a=branch*Math.PI/3+level*2.4,cs=Math.cos(a),sn=Math.sin(a),base=verts.length/3;for(const [u,v]of [[-1,0],[1,0],[-1,1],[1,1]]){const d=v*r;verts.push(cs*d-sn*u*r*.6*(1-v*.5),y-d*.25+u*r*.1,sn*d+cs*u*r*.6*(1-v*.5));uv.push((u+1)/2,v);}ids.push(base,base+1,base+2,base+1,base+3,base+2);}}const crownGeo=new THREE.BufferGeometry();crownGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));crownGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));crownGeo.setIndex(ids);crownGeo.computeVertexNormals();
@@ -57,10 +60,10 @@ export function createRVPark(scene,{getPlayer,canUse=()=>true,onTeleport=()=>{},
 
  for(const [m,list]of staticParts){const o=new THREE.Mesh(mergeGeometries(list),m);o.receiveShadow=true;root.add(o);list.forEach(g=>g.dispose());}
  const inArea=(x,z)=>x>RV_BOUNDS.x0&&x<RV_BOUNDS.x1&&z>RV_BOUNDS.z0&&z<RV_BOUNDS.z1;
- function blocks(x,z,vehicle=false){if(!inArea(x,z))return false;if(rvs.some(r=>r.cabin.blocks(x,z,vehicle)))return true;if(fires.some(f=>Math.hypot(x-f.x,z-f.z)<1.50))return true;if(trees.some(t=>Math.hypot(x-t.x,z-t.z)<t.height*.013+.28))return true;return seats.some(s=>Math.hypot(x-s.x,z-s.z)<.4);}
- function heightAt(x,z){if(!inArea(x,z))return null;for(const r of rvs){const y=r.cabin.heightAt(x,z);if(y!==null)return y;}return GROUND_LEVEL;}
- function update(dt){time+=dt;for(const r of rvs){const p=getPlayer();if(r.closeAfter>0&&r.cabin.contains(p.x,p.z)&&p.z<r.z+3.1){r.closeAfter-=dt;if(r.closeAfter<=0)r.open=false;}r.hinge.rotation.y=THREE.MathUtils.damp(r.hinge.rotation.y,r.open?-1.45:0,8,dt);r.cabin.update(dt,p);}for(const f of fires)f.visual.update(dt,f.lit);for(const s of sources)s.b.style.display=s.when()?'block':'none';}
+ function blocks(x,z,vehicle=false){if(!inArea(x,z))return false;if(outhouse.blocks(x,z,vehicle))return true;if(rvs.some(r=>r.cabin.blocks(x,z,vehicle)))return true;if(fires.some(f=>Math.hypot(x-f.x,z-f.z)<1.50))return true;if(trees.some(t=>Math.hypot(x-t.x,z-t.z)<t.height*.013+.28))return true;return seats.some(s=>Math.hypot(x-s.x,z-s.z)<.4);}
+ function heightAt(x,z){if(!inArea(x,z))return null;const oy=outhouse.heightAt(x,z);if(oy!==null)return oy;for(const r of rvs){const y=r.cabin.heightAt(x,z);if(y!==null)return y;}return GROUND_LEVEL;}
+ function update(dt){time+=dt;outhouse.update(dt);for(const r of rvs){const p=getPlayer();if(r.closeAfter>0&&r.cabin.contains(p.x,p.z)&&p.z<r.z+3.1){r.closeAfter-=dt;if(r.closeAfter<=0)r.open=false;}r.hinge.rotation.y=THREE.MathUtils.damp(r.hinge.rotation.y,r.open?-1.45:0,8,dt);r.cabin.update(dt,p);}for(const f of fires)f.visual.update(dt,f.lit);for(const s of sources)s.b.style.display=s.when()?'block':'none';}
  function clampCamera(v){const r=insideAt(getPlayer().x,getPlayer().z);if(!r)return;v.x=THREE.MathUtils.clamp(v.x,r.x-5.6,r.x+5.6);v.z=THREE.MathUtils.clamp(v.z,r.z-3.5,r.z+3.5);v.y=THREE.MathUtils.clamp(v.y,1.85,3.2);}
- return{root,routePolygons,rvs,cabins:rvs,fires,trees,seats,paths,inArea,blocks,heightAt,update,clampCamera,entry:{x:-82,z:-154},get inside(){return !!insideAt(getPlayer().x,getPlayer().z);},nearestSeat(x,z,max=2.3){let best=null;const current=insideAt(x,z);for(const s of seats){if(!!insideAt(s.x,s.z)!==!!current)continue;const d=Math.hypot(x-s.x,z-s.z);if(d<max){max=d;best=s;}}return best;}};
+ return{root,outhouse,routePolygons,rvs,cabins:rvs,fires,trees,seats,paths,inArea,blocks,heightAt,update,clampCamera,entry:{x:-82,z:-154},get inside(){return !!insideAt(getPlayer().x,getPlayer().z)||outhouse.contains(getPlayer().x,getPlayer().z);},nearestSeat(x,z,max=2.3){let best=null;const current=insideAt(x,z);for(const s of seats){if(!!insideAt(s.x,s.z)!==!!current)continue;const d=Math.hypot(x-s.x,z-s.z);if(d<max){max=d;best=s;}}return best;}};
 }
 

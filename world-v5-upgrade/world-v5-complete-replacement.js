@@ -1,7 +1,7 @@
 import {createBeachAmbience} from './beach-ambience.js?v=469';
 import {createLawnSeating} from './lawn-seating.js?v=467';
 import {createSuburbanExitGuard,suburbanExitPoint} from './home-entry-passage.js?v=465';
-import {createForestShrubs} from './forest-shrubs.js?v=449';
+import {createForestShrubs} from './forest-shrubs.js?v=496';
 import {createCarvedForestTree} from './carved-forest-tree.js?v=447';
 import {createAbandonedForestCabin} from './abandoned-forest-cabin.js?v=447';
 import {createMountainLake} from './mountain-lake.js?v=447';
@@ -80,7 +80,7 @@ import {applyPlayerSeatPose} from './player-seat-pose.js?v=20261123-boardwalk-v2
 import {createFountainResident} from './fountain-resident.js?v=20261123-boardwalk-v269';
 import {hiddenPassageHeightAt,cutCaveTerrain} from './concealed-cavern.js?v=20261124-trails-v307';
 import {createHiddenForestPassage} from './hidden-forest-passage.js?v=20261123-floor-v295';
-import {createForestGroundCover,unifyForestGround} from './forest-ground-cover.js?v=20261125-budget-v380';
+import {createForestGroundCover,unifyForestGround} from './forest-ground-cover.js?v=496';
 import {clearRoadSidewalkOverlaps} from './road-surface-joins.js?v=20261123-town-v282';
 import {createForestLandmarkRock} from './forest-landmark-rock.js?v=20261123-roads-v261';
 import {createAbandonedTransport} from './abandoned-transport.js?v=20261123-return-v258';
@@ -104,7 +104,7 @@ import {createChessTables} from './chess-tables.js?v=20261123-town-v282';
 import {createRealEstate} from './real-estate.js?v=20261122-listings-v238';
 import {loadStreetTree} from './street-tree-assets.js?v=20261121-fast-start-v205';
 import {createAmbientTraffic} from './ambient-traffic.js?v=20261123-traffic-v272';
-import {createRoadMapGeometry} from './road-map-geometry.js?v=20261123-waterfront-v271';
+import {createRoadMapGeometry} from './road-map-geometry.js?v=496';
 import {createAreaResume,createSceneryYield} from './resume-area.js?v=20261121-fast-start-v205';
 import {createCityResidents} from './city-residents.js?v=437';
 import {createPerimeterForest} from './perimeter-forest.js?v=20261123-hidden-v262';
@@ -154,7 +154,7 @@ import {createNorthernForest} from './northern-forest.js?v=20261123-roads-v261';
 import {createMobilePerformance} from './mobile-performance.js?v=20261120-player-detail-v181-20261119-rv-junction-v128';
 import {createTownObstacles} from './town-obstacles.js?v=20261124-cache-v371';
 import {createSeasideCarnival} from './seaside-carnival.js?v=20261121-cab-v188';
-import {createRVPark} from './rv-park.js?v=20261123-cabins-v277';
+import {createRVPark} from './rv-park.js?v=496';
 import {createShowroomPickup} from './showroom-pickup.js?v=20261119-reference-trucks-v126';
 import {createLuxuryVillas} from './luxury-villas.js?v=20261125-fence-v381';
 import {createStyleCuts} from './style-cuts.js?v=20261124-public-doors-v369';
@@ -162,7 +162,7 @@ import {createBusinessCentre} from './business-centre.js?v=20261124-public-doors
 import {createSkatePark} from './skate-park.js?v=20261119-entrance-steering-v118';
 import {createAirfield} from './airfield.js?v=20261125-grass-seam-v379';
 import * as THREE from 'three';
-import {createForestCampground} from './forest-campground.js?v=20261123-natural-v264';
+import {createForestCampground} from './forest-campground.js?v=496';
 import {createPremierHomes} from './premier-homes.js?v=446';
 import {createZercondaNews} from './zerconda-news.js?v=20261125-daily-v421';
 import {createClothingBoutique} from './clothing-boutique.js?v=20261124-public-doors-v369';
@@ -1940,8 +1940,8 @@ const fountainResident=createFountainResident(scene,{getPlayer:()=>player,getHei
 const kateConversation=createKateConversation({getPlayer:()=>player,getKate:()=>fountainResident,canTalk:()=>!activeCar&&!zCabs?.riding&&!playerMenu?.panelOpen&&!cityMap.expanded});
 BOOT('Preparing forest detail');
 BOOT('Preparing forest ground cover');await new Promise(resolve=>setTimeout(resolve,0));
-const forestGroundCover=createForestGroundCover(scene,{getTreePoints:()=>[...mountainTreePoints(),...(northernForest?.trees||[]),...(perimeterForest?.trees||[])],getPlayer:()=>player,getRoadPolygons:()=>roadMap.polygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS});
-const forestShrubs=createForestShrubs(scene,{getPlayer:()=>player,canRustle:()=>!document.hidden&&!activeCar&&!marine?.riding&&!scooters?.riding&&!powersports?.riding&&!airfield?.boarded&&!zCabs?.riding&&!freeApartments?.active&&!cityview?.active,getRoadPolygons:()=>roadMap.polygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS,inForest:forestGroundCover.inForest,getStructures:()=>{const boxes=forestStructureBounds();for(const g of [brickApartments?.root,gunStore?.root,hospital?.root,canopyVenue?.root])if(g)boxes.push(new THREE.Box3().setFromObject(g));return boxes;}});
+const forestGroundCover=createForestGroundCover(scene,{getTreePoints:()=>[...mountainTreePoints(),...(northernForest?.trees||[]),...(perimeterForest?.trees||[])],getPlayer:()=>player,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS});
+const forestShrubs=createForestShrubs(scene,{getPlayer:()=>player,canRustle:()=>!document.hidden&&!activeCar&&!marine?.riding&&!scooters?.riding&&!powersports?.riding&&!airfield?.boarded&&!zCabs?.riding&&!freeApartments?.active&&!cityview?.active,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS,inForest:forestGroundCover.inForest,getStructures:()=>{const boxes=forestStructureBounds();for(const g of [brickApartments?.root,gunStore?.root,hospital?.root,canopyVenue?.root])if(g)boxes.push(new THREE.Box3().setFromObject(g));return boxes;}});
 await yieldStartup();
 BOOT('Preparing military grounds');await new Promise(resolve=>setTimeout(resolve,0));
 militaryBase=createMilitaryBase(scene,{getPlayer:()=>player,hasClearance:militaryAccess.hasClearance,onAccessRequest:militaryAccess.request,onStop:()=>{keys.clear();townControls.stop();movement.vx=movement.vz=0;},canUseTower:()=>!adminTransport?.active&&!activeCar&&!zCabs?.riding,onTeleport:(x,y,z)=>{player.x=x;player.z=z;keys.clear();townControls.stop();movement.vx=movement.vz=0;yaw=0;pitch=0;avatar.position.set(x,y,z);camera.position.set(x,y+1.68,z);},onMessage:m=>townControls.notify(m),onReject:(x,z)=>{player.x=x;player.z=z;movement.vx=0;movement.vz=0;keys.clear();townControls.stop();}});
@@ -2295,7 +2295,7 @@ function animate(){
   if(sittingSeat?.reclined)positionBeachLoungeCamera(camera,sittingSeat);else if(!freeApartments?.active&&!cityview?.active&&!marine.riding&&!rvPark.inside&&!camp.insideCabin&&!apartmentSession)cameraClearance.resolve(camera,target,freeApartments?.cameraRootAt()||gunStore?.cameraRootAt(player.x,player.z)||hospital?.cameraRootAt(player.x,player.z)||(cityview?.active?cityview.renderRoot:(canopyVenue?.cameraRootAt(player.x,player.z)||(ownableHomes.active?ownableHomes.interior.root:scene))));
   coffeeShop.clampCamera(camera.position,player);
   const lookPitch=powersports?.riding?driverLookPitch:pitch;const forward=new THREE.Vector3(Math.sin(powersports?.riding?viewYaw:yaw)*Math.cos(lookPitch),Math.sin(lookPitch),Math.cos(powersports?.riding?viewYaw:yaw)*Math.cos(lookPitch));
-  const nextNear=freeApartments?.active?.08:apartmentSession?.05:onObservationDeck?.5:.25;if(camera.near!==nextNear){camera.near=nextNear;camera.updateProjectionMatrix();}
+  const nextNear=(rvPark?.inside||camp?.insideCabin)?0.05:freeApartments?.active?0.08:apartmentSession?0.05:onObservationDeck?0.5:0.25;if(camera.near!==nextNear){camera.near=nextNear;camera.updateProjectionMatrix();}
   if(powersports?.riding)camera.lookAt(target);else camera.lookAt(camera.position.clone().addScaledVector(forward,20));
   avatar.visible=!(freeApartments?.active&&camera.position.distanceTo(target)<.65)&&!sittingSeat?.reclined&&!(onObservationDeck&&Math.hypot(camera.position.x-player.x,camera.position.z-player.z)<.85)&&!airfield.boarded&&!camp.resting&&!camp.insideCabin&&!rvPark.inside&&!observationNeedle.riding&&!carnival.riding&&!apartmentSession;
   avatar.position.set(player.x,0,player.z);
