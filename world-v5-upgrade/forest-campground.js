@@ -1,3 +1,4 @@
+import {createCampATVs} from './camp-atv-residents.js?v=497';
 import {createCabinNumberSign} from './cabin-number-sign.js?v=496';
 import {createForestGrassMaterial} from './forest-ground-cover.js?v=20261123-natural-v264';
 import {createCampCabinShell} from './camp-cabin-shell.js?v=496';
@@ -59,11 +60,13 @@ export function createForestCampground(scene,{getPlayer,canUse=()=>true,onTelepo
  for(const [m,list]of staticParts){const o=new THREE.Mesh(mergeGeometries(list),m);o.receiveShadow=true;o.castShadow=m!==floorMat&&m!==gravel;root.add(o);list.forEach(g=>g.dispose());}
  const inside=c=>Math.abs(getPlayer().x-c.x)<3.05&&Math.abs(getPlayer().z-c.z)<3.35;
  function inArea(x,z){return x>CAMP_BOUNDS.x0&&x<CAMP_BOUNDS.x1&&z>CAMP_BOUNDS.z0&&z<CAMP_BOUNDS.z1;}
- function blocks(x,z,vehicle=false){if(!inArea(x,z))return false;if(vehicle)return true;for(const c of cabins){const xx=x-c.x,zz=z-c.z;if(Math.abs(xx)<3.6&&Math.abs(zz)<3.8){if(Math.abs(xx)>2.92||zz< -3.18)return true;if(zz>3.15&&(!c.open||Math.abs(xx)>.48))return true;if(c.obstacles.some(o=>Math.abs(xx-o.x)<o.w/2+.24&&Math.abs(zz-o.z)<o.d/2+.24))return true;}}if(tents.some(t=>Math.abs(x-t.x)<2.55&&Math.abs(z-t.z)<2.9))return true;if(fires.some(f=>Math.hypot(x-f.x,z-f.z)<1.50))return true;if(trees.some(t=>Math.hypot(x-t.x,z-t.z)<t.height*.013+.28))return true;return seats.some(s=>Math.hypot(x-s.x,z-s.z)<.45);}
+ function staticBlocks(x,z,vehicle=false){if(!inArea(x,z))return false;if(vehicle)return true;for(const c of cabins){const xx=x-c.x,zz=z-c.z;if(Math.abs(xx)<3.6&&Math.abs(zz)<3.8){if(Math.abs(xx)>2.92||zz< -3.18)return true;if(zz>3.15&&(!c.open||Math.abs(xx)>.48))return true;if(c.obstacles.some(o=>Math.abs(xx-o.x)<o.w/2+.24&&Math.abs(zz-o.z)<o.d/2+.24))return true;}}if(tents.some(t=>Math.abs(x-t.x)<2.55&&Math.abs(z-t.z)<2.9))return true;if(fires.some(f=>Math.hypot(x-f.x,z-f.z)<1.50))return true;if(trees.some(t=>Math.hypot(x-t.x,z-t.z)<t.height*.013+.28))return true;return seats.some(s=>Math.hypot(x-s.x,z-s.z)<.45);}
  function heightAt(x,z){for(const c of cabins)if(Math.abs(x-c.x)<.9&&z-c.z>=5.5&&z-c.z<=6.7)return .14-(.14-.028)*(z-c.z-5.5)/1.2;for(const c of cabins)if(Math.abs(x-c.x)<3.5&&z-c.z> -3.6&&z-c.z<5.5)return .14;if(onTrail(x,z,1.7)||fires.some(f=>Math.hypot(x-f.x,z-f.z)<5.1))return x> -110.2?null:GROUND_LEVEL+.008;return inArea(x,z)?GROUND_LEVEL:null;}
- function update(dt){time+=dt;for(const c of cabins)c.hinge.rotation.y=THREE.MathUtils.damp(c.hinge.rotation.y,c.open?-1.5:0,7,dt);for(const f of fires)f.visual.update(dt,f.lit);for(const s of sources)s.b.style.display=s.when()?'block':'none';}
+ const atvs=createCampATVs(root,{getPlayer,getHeight:heightAt,canWalk:(x,z)=>!staticBlocks(x,z)});
+ function blocks(x,z,vehicle=false){return atvs.blocks(x,z)||staticBlocks(x,z,vehicle);}
+ function update(dt){time+=dt;atvs.update(dt);for(const c of cabins)c.hinge.rotation.y=THREE.MathUtils.damp(c.hinge.rotation.y,c.open?-1.5:0,7,dt);for(const f of fires)f.visual.update(dt,f.lit);for(const s of sources)s.b.style.display=s.when()?'block':'none';}
  function clampCamera(camera){const c=cabins.find(c=>Math.abs(getPlayer().x-c.x)<3.05&&Math.abs(getPlayer().z-c.z)<3.35);if(!c)return;camera.x=THREE.MathUtils.clamp(camera.x,c.x-2.95,c.x+2.95);camera.z=THREE.MathUtils.clamp(camera.z,c.z-3.15,c.z+3.15);camera.y=THREE.MathUtils.clamp(camera.y,1.65,2.9);}
  function updateCamera(camera){if(!rest)return;camera.position.set(rest.x,rest.eye,rest.z);}
- return {root,cabins,tents,fires,seats,trees,trailSegments,entry:{x:-111,z:-168},inArea,blocks,heightAt,update,updateCamera,clampCamera,stopRest,get resting(){return !!rest},get insideCabin(){return cabins.some(inside)},nearestSeat(x,z,max=2.5){if(rest)return null;let best=null;for(const s of seats){const d=Math.hypot(x-s.x,z-s.z);if(d<max){max=d;best=s;}}return best;}};
+ return {root,atvs,cabins,tents,fires,seats,trees,trailSegments,entry:{x:-111,z:-168},inArea,blocks,heightAt,update,updateCamera,clampCamera,stopRest,get resting(){return !!rest},get insideCabin(){return cabins.some(inside)},nearestSeat(x,z,max=2.5){if(rest)return null;let best=null;for(const s of seats){const d=Math.hypot(x-s.x,z-s.z);if(d<max){max=d;best=s;}}return best;}};
 }
 
