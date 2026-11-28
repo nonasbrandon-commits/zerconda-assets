@@ -1,4 +1,6 @@
 import * as T from 'three';
+import{createHospitalCenterLounge}from'./hospital-center-lounge.js?v=502';
+import{createHospitalWaitingRow}from'./hospital-waiting-chair.js?v=502';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createHospitalIndoorPlant} from './hospital-indoor-plant.js?v=501';
@@ -11,16 +13,20 @@ export function createHospitalLobbyUpgrade(parent,{addBlock,cameraShell,seats,wo
  function sconce(x,z,ry){box(.17,.65,.12,x,2.6,z,dark,ry);box(.11,.46,.14,x+Math.sin(ry)*.035,2.6,z+Math.cos(ry)*.035,warm,ry);box(.21,.045,.18,x,2.94,z,metal,ry);box(.21,.045,.18,x,2.26,z,metal,ry);}
  // The main hospital supplies one continuous ceiling above this gallery.
  for(const x of[11.4,17.2])sconce(x,-9.85,0);for(const z of[-2.7,2.7])sconce(19.85,z,-Math.PI/2);
- // Wall trim follows solid wall segments and never bridges a door opening.
- for(const [a,b]of[[9.2,12.8],[15.2,18.8]]){box(b-a,.075,.035,(a+b)/2,.13,-9.87,dark);box(b-a,.035,.025,(a+b)/2,1.02,-9.865,metal);}for(const [a,b]of[[-6.3,-1.2],[1.2,6.3]])box(.035,.075,b-a,19.87,.13,(a+b)/2,dark);
+ // Continuous gallery trim, split only at pharmacy and staff door jambs.
+ const trimSegments=[[-15.90,-12.96],[-11.04,-4.96],[-3.04,3.54],[5.46,13.04],[14.96,22.54],[24.46,27.90]];
+ for(const [a,b]of trimSegments){box(b-a,.075,.035,(a+b)/2,.13,-9.87,dark);box(b-a,.035,.025,(a+b)/2,1.02,-9.865,metal);}for(const [a,b]of[[-6.3,-1.2],[1.2,6.3]])box(.035,.075,b-a,19.87,.13,(a+b)/2,dark);
  plaque(19.82,2.15,4.6,1.7,1.9,-Math.PI/2,(c,w,h)=>{c.fillStyle='#07324d';c.fillRect(0,0,w,h);c.strokeStyle='#8ec4db';c.lineWidth=10;c.strokeRect(12,12,w-24,h-24);c.fillStyle='#ed3146';c.fillRect(w*.45,h*.13,w*.10,h*.25);c.fillRect(w*.36,h*.205,w*.28,h*.10);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font='bold '+w*.105+'px Arial';c.fillText('ZERCONDA',w/2,h*.52);c.font='bold '+w*.09+'px Arial';c.fillText('HOSPITAL',w/2,h*.64);c.strokeStyle='#44cfee';c.lineWidth=7;c.beginPath();for(const [x,y]of[[.13,.82],[.35,.82],[.40,.75],[.46,.88],[.53,.76],[.59,.82],[.87,.82]])c.lineTo(w*x,h*y);c.stroke();},'Zerconda hospital lobby identity');
- const landscape=(c,w,h)=>{const sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#87bed1');sky.addColorStop(.65,'#e6e7db');sky.addColorStop(1,'#4d8093');c.fillStyle=sky;c.fillRect(0,0,w,h);for(let layer=0;layer<3;layer++){c.fillStyle=['#768c8d','#526d6d','#354f50'][layer];c.beginPath();c.moveTo(0,h);for(let i=0;i<=16;i++)c.lineTo(i*w/16,h*(.35+layer*.14)+Math.sin(i*2.17+layer)*h*.12);c.lineTo(w,h);c.fill();}c.fillStyle='#aac8cc';c.fillRect(0,h*.78,w,h*.22);};plaque(10.15,2.15,-9.82,1.35,.90,0,landscape,'Framed mountain lake artwork');
- for(const [x,z]of[[9.6,-9.35],[27.25,-7.20],[27.25,9.35]]){createHospitalIndoorPlant(root,{x,z,height:1.7});addBlock(x,z,.90,.90);}
- // Upholstered waiting bench is kept to one side of the pharmacy approach.
- for(const x of[10.85,11.50]){box(.61,.13,.62,x,.49,-9.35,navy);box(.61,.52,.09,x,.83,-9.64,navy);for(const dx of[-.23,.23])box(.035,.46,.035,x+dx,.25,-9.35,metal);seats.push({...world(x,-9.35),sitHeight:ground+.55,facing:angle,kind:'hospital gallery waiting seat'});}addBlock(11.175,-9.35,1.35,.75);
+ const galleryArtwork=plaque(9.25,2.20,-9.82,2.5,2.5*1051/1497,0,(c,w,h)=>{c.fillStyle='#315e70';c.fillRect(0,0,w,h);},'Framed patient and doctor photograph');const placeholder=galleryArtwork.material.map,photo=new T.TextureLoader().load(new URL('./hospital-gallery-photo-v502.webp',import.meta.url).href);photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=8;photo.userData.keepSharp=true;photo.userData.sharpLimit=1536;galleryArtwork.material.map=photo;placeholder.dispose();
+
+ for(const [x,z]of[[6.15,-9.35],[27.25,-7.20],[27.25,9.35]]){createHospitalIndoorPlant(root,{x,z,height:1.7});addBlock(x,z,.90,.90);}
+ const adminArtwork=plaque(12.30,2.10,9.82,2.6,2.6*941/1672,Math.PI,(c,w,h)=>{c.fillStyle='#315e70';c.fillRect(0,0,w,h);},'Framed nurse and patient photograph beside Administration');const adminPlaceholder=adminArtwork.material.map,adminPhoto=new T.TextureLoader().load(new URL('./hospital-admin-photo-v502.webp',import.meta.url).href);adminPhoto.colorSpace=T.SRGBColorSpace;adminPhoto.anisotropy=8;adminPhoto.userData.keepSharp=true;adminPhoto.userData.sharpLimit=1792;adminArtwork.material.map=adminPhoto;adminPlaceholder.dispose();
+ // Centered on the solid wall between the pharmacy jamb and gallery end.
+ const waitingRow=createHospitalWaitingRow({add,block:addBlock,world,seats,angle,ground,x:9.25,z:-9.35,count:2,blue:true});
+ const centerLounge=createHospitalCenterLounge(root,{add,block:addBlock,world,seats,angle,ground});
  // Transport trolley parked against the wall, beyond the emergency entrance.
  const x=19.05,z=3.70;box(.76,.12,2.0,x,.72,z,navy);box(.73,.13,1.97,x,.85,z,white);box(.63,.11,.40,x,.98,z-.70,white);for(const side of[-1,1]){box(.035,.09,1.75,x+side*.43,1.02,z,metal);for(const end of[-1,1]){box(.04,.57,.045,x+side*.36,.38,z+end*.79,metal);const g=new T.CylinderGeometry(.085,.085,.06,16);g.rotateZ(Math.PI/2);add(g,dark,x+side*.36,.095,z+end*.79);}}box(.80,.055,.06,x,.38,z,metal);addBlock(x,z,1.02,2.24);
  for(const [m,list]of bins){const mesh=new T.Mesh(mergeGeometries(list,false),m);mesh.receiveShadow=true;root.add(mesh);list.forEach(g=>g.dispose());}
  for(const z of[-5,5]){const l=new T.PointLight(0xffeddb,9,11,2);l.position.set(14,3.4,z);setHospitalRoomLight(l,false);root.add(l);lights.push(l);}
- return{root,lights,features:['continuous hospital ceiling','warm wall sconces','framed mountain art','hospital identity panel','potted palms','parked transport trolley'],update(p){const active=p.x>8.8&&p.x<20&&p.z>-10&&p.z<10;for(const l of lights)setHospitalRoomLight(l,active);}};
+ return{root,lights,waitingRow,trimSegments,centerLounge,galleryArtwork,adminArtwork,features:['continuous hospital ceiling','warm wall sconces','framed mountain art','hospital identity panel','potted palms','parked transport trolley'],update(p){const active=p.x>8.8&&p.x<20&&p.z>-10&&p.z<10;for(const l of lights)setHospitalRoomLight(l,active);}};
 }

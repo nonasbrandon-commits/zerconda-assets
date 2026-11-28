@@ -7,7 +7,7 @@ import {poseSeatedResident} from './seated-resident.js?v=20261124-routines-v347'
 // Detailed original Rocketbox rigged adults, MIT; activities reuse the existing desks/chairs.
 export function createHospitalStaff(parent,{getLocalPlayer,addBlock}){
  const root=new THREE.Group();root.name='Hospital medical and reception staff';parent.add(root);
- const specs=[{id:'receptionist',name:'Mei · Hospital receptionist',x:-3.3,z:.23,height:1.68,asset:'community-01-v342.glb',activity:'typing'},{id:'doctor',name:'Jordan · Hospital reception coordinator',x:0,z:.65,height:1.78,asset:'community-06-v342.glb',activity:'phone'},{id:'nurse',name:'Alex · Hospital nurse',x:3.95,z:.15,height:1.70,asset:'hospital-clinician-v410.glb',activity:'paperwork'}];
+ const specs=[{id:'receptionist',name:'Mei · Hospital receptionist',x:-3.3,z:.23,height:1.68,asset:'community-01-v342.glb',activity:'typing'},{id:'doctor',name:'Jordan · Hospital reception coordinator',x:0,z:.65,height:1.78,asset:'community-06-v342.glb',activity:'phone'},{id:'nurse',name:'Alex · Hospital nurse',x:1.55,z:-1.55,height:1.70,asset:'hospital-clinician-v410.glb',activity:'paperwork'},{id:'desk-nurse',name:'Sofia · Hospital desk nurse',x:3.3,z:.23,height:1.70,asset:'hospital-clinician-v410.glb',activity:'typing'}];
  const people=specs.map(s=>{const group=new THREE.Group();group.name=s.name;group.position.set(s.x,0,s.z);group.userData.npcIdentity=s.name;group.userData.hospitalRole=s.id;group.userData.activity=s.activity;group.userData.license='MIT · Copyright 2020 Microsoft';root.add(group);addBlock(s.x,s.z,.55,.50);return{...s,group,loaded:false};});
  const deskAudio=createHospitalDeskAudio();
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let pending=null,index=0,retry=0,time=0;

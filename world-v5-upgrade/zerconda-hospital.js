@@ -11,6 +11,7 @@ import {createHospitalPatientRooms} from './hospital-patient-rooms.js?v=497';
 import {createHospitalRestroom} from './hospital-restroom.js?v=492';
 import {createHospitalDeskPhone} from './hospital-desk-phones.js?v=497';
 import {createSuppliedHospitalDoctors} from './hospital-supplied-doctors.js?v=491';
+import{createHospitalWaitingRow}from'./hospital-waiting-chair.js?v=502';
 import {createHospitalLobbySeating} from './hospital-lobby-seating.js?v=20261125-lobby-v410';
 import {createHospitalRounds} from './hospital-rounds.js?v=20261125-rounds-v410';
 import {createHospitalVisitors} from './hospital-visitors.js?v=20261125-waiting-v410';
@@ -127,7 +128,7 @@ export function createZercondaHospital(scene,{getPlayer,canEnter=()=>true,roadMa
  // Expand the waiting lounge into the former Exam 5 footprint, with an open circulation gallery.
  room('WAITING ROOM',-28,6,-9,18,'right');
  function cushion(w,h,d,x,y,z){add(new RoundedBoxGeometry(w,h,d,2,.055),m.rubber,x,y,z);}
- function loungeSeat(x,z,front=true){const dir=front?-1:1;for(let i=-1;i<=1;i++){cushion(.60,.20,.78,x+i*.63,.49,z);cushion(.60,.67,.18,x+i*.63,.88,z+dir*.39);box(.025,.56,.025,x+i*.63,.9,z+dir*.285,m.metal);}for(const dx of[-.92,.92]){box(.055,.46,.62,x+dx,.26,z,m.metal);box(.07,.07,.83,x+dx,.77,z,m.metal);}box(1.9,.055,.055,x,.24,z,m.metal);block(x,z,1.98,1.0);const p=world(x,z);seats.push({...p,sitHeight:G+.59,facing:S.angle+(front?0:Math.PI),kind:'hospital upholstered waiting chair'});}
+ function loungeSeat(x,z,front=true){return createHospitalWaitingRow({add,block,world,seats,angle:S.angle,ground:G,x,z,count:3,rotation:front?0:Math.PI});}
  for(let i=0;i<6;i++)for(const z of[8.55,15.45])loungeSeat(-24.5+i*2.4,z,z<12);
  // Four centered patient photographs share one small atlas and one draw call.
  const atlas=new THREE.TextureLoader().load(new URL('./assets/hospital-patient-portraits-v400.webp',import.meta.url).href);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=4;
@@ -148,7 +149,7 @@ export function createZercondaHospital(scene,{getPlayer,canEnter=()=>true,roadMa
  // Unified walnut reception with stainless trim, blue edge lighting and warm toe lights.
  for(const[x,z]of[[-3.3,1],[0,1.6],[3.3,1]]){box(3.3,1.0,.12,x,.5,z+.39,m.wood);for(const side of[-1,1])box(.55,.98,.76,x+side*1.32,.49,z-.03,m.wood);box(3.42,.1,1.02,x,1.05,z,m.white);box(3.3,.08,.04,x,.97,z+.47,m.led);box(3.3,.065,.04,x,.12,z+.47,m.glow);box(3.3,.36,.035,x,.57,z+.47,m.trim);block(x,z,3.42,1.02);box(.65,.40,.10,x,1.32,z,m.trim);box(.22,.05,.32,x,1.12,z,m.metal);}cross(0,.57,2.11,.55);text('CHECK-IN',0,2.5,2.3,6.8,.7);for(const x of[-2.8,2.8])cylinder(.012,.85,x,3.275,2.3,m.trim);text('Welcome to Zerconda Hospital',0,3.05,8,8.5,.8);for(const x of[-3.4,3.4])cylinder(.012,.25,x,3.575,8,m.trim);
  // Staff-side task chairs, with padded backs, adjustable columns and five castors.
- for(const[x,z]of[[-3.3,.23],[0,.65],[3.3,-1.25]]){const lift=x===-3.3?.08:0;cushion(.59,.12,.58,x,.55+lift,z);cushion(.58,.58,.12,x,.94+lift,z-.29);cylinder(.055,.43+lift,x,.29+lift/2,z);for(const side of[-1,1]){box(.045,.27,.045,x+side*.32,.69+lift,z);box(.07,.06,.42,x+side*.32,.83+lift,z);}for(let i=0;i<5;i++){const a=i*Math.PI*2/5,dx=Math.sin(a),dz=Math.cos(a);box(.04,.045,.35,x+dx*.17,.11,z+dz*.17,m.metal,a);box(.10,.10,.10,x+dx*.34,.075,z+dz*.34,m.rubber);}block(x,z,.75,.85);}
+ for(const[x,z]of[[-3.3,.23],[0,.65],[3.3,.23]]){const lift=x===-3.3?.08:0;cushion(.59,.12,.58,x,.55+lift,z);cushion(.58,.58,.12,x,.94+lift,z-.29);cylinder(.055,.43+lift,x,.29+lift/2,z);for(const side of[-1,1]){box(.045,.27,.045,x+side*.32,.69+lift,z);box(.07,.06,.42,x+side*.32,.83+lift,z);}for(let i=0;i<5;i++){const a=i*Math.PI*2/5,dx=Math.sin(a),dz=Math.cos(a);box(.04,.045,.35,x+dx*.17,.11,z+dz*.17,m.metal,a);box(.10,.10,.10,x+dx*.34,.075,z+dz*.34,m.rubber);}block(x,z,.75,.85);}
  // Central storage wall leaves both side corridors and the rear cross-hall open.
  box(9.9,3.55,.15,0,1.775,-3.42,m.inside);block(0,-3.12,9.9,.75);
  // Framed humorous welcome banner on the marked blank rear face of the storage wall.
