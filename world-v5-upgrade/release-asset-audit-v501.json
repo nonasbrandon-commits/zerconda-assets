@@ -1,0 +1,116 @@
+{
+  "version": 501,
+  "baseVersion": 500,
+  "bundleSHA256": "1a05347aafa4c819bb97b23c4e2c6bcd92ab13ef2776292975987f36e9b81af4",
+  "compiledParts": [
+    {
+      "file": "world-pack-v501-00.bin",
+      "sha256": "688401c83ae24cb588866289792c0852581c0be79ef5e8c9c7ddbd652abb439a"
+    },
+    {
+      "file": "world-pack-v501-01.bin",
+      "sha256": "56e2aee663b6dbed5512ac914fac9b2a478b1394b856120503451708d3fd06be"
+    },
+    {
+      "file": "world-pack-v501-02.bin",
+      "sha256": "00c19bbce46314a765f8917f2584a3c65d084d1ba55a201750c8a1ac72317690"
+    },
+    {
+      "file": "world-pack-v501-03.bin",
+      "sha256": "91eb59aa3614557152c05a1e5bdce152ae24f7f40588446a40f49effbb4570ae"
+    },
+    {
+      "file": "world-pack-v501-04.bin",
+      "sha256": "a9217a51c750563df143b2e8418aa4c56b34e1d3a0592c8078a671cb2bd7ad52"
+    },
+    {
+      "file": "world-pack-v501-05.bin",
+      "sha256": "35b9efb8afa89cac395969ac5448987a5cd655ce536a4b26f1ebdc49b5b2b507"
+    },
+    {
+      "file": "world-pack-v501-06.bin",
+      "sha256": "1fce64eb0197545011e76fcc5775d23ece543b7520fe0f56e4a3a88236234ff9"
+    },
+    {
+      "file": "world-pack-v501-07.bin",
+      "sha256": "dcee88ca1405c318e6ab59908a3444cb2ec15bc9bb31a31e823419c43cf850de"
+    },
+    {
+      "file": "world-pack-v501-08.bin",
+      "sha256": "e75c3424538de0c07828548f1028c6e0cddf4bca0f57d7c9fb50097c88b289ba"
+    },
+    {
+      "file": "world-pack-v501-09.bin",
+      "sha256": "e4b1f35cbc11e7f8ca0fbaee230396614a449ea4068e79e0f35dc1ab1cc5eca7"
+    },
+    {
+      "file": "world-pack-v501-10.bin",
+      "sha256": "148eb1fce03ca97b68050c43ab9e80530e411473f6f812f28679c2939a93984c"
+    },
+    {
+      "file": "world-pack-v501-11.bin",
+      "sha256": "df9aab6ec8a7fa1d0d9b08e9079b3ea2256127fdb788f70c81a1829455f20dc8"
+    },
+    {
+      "file": "world-pack-v501-12.bin",
+      "sha256": "e670811a9328e5fe67d586a1b8f86e7b5e3be169680fd670fc35caec50383135"
+    },
+    {
+      "file": "world-pack-v501-13.bin",
+      "sha256": "8c50ce643c4a5965f90b9dd1ebf8d64ceccfaf0c948490ae8ed19c9086a462c3"
+    },
+    {
+      "file": "world-pack-v501-14.bin",
+      "sha256": "e7ef66643451c8c921ba7afe6d2c9544a3d7187d0df7ac6229803c33a0a023f9"
+    },
+    {
+      "file": "world-pack-v501-15.bin",
+      "sha256": "7f1b44b2f01a420c2ab9d6899da939760223bdc3d931fedbdfc46199713b89fb"
+    },
+    {
+      "file": "world-pack-v501-16.bin",
+      "sha256": "91427cc70cba44ba1f238445bb9de7a19818b5b51f6adc5adfc8c47fdcf5fab0"
+    },
+    {
+      "file": "world-pack-v501-17.bin",
+      "sha256": "0b055a2e0eab3c90b995daf8b01037eb0fd0d9a649e814a819f7dbd2e3c2a5cb"
+    },
+    {
+      "file": "world-pack-v501-18.bin",
+      "sha256": "3fd72d256119feb493605c79835b08307ae4e33fc3132667c87a778887da175e"
+    },
+    {
+      "file": "world-pack-v501-19.bin",
+      "sha256": "9525d153f6baa75a7d888282edec8377dc01faed216efc47bf7288b561756f0f"
+    },
+    {
+      "file": "world-pack-v501-20.bin",
+      "sha256": "1884a712387f054bffa6e98ebf0d0b294cd2c82a3546f4b31655c391b1a28442"
+    },
+    {
+      "file": "world-pack-v501-21.bin",
+      "sha256": "5f87988d3d6c18cd9e5f4d9243a2a9a21071dc3b61e2cf8ac9c89063367035f6"
+    },
+    {
+      "file": "world-pack-v501-22.bin",
+      "sha256": "3e9d578c5961b242cd49e24e1e0d07eb49ce0e8f8f0d794109d2dcf44d0a4399"
+    },
+    {
+      "file": "world-pack-v501-23.bin",
+      "sha256": "0e541e10253e620d1915f75086cbffe7d06ddde8580db9f8a1b51189d53bd57f"
+    },
+    {
+      "file": "world-pack-v501-24.bin",
+      "sha256": "27e7a50a0f18843099b0c88a41d5532cd803d9958bd9a50ec921b3c21cb57f86"
+    }
+  ],
+  "qaHooksExcluded": true,
+  "credentialSignatureScanPassed": true,
+  "noNewMediaUploads": true,
+  "validation": [
+    "hospital-test501-final.log",
+    "doctor-gait-test501.log",
+    "audio-test501.log",
+    "traffic-test501-final.log"
+  ]
+}
