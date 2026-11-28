@@ -10,8 +10,8 @@ export function createHospitalRounds(parent,{getLocalPlayer,canWalk}){
  function update(dt){dt=Math.max(0,Math.min(.1,dt));time+=dt;const p=getLocalPlayer(),near=Math.hypot(p.x-root.position.x,p.z-root.position.z)<65;root.visible=ready&&near;if(!near)return;if(!ready){load();return;}walking=false;
   if(rest>0)rest-=dt;else{const goal=route[target],pos=root.position,dx=goal.x-pos.x,dz=goal.z-pos.z,d=Math.hypot(dx,dz);
    if(d<.035){pos.x=goal.x;pos.z=goal.z;rest=goal.pause||0;if(goal.room){visited.add(goal.room);root.userData.currentRoom=goal.room;}target=(target+1)%route.length;}
-   else{const step=Math.min(d,.85*dt),x=pos.x+dx/d*step,z=pos.z+dz/d*step;if(Math.hypot(x-p.x,z-p.z)>.85&&canWalk(x,z)){pos.x=x;pos.z=z;const yaw=Math.atan2(dx,dz);root.rotation.y+=Math.atan2(Math.sin(yaw-root.rotation.y),Math.cos(yaw-root.rotation.y))*(1-Math.exp(-9*dt));walking=true;}}
-  }human.update(dt,walking?.85:0);
+   else{const step=Math.min(d,.98*dt),x=pos.x+dx/d*step,z=pos.z+dz/d*step;if(Math.hypot(x-p.x,z-p.z)>.85&&canWalk(x,z)){pos.x=x;pos.z=z;const yaw=Math.atan2(dx,dz);root.rotation.y+=Math.atan2(Math.sin(yaw-root.rotation.y),Math.cos(yaw-root.rotation.y))*(1-Math.exp(-9*dt));walking=true;}}
+  }human.update(dt,walking?.98:0);
  }
  return{root,human,route,visited,load,update,get ready(){return ready},get walking(){return walking},get position(){return{x:root.position.x,z:root.position.z}},get openers(){return ready?[this.position]:[]}};
 }

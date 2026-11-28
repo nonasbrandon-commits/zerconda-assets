@@ -29,7 +29,7 @@ export function createHospitalEmergencyRoom(parent,{addBlock:registerBlock,camer
  layoutOffsetZ=0;cart(27.30,5.75);
  // Wall protection stops at the ambulance entry jambs, leaving the doorway clear.
  for(const side of[-1,1])box(7.8,.14,.04,24,.90,side*6.37,blue);
- sign('ER',20.13,1.85,2.0,.46,.55,-Math.PI/2,'#9b1427');
+ // Removed the small dark-backed panel beside the ER doorway.
  box(7.8,.06,12.75,24,3.30,0,white);const ceiling=new T.Mesh(new T.BoxGeometry(7.8,.08,12.75));ceiling.position.set(24,3.3,0);cameraShell.add(ceiling);for(let x=20.2;x<28;x+=1.2)box(.008,.008,12.7,x,3.256,0,steel);for(let z=-6.25;z<6.5;z+=1.2)box(7.7,.008,.008,24,3.256,z,steel);for(const x of[21.6,24,26.4])for(const z of[-4.5,0,4.5])box(.80,.02,.70,x,3.245,z,warm);for(const x of[22,26]){const light=new T.PointLight(0xf5f8ff,7,9,2);light.position.set(x,2.7,0);setHospitalRoomLight(light,false);root.add(light);lights.push(light);}
  for(const [m,list]of bins){const mesh=new T.Mesh(mergeGeometries(list,false),m);mesh.receiveShadow=true;root.add(mesh);list.forEach(g=>g.dispose());}
  let time=0,last=-1;function draw(display){const a=display.canvas.getContext('2d');a.fillStyle='#061319';a.fillRect(0,0,768,512);for(let row=0;row<3;row++){const color=['#5eef79','#54bfe8','#f0e5a1'][row],y=100+row*135;a.strokeStyle=color;a.lineWidth=3;a.beginPath();for(let x=20;x<570;x++){const phase=((x/155-time*.55)%1+1)%1,wave=phase>.4&&phase<.5?-Math.sin((phase-.4)*Math.PI*10)*48:Math.sin(phase*12)*3;if(x===20)a.moveTo(x,y+wave);else a.lineTo(x,y+wave);}a.stroke();a.fillStyle=color;a.font='bold 76px Arial';a.fillText(['98','74','16'][row],590,y+25);}display.texture.needsUpdate=true;}
