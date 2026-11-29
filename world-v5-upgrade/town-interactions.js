@@ -3,6 +3,8 @@ const actions=new Map();let sequence=0;
 export function registerTownAction(element,options={}){
  const id=options.id||element.id||'town-action-'+(++sequence);element.classList.add('town-action-source');element.setAttribute('aria-hidden','true');element.tabIndex=-1;const action={id,element,priority:50,...options};actions.set(id,action);return ()=>actions.delete(id);
 }
+// Read-only inventory for Admin; never invokes a player's interaction.
+export function getTownActionCatalog(){const rows=[];for(const a of actions.values()){if(!a.element.isConnected)continue;let label='',target=null,available=false;try{label=typeof a.label==='function'?a.label():a.label||a.element.textContent;}catch{}try{target=typeof a.target==='function'?a.target():a.target;}catch{}try{available=!a.element.disabled&&(a.when?!!a.when():a.element.style.display!=='none');}catch{}rows.push({id:String(a.id),label:String(label||a.id).trim().slice(0,180),x:Number.isFinite(target?.x)?target.x:null,z:Number.isFinite(target?.z)?target.z:null,available});}return rows;}
 export function activateTownActionSource(id){const a=actions.get(id);if(!a||!a.element.isConnected||a.element.disabled)return false;a.element.click();return true;}
 const cleanLabel=value=>String(value||'').replace(/^[A-Z]\s*[·:.–-]\s*/,'').replace(/\s*\(DEMO\)/gi,'').trim().toLowerCase().replace(/(^|[·] )\w/g,s=>s.toUpperCase());
 export function createTownInteractions({canvas,isLocked=()=>false,onStop=()=>{},onLook=()=>{},onTap=()=>{},onStartWalk=()=>{}}={}){
