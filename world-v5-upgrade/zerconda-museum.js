@@ -1,4 +1,4 @@
-import{createMuseumHistoryPlayer}from'./museum-history-player.js?v=521';
+import{createMuseumHistoryPlayer}from'./museum-history-player.js?v=522';
 import{createMuseumScreenSeating}from'./museum-screen-seating.js?v=519';
 import{createMuseumMinersExhibit}from'./museum-miners-exhibit.js?v=518';
 import{createMuseumFoundingExhibit}from'./museum-founding-exhibit.js?v=517';
