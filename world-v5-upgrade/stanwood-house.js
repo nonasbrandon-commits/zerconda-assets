@@ -38,7 +38,7 @@ export function createStanwoodHouse(parent,{x=-520,z=-144,getPlayer=()=>({x:0,z:
  win(w+.15,.035,.035,0,b-.12,.12,occlusion);
  solids.push({x:xx,z:zz,w:axis==='z'?w:.07,d:axis==='z'?.07:w,lo:b,hi:b+h});
  }
- const hole=(c,b,w,h)=>({c,b,w,h});const front=[hole(-2.95+PORCH_SHIFT,.6,1.1,2.25),hole(-5.6+1.1,1.3,1.85,1.5),hole(4.1,.04,5.5,2.5)],upperFront=[hole(-5.65,4.7,1.35,1.7),hole(-3.2,4.7,1.35,1.7),hole(-.75,4.7,1.35,1.7),hole(2.35,4.7,1.55,1.7),hole(5,4.7,1.55,1.7)],back=[hole(-4,.6,2.8,2.3),hole(3.6,1.65,3.9,1.3),hole(-5,4.9,1.6,1.25),hole(3.6,4.7,1.7,1.6)],side=[hole(-5,1.4,2.2,1.7),hole(-5,5.05,2.2,1.1),hole(3.2,4.7,1.8,1.6)];
+ const hole=(c,b,w,h)=>({c,b,w,h});const front=[hole(-2.95+PORCH_SHIFT,.6,1.1,2.25),hole(-5.6+1.1,1.3,1.85,1.5),hole(4.1,.04,5.5,2.5)],upperFront=[hole(-5.65,4.7,1.35,1.7),hole(-3.2,4.7,1.35,1.7),hole(-.75,4.7,1.35,1.7),hole(2.35,4.7,1.55,1.7),hole(5,4.7,1.55,1.7)],back=[hole(-4,.6,2.8,2.3),hole(3.6,1.65,3.9,1.3),hole(-5,4.9,1.6,1.25),hole(3.6,4.7,1.7,1.6)],side=[hole(-5,5.05,2.2,1.1),hole(3.2,4.7,1.8,1.6)];
  const upperGray=M('#747c7d');wall('z',8.5,-7.2,7.2,.04,3.6,front);wall('z',8.5,-7.2,7.2,3.6,7.05,upperFront,upperGray);for(let xx=-7.05;xx<7.2;xx+=.31){const cuts=[3.68,7.0,...upperFront.filter(h=>Math.abs(xx-h.c)<h.w/2+.1).flatMap(h=>[h.b-.12,h.b+h.h+.12])].sort((a,b)=>a-b);for(let i=1;i<cuts.length;i++){const cy=(cuts[i]+cuts[i-1])/2;if(upperFront.some(h=>Math.abs(xx-h.c)<h.w/2+.1&&cy>h.b-.12&&cy<h.b+h.h+.12))continue;box(.028,cuts[i]-cuts[i-1],.035,xx,cy,8.62,upperGray);}}wall('z',-8.5,-7.2,7.2,.6,7.05,back);wall('x',-7.2,-8.5,8.5,.6,7.05,side);wall('x',7.2,-8.5,8.5,.04,7.05,[hole(-5,1.4,2.2,1.7),hole(-5,4.7,1.8,1.6),hole(3.2,4.7,1.8,1.6)]);
  for(const h of [...front.filter(h=>h.h<2),...upperFront])window('z',8.52,h.c,h.b,h.w,h.h);for(const h of back.filter(h=>h.h<2))window('z',-8.52,h.c,h.b,h.w,h.h);for(const h of side)window('x',-7.22,h.c,h.b,h.w,h.h);for(const h of [hole(-5,1.4,2.2,1.7),hole(-5,4.7,1.8,1.6),hole(3.2,4.7,1.8,1.6)])window('x',7.22,h.c,h.b,h.w,h.h);
  // White belt courses, corner boards and slate gables.
@@ -49,7 +49,7 @@ export function createStanwoodHouse(parent,{x=-520,z=-144,getPlayer=()=>({x:0,z:
  for(let xx=cx-half+.18;xx<cx+half-.15;xx+=.32){const hh=rise*(1-Math.abs(xx-cx)/half);box(.038,Math.max(.03,hh-.09),.05,xx,eave+(hh-.09)/2,zz+(zz>0?.025:-.025),trim);}box(.48,.22,.05,cx,eave+rise*.7,zz+(zz>0?.05:-.05),recess);for(let k=0;k<4;k++)box(.44,.019,.035,cx,eave+rise*.7-.08+k*.05,zz+(zz>0?.083:-.083),trim);
  }}
  // Two prominent stepped front gables and a smaller porch gable match the reference silhouette.
- gable(-4.25,0,6.15,17.35,7.12,1.65);gable(3.05,-.20,8.45,17.75,7.12,2.10);gable(-.9,10,4.3,3.4,3.30,1.0);
+ gable(-4.25,0,6.15,17.35,7.12,1.65);gable(3.05,-.20,8.45,17.75,7.12,2.10);const canopyStart=root.children.length;gable(-.9,10.2,4.3,2.7,3.30,1.0);root.updateMatrixWorld(true);const canopyBounds=new THREE.Box3();for(const o of root.children.slice(canopyStart))canopyBounds.expandByObject(o,true);root.userData.canopyBounds={minZ:canopyBounds.min.z-z,maxZ:canopyBounds.max.z-z};
  // The shallow tiled skirt above the garage gives the first floor its strong horizontal eave.
  const skirt=box(14.7,.10,1.36,0,3.65,8.94,roofmat);skirt.rotation.x=.35;const sp=skirt.geometry.attributes.position,su=skirt.geometry.attributes.uv;for(let i=0;i<sp.count;i++)su.setXY(i,sp.getX(i)/2,sp.getZ(i)/2);
  box(14.8,.16,.12,0,3.39,9.58,trim);box(14.6,.08,.55,0,3.37,9.20,occlusion);box(14.8,.075,.13,0,3.48,9.68,roofEdge);
@@ -71,7 +71,7 @@ export function createStanwoodHouse(parent,{x=-520,z=-144,getPlayer=()=>({x:0,z:
  // Entry fits between the existing window and garage: every post is right of the window.
  const entry={left:-2.75,right:.95,center:-.9,stairCenter:-.95,stairLeft:-2.1,stairRight:.2};
  exterior.surfaceUV(box(3.9,.18,3.2,-.9,.51,10,concrete),2);surface(-.9,10,3.9,3.2,.6);
- box(4.1,.08,3.2,-.9,3.23,10,wood);
+ box(4.1,.08,3.0,-.9,3.23,10.1,wood);
  for(const xx of[entry.left,entry.right])for(const zz of[8.8,11.48]){box(.18,2.645,.18,xx,1.9225,zz);box(.30,.40,.30,xx,.8,zz);}
  const guards=[];
  function guard(x0,z0,x1,z1){const dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz),along=Math.atan2(dx,dz);for(const yy of[.78,1.55]){const rail=box(.085,.075,L,(x0+x1)/2,yy,(z0+z1)/2,trim);rail.rotation.y=along;}const n=Math.ceil(L/.145);for(let i=1;i<n;i++)box(.04,.70,.04,x0+dx*i/n,1.16,z0+dz*i/n,trim);solids.push({x:(x0+x1)/2,z:(z0+z1)/2,w:Math.abs(dx)+.08,d:Math.abs(dz)+.08,lo:.6,hi:1.6});guards.push({x0,z0,x1,z1});}
@@ -80,7 +80,7 @@ export function createStanwoodHouse(parent,{x=-520,z=-144,getPlayer=()=>({x:0,z:
  for(let i=0;i<6;i++){const h=(6-i)*.1,zz=11.65+i*.35;exterior.surfaceUV(box(2.1,h,.35,entry.stairCenter,h/2,zz,concrete),2);box(2.17,.035,.38,entry.stairCenter,h+.004,zz+.015,concrete);surface(entry.stairCenter,zz,2.1,.35,h);}
  for(const xx of[entry.stairLeft,entry.stairRight]){const top=z=>1.55-(z-11.48)/2.32*.60;pipe([xx,1.55,11.48],[xx,.95,13.8],.04);for(const zz of[11.48,12.65,13.8]){const floor=zz<11.6?.6:zz>13.6?.03:.3,h=top(zz)-floor;box(.105,h,.105,xx,floor+h/2,zz,trim,true);box(.16,.04,.16,xx,top(zz)+.02,zz,trim);}for(let i=0;i<6;i++){const zz=11.65+i*.35,floor=(6-i)*.1,h=top(zz)-floor-.08;box(.04,h,.04,xx,floor+.04+h/2,zz,trim);}solids.push({x:xx,z:12.64,w:.10,d:2.42,lo:.02,hi:1.6});}
  cyl(.22,.065,entry.center,3.145,9.4,steel);const diffuser=M('#f9eed6');diffuser.emissive.set('#ffe1a6');diffuser.emissiveIntensity=.65;cyl(.196,.025,entry.center,3.102,9.4,diffuser);const entryLight=new THREE.PointLight('#ffdfac',.7,4.5,2);entryLight.position.set(entry.center,2.98,9.4);root.add(entryLight);
- root.userData.frontPorch={...entry,shift:PORCH_SHIFT,roofCenterX:entry.center,roofWidth:4.3,stairCenterX:entry.stairCenter,doorX:-2.95+PORCH_SHIFT,windowRight:-5.6+1.1+1.85/2+.175,guards};
+ root.userData.frontPorch={...entry,shift:PORCH_SHIFT,roofCenterX:entry.center,roofWidth:4.3,canopyMinZ:root.userData.canopyBounds.minZ,soffitMinZ:8.60,stairCenterX:entry.stairCenter,doorX:-2.95+PORCH_SHIFT,windowRight:-5.6+1.1+1.85/2+.175,guards};
  for(const [i,digit]of [...'28624'].entries())text(digit,6.98,2.6-i*.15,8.66,.12,.14);exterior.driveway();root.userData.driveway={startZ:8.6,endZ:38.5,startLeft:1.25,startRight:7.55,endLeft:-1.3,endRight:9.4,y:.027};const walkLeft=-4.65+PORCH_SHIFT,walkNear=13.2,walkFar=16,driveLeft=zz=>1.25-2.55*(zz-8.6)/25.4;const walkGeo=new THREE.BufferGeometry();walkGeo.setAttribute('position',new THREE.Float32BufferAttribute([walkLeft,.027,walkNear,driveLeft(walkNear),.027,walkNear,driveLeft(walkFar),.027,walkFar,walkLeft,.027,walkFar],3));walkGeo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,3.2,0,3.1,1.4,0,1.4],2));walkGeo.setIndex([0,2,1,0,3,2]);walkGeo.computeVertexNormals();const walkMesh=new THREE.Mesh(walkGeo,concrete);walkMesh.receiveShadow=true;root.add(walkMesh);root.userData.frontWalk={left:walkLeft,near:walkNear,far:walkFar,y:.027};
  const plant=(...args)=>exterior.plant(...args);
  // Planters sit clear of both stair guards; hanging baskets stay above head height.

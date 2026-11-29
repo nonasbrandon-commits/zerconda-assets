@@ -21,7 +21,8 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  function pendant(x,z,y){pipe([x,3.47,z],[x,y+.18,z],.012,dark);cyl(.16,.28,x,y,z,white);cyl(.13,.016,x,y-.148,z,glow);}
  function downlight(x,z,y=3.48){cyl(.09,.018,x,y,z,glow);}
  function plant(x,z,y=.65){cyl(.24,.45,x,y+.225,z,dark,.28);for(let i=0;i<9;i++){const a=i*2.399,h=.55+(i%3)*.12;pipe([x,y+.4,z],[x+Math.cos(a)*.25,y+h+.4,z+Math.sin(a)*.25],.012,stem);const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),(i%2?leafDark:leafLight));leaf.scale.set(.10,.31,.035);leaf.position.set(x+Math.cos(a)*.25,y+h+.32,z+Math.sin(a)*.25);leaf.rotation.set(.4,a,-.35);root.add(leaf);}solid(x,z,.52,.52,y,y+1.3);}
- function art(x,y,z,w=1.1,h=.7){box(w+.08,h+.08,.05,x,y,z,wood);box(w,h,.012,x,y,z+.032,linen);for(let i=0;i<5;i++)box(w*(.9-i*.14),h*.08,.014,x,y-h*.32+i*h*.12,z+.041,artMats[i]);}
+ function art(x,y,z,w=1.1,h=.7,angle=0){const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=angle;root.add(group);const b=(ww,hh,dd,yy,zz,mat)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),mat);o.position.set(0,yy,zz);group.add(o);};b(w+.08,h+.08,.05,0,0,wood);b(w,h,.012,0,.032,linen);for(let i=0;i<5;i++)b(w*(.9-i*.14),h*.08,.014,-h*.32+i*h*.12,.041,artMats[i]);return group;}
+
  // Continuous, non-overlapping slabs. The garage is lower than the house.
  slab(-7.1,1.25,-8.4,8.4,.65);slab(1.25,7.1,-8.4,.30,.65);slab(1.25,7.1,.30,8.4,.09,stone);
  slab(.70,7.1,-8.4,1.10,3.65);slab(-7.1,7.1,1.10,8.4,3.65);slab(-2.75,.70,-1.70,1.10,3.65);
@@ -49,10 +50,14 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  rail([-.0,4.57,-1.73],[-2.35,4.57,-1.73]);rail([-6.9,4.57,1.1],[-2.75,4.57,1.1]);
  // Great room, with the seating grouped around a stone hearth on the west wall.
  slab(-6.9,-.15,-8.15,-1.9,.658,linen);box(4.7,.012,4.0,-3.55,.674,-5.1,rug);
- for(const [x,z,w,a]of[[-4.1,-6.8,2.5,0],[-1.65,-5.1,3.0,Math.PI/2],[-4.1,-2.65,1.8,Math.PI]]){createCraftedSofa(root,{x,y:.68,z,width:w,angle:a});solid(x,z,Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*1.25,Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*1.25,.65,1.75);}
+ for(const [x,z,w,a]of[[-3.7,-6.6,2.5,0],[-1.65,-5.1,3.0,Math.PI/2],[-4.1,-2.65,1.8,Math.PI]]){createCraftedSofa(root,{x,y:.68,z,width:w,angle:a});solid(x,z,Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*1.25,Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*1.25,.65,1.75);}
  createCraftedCoffeeTable(root,{x:-4.0,y:.68,z:-5.0,width:1.5,depth:.85});solid(-4,-5,1.5,.85,.65,1.25);
- box(.32,5.9,1.95,-6.90,3.60,-5.0,stone);box(.38,1.1,1.35,-6.70,1.4,-5.0,black);box(.045,.38,.85,-6.49,1.25,-5.0,glow);box(.56,.13,2.2,-6.7,2.08,-5,wood);solid(-6.75,-5,.65,2.2,.65,6.6);
- plant(-6.55,-7.8);plant(-.15,-2.7);
+ // A diagonal hearth occupies the rear-west corner and faces the seating.
+ const hearth=new THREE.Group();hearth.name='Corner fireplace';hearth.position.set(-5.98,0,-7.29);hearth.rotation.y=Math.PI/4;root.add(hearth);
+ const hb=(w,h,d,x,y,z,m)=>box(w,h,d,x,y,z,m,false,hearth);
+ hb(1.95,5.9,.32,0,3.60,0,stone);hb(1.35,1.1,.38,0,1.4,.20,black);hb(.85,.38,.045,0,1.25,.405,glow);hb(2.2,.13,.56,0,2.08,.13,wood);
+ solid(-5.98,-7.29,2.16,2.16,.65,6.6);root.userData.cornerFireplace={x:-5.98,z:-7.29,angle:Math.PI/4,bounds:{x0:-7.06,x1:-4.90,z0:-8.37,z1:-6.21}};
+ plant(-.15,-2.7);
  // Kitchen: oak cabinetry, pale quartz, open island with breakfast seating.
  function cabinet(x,z,w=1.1,a=0){const g=new THREE.Group();g.position.set(x,.65,z);g.rotation.y=a;root.add(g);const b=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};b(w,.80,.65,0,.43,0,wood);b(w+.04,.06,.71,0,.87,0,quartz);for(const sign of[-1,1]){b(w/2-.035,.65,.025,sign*w/4,.44,.34,wood);b(.08,.012,.025,sign*w/4,.64,.366,brass);}solid(x,z,Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*.71,Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*.71,.65,1.57);}
  for(const x of[1.4,2.6,3.8,5.0,6.2])cabinet(x,-7.95,1.16);for(const z of[-6.8,-5.6])cabinet(6.7,z,1.16,-Math.PI/2);
@@ -86,7 +91,7 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  // Landing reading area and a useful foyer console.
  for(const xx of[-6.25]){rounded(.65,.18,.70,xx,4.15,2.1,linen);rounded(.65,.65,.15,xx,4.44,2.38,linen);for(const dx of[-.25,.25])box(.05,.40,.05,xx+dx,3.85,2.1,wood);solid(xx,2.15,.7,.8,3.65,4.8);}
  // Foyer console moved off the new driveway-side door and straight hall approach.
- box(.38,.07,1.45,.90,1.38,5.1,wood);for(const zz of[4.5,5.7])box(.30,.70,.07,.90,1.0,zz,wood);solid(.90,5.1,.40,1.45,.65,1.5);art(-.6,2.15,8.30,.9,.7);
+ box(.38,.07,1.45,.90,1.38,5.1,wood);for(const zz of[4.5,5.7])box(.30,.70,.07,.90,1.0,zz,wood);solid(.90,5.1,.40,1.45,.65,1.5);art(-2.15,2.15,8.365,.9,.7,Math.PI);root.userData.foyerArtwork={x:-2.15,y:2.15,z:8.365,width:.98,angle:Math.PI};
  // Garage workshop is tucked along the back wall, preserving the driveway opening.
  box(2.7,.10,.65,5.3,1.02,.75,wood);for(const xx of[4.15,6.45])box(.10,.85,.55,xx,.55,.75,dark);box(2.7,.9,.045,5.3,1.7,.43,wood);for(let i=0;i<7;i++)pipe([4.35+i*.3,1.55,.47],[4.35+i*.3,1.95,.47],.016,steel);solid(5.3,.75,2.7,.7,.09,2.2);
  for(const [xx,zz]of[[-1.5,5.7],[-5,4.7],[4.1,-1.5],[2.0,-7.0],[5.7,5.5]])downlight(xx,zz,zz>3&&xx>1?6.96:3.48);
