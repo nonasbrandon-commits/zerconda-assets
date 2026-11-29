@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 // Original scan: restore50, CC BY 4.0. Source and license in apartment-couple-credits.json.
-export function createApartmentCouple(scene,{getPlayer,getHeight=()=>.02}={}){
+export function createApartmentCouple(scene,{getPlayer,getHeight=(x,z)=>.18-Math.max(0,-z-77)*(.16/5)}={}){
  const root=new T.Group();root.name='Hand-in-hand couple · apartment entrance stroll';root.position.set(-378,.02,-80.8);root.userData.distanceManaged=true;scene.add(root);
  const uniforms={couplePhase:{value:0},coupleStride:{value:0}};let loaded=false,pending=false,error=null,phase=0,speed=0,pause=1,goal=0;const points=[[-378,-77],[-378,-81.2]],feet=[];let model;
  function deform(x,y,z){const person=x<0?-.29:.29,leg=x-person<0?-1:1,p=phase+leg*Math.PI+(x<0?0:.13),hip=.23*Math.sin(p)*uniforms.coupleStride.value,knee=-.38*Math.max(0,Math.sin(p))*uniforms.coupleStride.value;const smooth=(a,b,v)=>{v=T.MathUtils.clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};let a=knee*(1-smooth(.35,.53,y)),dy=y-.45,zz=z;let yy=.45+Math.cos(a)*dy-Math.sin(a)*zz;zz=Math.sin(a)*dy+Math.cos(a)*zz;a=hip*(1-smooth(.78,1.00,y));dy=yy-.90;return [.90+Math.cos(a)*dy-Math.sin(a)*zz,Math.sin(a)*dy+Math.cos(a)*zz];}
