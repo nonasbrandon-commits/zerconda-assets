@@ -1,0 +1,14 @@
+{
+  "version": 528,
+  "newBinaryAssets": [],
+  "changedSources": [
+    "traffic-people.js",
+    "traffic-junctions.js",
+    "rider-horn-yield.js",
+    "ambient-traffic.js",
+    "z-cabs.js",
+    "animated-pedestrians.js",
+    "world-v5-complete-replacement.js"
+  ],
+  "packedParts": 25
+}

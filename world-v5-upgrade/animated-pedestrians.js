@@ -1,3 +1,5 @@
+import {requestRiderHornYield,stepRiderHornYield} from './rider-horn-yield.js?v=528';
+import {vehicleDescriptor,vehiclePoseBlocked} from './vehicle-collision.js?v=20261121-town-v191';
 import {beachPassingStep,pedestrianStaticEscapeStep} from './beach-passing.js?v=467';
 import {createResidentBreaks} from './resident-breaks.js?v=467';
 import {stepPedestrianYield} from './pedestrian-traffic.js?v=425';
@@ -8,7 +10,7 @@ import {residentProfiles} from './resident-profiles.js?v=20261118-residents-v97'
 import {createResidentVehicle} from './resident-vehicles.js?v=20261120-bikes-v180';
 // Articulated human-shaped characters and animated pedestrian NPCs.
 // Adult resident meshes are adapted from the MIT-licensed Microsoft Rocketbox collection.
-export function createPedestrians(scene,{count=20,groundHeightAt=()=>0,canWalk=()=>true,getPlayer=()=>null,getPeople=()=>[],getSeats=()=>[],getOccupiedSeat=()=>null}={}){
+export function createPedestrians(scene,{count=20,groundHeightAt=()=>0,canWalk=()=>true,getPlayer=()=>null,getPeople=()=>[],getSeats=()=>[],getOccupiedSeat=()=>null,getVehicles=()=>[]}={}){
  const root=new THREE.Group();root.name='Animated Zerconda pedestrians';scene.add(root);
  const skin=[0xe7b58d,0x9d6345,0xc78d68,0xf0c9a6,0x69432f].map(color=>new THREE.MeshStandardMaterial({color,roughness:.88}));
  const shirts=[0x7731a1,0x171d23,0x52705c,0xd0c7b8,0x444b64,0x9b8665,0x9b3652,0x336d96].map(color=>new THREE.MeshStandardMaterial({color,roughness:.91}));
@@ -88,11 +90,11 @@ export function createPedestrians(scene,{count=20,groundHeightAt=()=>0,canWalk=(
   for(const p of getPeople())obstacles.push({x:p.x,z:p.z,r:.94});
   if(player)obstacles.push({x:player.x,z:player.z,r:a.vehicle?1.5:.94});
   const escapeClear=(x,z)=>obstacles.every(o=>{const before=Math.hypot(old.x-o.x,old.z-o.z),after=Math.hypot(x-o.x,z-o.z);return after>=o.r||before<o.r+radius&&after>=before-.000001;});
-  const clear=(x,z)=>canWalk(x,z)&&escapeClear(x,z);
+  const roadVehicles=a.vehicle?getVehicles().filter(v=>v.group||v.root).map(v=>v.footprint?v:vehicleDescriptor(THREE,v.group||v.root)):[],own=a.vehicle?vehicleDescriptor(THREE,a.group):null;const carClear=(x,z)=>!own||!vehiclePoseBlocked(own,x,z,a.group.rotation.y,roadVehicles);const clear=(x,z)=>canWalk(x,z)&&escapeClear(x,z)&&carClear(x,z);
   // Check body clearance against scenery, but center separation against people.
-  const segment=(from,to)=>clearSegment(from,to,canWalk,radius)&&clearSegment(from,to,escapeClear,0);
+  const segment=(from,to)=>clearSegment(from,to,canWalk,radius)&&clearSegment(from,to,escapeClear,0)&&clearSegment(from,to,carClear,0);
 
-  let next=routePoint(a,advance);
+  let next=routePoint(a,advance);if(a.vehicle&&a.riderYield&&stepRiderHornYield(a,{dt:stepDt,speed:movingSpeed,base:next,clearSegment:segment,getHeight:groundHeightAt}))continue;
   if(!a.vehicle){const target=routePoint(a,4),recovery=pedestrianStaticEscapeStep({id:a.profile.id,here:old,canWalk,speed:movingSpeed,dt:stepDt,people:obstacles.map((o,i)=>({...o,id:10000+i})),memory:a.staticEscape||(a.staticEscape={}),radius}),point=recovery.active?recovery.point:beachPassingStep({id:a.profile.id,here:old,target,speed:movingSpeed,dt:stepDt,people:obstacles.map((o,i)=>({...o,id:10000+i})),staticClear:(from,to)=>clearSegment(from,to,canWalk,radius),memory:a.passing||(a.passing={})});if(point){a.group.position.set(point.x,groundHeightAt(point.x,point.z),point.z);if(a.route.kind==='sidewalk')a.position=point.z;else if(a.route.kind==='boardwalk'){const goingEast=a.position<824;a.position=goingEast?point.x+266:1648-(point.x+266);}a.detour=null;a.search=null;}else{a.blockedFor=(a.blockedFor||0)+stepDt;if(a.blockedFor>2&&a.route.kind==='sidewalk'){a.direction*=-1;a.blockedFor=0;a.passing={};}a.human.update(stepDt,0);a.waiting=true;continue;}}
   const escaped=a.group.position.distanceTo(old)>.0001;
   next=routePoint(a,advance);const directClear=!escaped&&!a.detour&&Math.hypot(next.x-old.x,next.z-old.z)<=advance+.02&&segment(old,next);a.retry=Math.max(0,(a.retry||0)-stepDt);
@@ -114,5 +116,5 @@ export function createPedestrians(scene,{count=20,groundHeightAt=()=>0,canWalk=(
  }
  const deadline=performance.now()+2;let visited=0;while(visited++<agents.length&&performance.now()<deadline){const a=agents[searchCursor++%agents.length],job=a.search;if(!job)continue;job.work.step(deadline);if(job.work.done){if(job.work.path)a.detour={path:job.work.path,position:job.goal.position,curb:job.goal.curb};a.search=null;if(!job.work.path)a.pullingOver=false;a.retry=job.work.path?0:1.5;}}
  }
- return{root,createHuman,update,agents,count:20,profiles:residentProfiles,readyPromise:Promise.all(agents.map(a=>a.human.readyPromise))};
+ return{root,createHuman,update,agents,requestHornYield:(source,network)=>requestRiderHornYield(source,agents,network),count:20,profiles:residentProfiles,readyPromise:Promise.all(agents.map(a=>a.human.readyPromise))};
 }
