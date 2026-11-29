@@ -1,3 +1,4 @@
+import {createStanwoodBarnDoor} from './stanwood-barn-door.js?v=510';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {createDetailedBed} from './residential-furnishings.js?v=20261119-performance-v147';
@@ -9,7 +10,7 @@ import {createReferenceRange} from './reference-range.js?v=20261119-performance-
 let oak;
 function oakMaterial(){if(oak)return oak;const c=document.createElement('canvas');c.width=1024;c.height=512;const a=c.getContext('2d');let seed=236;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);a.fillStyle='#b59a75';a.fillRect(0,0,1024,512);for(let row=0;row<8;row++){const y=row*64;for(let j=-1;j<3;j++){const x=j*512+(row%3)*170;a.fillStyle=`hsl(35 27% ${61+rand()*7}%)`;a.fillRect(x,y,512,64);for(let k=0;k<90;k++){a.strokeStyle=k%3?'#6e533614':'#f8e4c824';a.lineWidth=.4+rand();a.beginPath();const yy=y+rand()*64;for(let n=0;n<=16;n++){const px=x+n*32,py=yy+Math.sin(n*.6+row)*1.7;n?a.lineTo(px,py):a.moveTo(px,py);}a.stroke();}a.strokeStyle='#5c4a353b';a.lineWidth=1;a.strokeRect(x,y,512,64);}}const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=8;oak=new THREE.MeshStandardMaterial({name:'Stanwood pale natural oak',map,roughness:.48});return oak;}
 // Concept plan fitted to the existing exterior envelope; coordinates remain house-local.
-export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,wood,steel,glass,stone}){
+export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,wood,steel,glass,stone,getPlayer,onStop,onMessage,canUseBarn}){
  const wallMat=M('#eeeae1'),linen=M('#d8d0c0'),white=M('#f1f0e9',.38),dark=M('#303a3b'),brass=M('#ae9362',.3,.65),quartz=M('#e5dfd1',.27),floorMat=oakMaterial(),rug=M('#bbb19d'),tile=M('#b6b6ad'),black=M('#172024'),glow=M('#fff0cf');glow.emissive.set('#ffdf9e');glow.emissiveIntensity=.55;
  const rooms=[],upperFloors=[],leafDark=M('#496e46'),leafLight=M('#64834a'),stem=M('#42634a'),artMats=['#7e8d80','#a3ada0','#c2b898','#8b9988','#6e8279'].map(c=>M(c));
  function solid(x,z,w,d,lo,hi){solids.push({x,z,w,d,lo,hi});}
@@ -32,9 +33,9 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  // Separate dining room with a broad cased opening off the foyer and kitchen.
  partition('x',1.25,-3.4,.30,.65,[-1.55]);wall('z',-3.4,1.25,7.1,.65,3.51,[{c:3.9,b:.65,w:3.6,h:2.55}],wallMat,.14);
  // Bedroom 4 and powder room are downstairs, beside an open front foyer.
- partition('z',6.50,-7.1,-3.4,.65,[-4.8]);partition('x',-3.40,2.8,6.50,.65,[]);partition('z',2.80,-7.1,-3.4,.65,[]);
- partition('x',-4.3,1.1,2.80,.65,[1.95]);partition('z',1.10,-7.1,-4.3,.65,[]);
- room('Great room',-7.1,.7,-8.4,-1.7,0);room('Kitchen',.7,7.1,-8.4,-3.4,0);room('Dining / game room',1.25,7.1,-3.4,.3,0);room('Foyer',-3.4,1.25,2.8,8.4,0);room('Bedroom 4',-7.1,-3.4,2.8,6.5,0);room('Powder room',-7.1,-4.3,1.1,2.8,0);room('Garage / workshop',1.25,7.1,.3,8.4,0);
+ partition('x',-3.40,2.8,8.4,.65,[5.65]);partition('z',2.80,-7.1,-3.4,.65,[]);
+ partition('x',-3.4,1.1,2.80,.65,[1.95]);partition('z',1.10,-7.1,-3.4,.65,[]);
+ room('Great room',-7.1,.7,-8.4,-1.7,0);room('Kitchen',.7,7.1,-8.4,-3.4,0);room('Dining / game room',1.25,7.1,-3.4,.3,0);room('Foyer',-3.4,1.25,2.8,8.4,0);room('Bedroom 4',-7.1,-3.4,2.8,8.4,0);room('Powder room',-7.1,-3.4,1.1,2.8,0);room('Garage / workshop',1.25,7.1,.3,8.4,0);
  // Two-flight stair, with a landing: bottom east/front, top east/rear.
  const lowZ=.50,highZ=-.95,west=-6.15,east=-2.75,run=3.4,rise=1.5;
  for(let i=0;i<9;i++){const h=(i+1)*rise/9,x=east-(i+.5)*run/9;slab(x-run/18,x+run/18,lowZ-.55,lowZ+.55,.65+h);}
@@ -72,7 +73,7 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  box(4.8,.012,2.95,4.1,.665,-1.50,rug);const dining=createCraftedDiningSet(root,{x:4.1,y:.68,z:-1.5,width:2.65,depth:1.10});dining.scale.z=.70;solid(4.1,-1.5,2.9,2.05,.65,1.8);pendant(4.1,-1.5,2.65);art(4.2,2.35,.205,1.6,.65);
  // Bedroom furniture keeps door approaches and the central hall unobstructed.
  function bedroom(name,x,z,w,l,y,a=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=a;root.add(g);createDetailedBed(g,{width:w,length:l});solid(x,z,Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*l,Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*l,y,y+1.1);for(const side of[-1,1]){const dx=side*(w/2+.31),dz=-l/2+.2,xx=x+Math.cos(a)*dx+Math.sin(a)*dz,zz=z-Math.sin(a)*dx+Math.cos(a)*dz;box(.43,.45,.43,xx,y+.225,zz,wood);cyl(.08,.18,xx,y+.54,zz,brass);cyl(.13,.18,xx,y+.72,zz,white);}root.userData[name]={x,z,y};}
- carpet(-6.98,-3.49,2.89,6.40,.66);bedroom('downstairsBed',-5.3,4.6,1.5,2.1,.68,Math.PI/2);art(-5.0,2.18,2.89,1.1,.65);
+ carpet(-6.98,-3.49,2.89,8.30,.66);bedroom('downstairsBed',-5.3,5.0,1.5,2.1,.68,Math.PI/2);art(-5.0,2.18,2.89,1.1,.65);root.userData.expandedBedroom={x0:-7.1,x1:-3.4,z0:2.8,z1:8.4,window:{x:-4.5,z:8.52},door:{x:-3.4,z:5.65},oldPartitionZ:6.5};
  carpet(.80,4.50,-8.30,1.0,3.66);bedroom('primaryBed',2.7,-5.8,1.9,2.3,3.68);box(1.45,.8,.45,2.75,4.05,-.55,wood);solid(2.75,-.55,1.45,.45,3.65,4.5);
  carpet(-6.98,-1.09,3.10,8.30,3.66);bedroom('bedroom2Bed',-4.9,6.3,1.55,2.2,3.68);box(.58,1.8,1.6,-6.65,4.55,5.2,wood);solid(-6.65,5.2,.58,1.6,3.65,5.5);
  carpet(1.40,6.98,3.10,8.30,3.66);bedroom('bedroom3Bed',4.75,6.3,1.55,2.2,3.68);box(1.5,1.7,.58,6.45,4.5,3.75,wood);solid(6.45,3.75,.65,1.6,3.65,5.4);
@@ -80,7 +81,7 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  function toilet(x,z,y,a=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=a;root.add(g);const b=(w,h,d,x,yy,z,m=white)=>{const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,.03),m);o.position.set(x,yy,z);g.add(o);};b(.37,.32,.50,0,.18,0);b(.48,.18,.62,0,.43,.02);b(.42,.48,.14,0,.55,-.25);b(.12,.015,.045,0,.80,-.25,steel);solid(x,z,.55,.73,y,y+.9);}
  function vanity(x,z,w,y,a=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=a;root.add(g);const b=(ww,h,d,x,yy,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(ww,h,d),m);o.position.set(x,yy,z);g.add(o);};b(w,.72,.52,0,.43,0,wood);b(w+.04,.06,.58,0,.82,0,quartz);b(w-.16,.55,.025,0,.45,.28,wood);b(.20,.018,.025,0,.63,.31,brass);const bowl=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,24),white);bowl.rotation.x=-Math.PI/2;bowl.scale.y=1.35;bowl.position.set(0,.87,0);g.add(bowl);b(.05,.23,.04,0,.97,-.17,steel);b(.05,.03,.19,0,1.09,-.08,steel);b(w-.02,.70,.035,0,1.65,-.27,dark);b(w-.10,.62,.012,0,1.65,-.245,glass);solid(x,z,a? .62:w+.05,a?w+.05:.62,y,y+1.1);}
  function tub(x,z,y,angle=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=angle;root.add(g);const points=[[0,.10],[.45,.10],[.54,.18],[.60,.57],[.60,.64],[.52,.64],[.46,.22],[0,.22]].map(p=>new THREE.Vector2(...p));const o=new THREE.Mesh(new THREE.LatheGeometry(points,32),white);o.scale.set(1,1,1.60);g.add(o);solid(x,z,angle?1.95:1.25,angle?1.25:1.95,y,y+.65);}
- slab(-7.0,-4.4,1.19,2.7,.668,tile);vanity(-5.35,1.48,.70,.69);toilet(-6.50,2.18,.69,Math.PI/2);downlight(-5.6,1.9);
+ slab(-7.0,-3.5,1.19,2.7,.668,tile);vanity(-5.35,1.48,.70,.69);toilet(-6.50,2.18,.69,Math.PI/2);downlight(-5.6,1.9);
  slab(4.70,7.0,-8.3,-3.3,3.668,tile);vanity(5.85,-7.95,1.8,3.69);tub(6.25,-5.90,3.69);toilet(6.55,-3.8,3.69,-Math.PI/2);
  // Glass shower sits against the opposite solid wall, away from the entry.
  box(.95,.06,1.1,5.25,3.72,-5.8,white);box(.025,1.95,1.1,5.72,4.70,-5.8,glass);pipe([4.80,4.8,-6.2],[4.80,5.65,-6.2],.02,steel);pipe([4.80,5.65,-6.2],[5.1,5.65,-6.2],.02,steel);solid(5.25,-5.8,.95,1.1,3.65,5.7);
@@ -97,5 +98,6 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  for(const [xx,zz]of[[-1.5,5.7],[-5,4.7],[4.1,-1.5],[2.0,-7.0],[5.7,5.5]])downlight(xx,zz,zz>3&&xx>1?6.96:3.48);
  root.userData.interiorPlan={rooms,upperFloors,openGreatRoom:{x0:-7.1,x1:.70,z0:-8.4,z1:-1.70},stair:{west,east,lowZ,highZ,run}};
  function stairAt(x,z){if(x>=west&&x<=east&&Math.abs(z-lowZ)<.56)return{height:.65+Math.min(1,Math.max(0,(east-x)/run))*rise,progress:(east-x)/run*.5};if(x>=-6.9&&x<west&&z>-1.51&&z<1.07)return{height:2.15,progress:.5};if(x>=west&&x<=east&&Math.abs(z-highZ)<.56)return{height:2.15+Math.min(1,Math.max(0,(x-west)/run))*rise,progress:.5+(x-west)/run*.5};return null;}
- return{stairAt,groundHeightAt:(x,z)=>x>1.25&&x<2.40&&Math.abs(z-2.7)<.50?.65-Math.max(0,x-1.62)/.78*.56:(z>.30&&z<1.44&&Math.abs(x-2.45)<.5?.65-Math.max(0,z-.66)/.78*.56:(x>1.33&&z>.38?.09:.65)),upperFloorAt:(x,z)=>upperFloors.some(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1),garageAt:(x,z)=>x>1.33&&z>.38,rooms};
+ const barnDoor=createStanwoodBarnDoor(root,{getPlayer,onStop,onMessage,canUse:canUseBarn});
+ return{barnDoor,update:dt=>barnDoor.update(dt),blocks:(x,z,y=.65)=>y<3&&barnDoor.blocks(x,z),dispose:()=>barnDoor.dispose(),stairAt,groundHeightAt:(x,z)=>x>1.25&&x<2.40&&Math.abs(z-2.7)<.50?.65-Math.max(0,x-1.62)/.78*.56:(z>.30&&z<1.44&&Math.abs(x-2.45)<.5?.65-Math.max(0,z-.66)/.78*.56:(x>1.33&&z>.38?.09:.65)),upperFloorAt:(x,z)=>upperFloors.some(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1),garageAt:(x,z)=>x>1.33&&z>.38,rooms};
 }
