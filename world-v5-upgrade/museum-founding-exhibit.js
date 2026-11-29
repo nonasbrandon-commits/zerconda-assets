@@ -1,3 +1,4 @@
+import{createMuseumFoundingArtifacts}from'./museum-founding-artifacts.js?v=519';
 import*as T from'three';import{mergeGeometries}from'three/addons/utils/BufferGeometryUtils.js';
 export function createMuseumFoundingExhibit(parent){
  const root=new T.Group();root.name='The Founding of Zerconda · 1903';root.position.set(0,1.44,-44.55);parent.add(root);const bins=new Map();
@@ -17,20 +18,7 @@ export function createMuseumFoundingExhibit(parent){
  const glass=new T.MeshPhysicalMaterial({color:'#c8e2e7',transparent:true,opacity:.075,roughness:.12,metalness:.05,depthWrite:false,side:T.DoubleSide});for(const x of[-4.4,4.4]){const o=new T.Mesh(new T.PlaneGeometry(1.65,2.72),glass);o.rotation.y=Math.PI/2;o.position.set(x,2.81,0);root.add(o);}const pane=new T.Mesh(new T.PlaneGeometry(8.77,2.72),glass);pane.position.set(0,2.81,.845);root.add(pane);
  for(const x of[-4.43,4.43])for(const z of[-.82,.85]){box(.065,2.79,.065,x,2.82,z,brass);box(.12,.09,.12,x,1.45,z,brass);}box(9.10,.15,1.87,0,4.23,0,wood);for(const y of[4.13,4.32])box(9.15,.045,1.90,0,y,0,brass);for(const x of[-3.6,-2.4,-1.2,0,1.2,2.4,3.6]){cyl(.095,.03,x,4.135,.1,glow);}
  for(const x of[-2.8,0,2.8]){const light=new T.PointLight('#ffd38a',1.2,4,2);light.position.set(x,3.98,.2);root.add(light);}
- // Lantern and pickaxe.
- cyl(.19,.08,-3.5,2.04,.05,iron);cyl(.16,.42,-3.5,2.29,.05,glow);for(const dx of[-.18,.18])beam([-3.5+dx,2.02,.05],[-3.5+dx,2.54,.05],.025,iron);add(new T.ConeGeometry(.23,.18,20),iron,-3.5,2.59,.05);ring(.16,.025,-3.5,2.83,.05,iron);beam([-3.3,1.47,-.2],[-2.53,3.39,-.2],.055,wood);beam([-3.03,3.55,-.2],[-2.02,3.17,-.2],.045,iron);
- // Gold pan and ore, with distinct three-dimensional gold nuggets.
- add(new T.ConeGeometry(.43,.1,32,1,true),iron,-3.66,1.69,.40,.7);for(let i=0;i<14;i++)add(new T.IcosahedronGeometry(.045+(i%3)*.012,0),gold,-3.85+(i%5)*.08,1.71+(i%2)*.035,.42+Math.floor(i/5)*.065);add(new T.DodecahedronGeometry(.17,0),stone,-2.88,1.62,.39);
- // Leather travelling trunk, buckled straps and carry handle.
- box(1.32,.64,.70,-1.85,1.86,.07,leather);add(new T.CylinderGeometry(.36,.36,1.32,24,1,false,0,Math.PI),leather,-1.85,2.18,.07,0,0,Math.PI/2);for(const x of[-2.26,-1.44]){box(.08,.72,.025,x,1.91,.44,brass);box(.10,.07,.04,x,1.98,.47,dark);}box(.39,.07,.09,-1.85,2.03,.48,iron);
- // Historic key on a raised velvet block.
- box(.95,.30,.52,-.20,1.60,.13,velvet);ring(.10,.025,-.52,2.06,.08,iron);beam([-.42,2.06,.08],[.24,2.06,.08],.025,iron);for(const x of[.12,.23])beam([x,2.06,.08],[x,1.94,.08],.025,iron);
- // Open handwritten journal, propped toward the visitor.
- const ink=canvas(1024,768,(a,W,H)=>{a.fillStyle='#deca98';a.fillRect(0,0,W,H);a.strokeStyle='#7a6845';a.lineWidth=4;for(let page=0;page<2;page++){for(let row=0;row<23;row++){a.beginPath();for(let i=0;i<60;i++){const x=page*512+35+i*7,y=50+row*28+Math.sin(i*1.9+row)*4;i?a.lineTo(x,y):a.moveTo(x,y);}a.stroke();}}a.fillStyle='#806637';a.fillRect(509,0,6,H);});box(1.40,.12,1.0,1.2,1.68,.02,leather);const book=new T.Mesh(new T.PlaneGeometry(1.37,1.03),new T.MeshStandardMaterial({map:ink,roughness:1}));book.rotation.x=-.72;book.position.set(1.20,1.98,.20);root.add(book);
- // Green glass medicine bottle, coins, horseshoe and pocket watch.
- cyl(.13,.49,2.38,1.80,.19,bottle);cyl(.055,.22,2.38,2.15,.19,bottle);cyl(.065,.055,2.38,2.29,.19,brass);for(let i=0;i<6;i++)cyl(.085,.025,2.9+(i%3)*.1,1.48+Math.floor(i/3)*.025,.35,gold);
- const pts=[];for(let i=0;i<=32;i++){const a=.15*Math.PI+i/32*1.7*Math.PI;pts.push(new T.Vector3(2.95+Math.sin(a)*.30,2.65-Math.cos(a)*.36,-.22));}add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,.045,8,false),iron);
- const clock=canvas(512,512,(a,W,H)=>{a.fillStyle='#e8ddbc';a.fillRect(0,0,W,H);a.translate(256,256);a.fillStyle='#241e16';a.font='bold 42px Georgia';a.textAlign='center';a.textBaseline='middle';for(let i=1;i<=12;i++){let q=i*Math.PI/6;a.fillText(i,Math.sin(q)*195,-Math.cos(q)*195);}a.strokeStyle='#241e16';a.lineWidth=10;a.beginPath();a.moveTo(0,-125);a.lineTo(0,0);a.lineTo(94,55);a.stroke();});ring(.27,.035,3.68,2.83,-.28,brass);const watch=new T.Mesh(new T.CircleGeometry(.255,48),new T.MeshBasicMaterial({map:clock}));watch.position.set(3.68,2.83,-.275);root.add(watch);ring(.075,.016,3.68,3.18,-.28,brass);beam([3.68,3.25,-.28],[3.68,4.08,-.28],.008,brass);picture(.85,.48,3.58,1.84,.32,town);
+ const artifacts=createMuseumFoundingArtifacts(root);
  for(const [x,label]of[[-3.6,'Gold pan'],[-2.85,'Local ore'],[-1.85,'Travel trunk'],[-.2,'Town key'],[1.2,'Founders journal'],[2.4,'Medicine bottle'],[3.35,'1903 keepsakes']])plate(label,.65,.14,x,1.48,.69,125);
- for(const[m,list]of bins){const o=new T.Mesh(mergeGeometries(list,false),m);o.castShadow=true;o.receiveShadow=true;root.add(o);list.forEach(g=>g.dispose());}root.userData.layout={centreX:0,z:-44.55,width:9.15,depth:1.9,height:4.35,windowCentres:[-12,12],windowInnerEdges:[-9.3,9.3]};return{root,stats:()=>root.userData.layout};
+ for(const[m,list]of bins){const o=new T.Mesh(mergeGeometries(list,false),m);o.castShadow=true;o.receiveShadow=true;root.add(o);list.forEach(g=>g.dispose());}root.userData.layout={centreX:0,z:-44.55,width:9.15,depth:1.9,height:4.35,windowCentres:[-12,12],windowInnerEdges:[-9.3,9.3]};return{root,artifacts,ready:artifacts.ready,stats:()=>({...root.userData.layout,...artifacts.stats()})};
 }
