@@ -1,4 +1,4 @@
-import{createMuseumGreeter}from'./museum-greeter.js?v=515';
+import{createMuseumGreeter}from'./museum-greeter.js?v=516';
 import{createMuseumExhibitCounter}from'./museum-exhibit-counter.js?v=515';
 import{createMuseumWallTV}from'./museum-wall-tv.js?v=514';
 import {createVarusExhibit} from './museum-varus.js?v=20261119-museum-barrier-v132';
