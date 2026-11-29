@@ -51,14 +51,14 @@ export function createStanwoodInterior({root,solids,box,wall,pipe,cyl,M,trim,woo
  rail([-.0,4.57,-1.73],[-2.35,4.57,-1.73]);rail([-6.9,4.57,1.1],[-2.75,4.57,1.1]);
  // Great room, with the seating grouped around a stone hearth on the west wall.
  slab(-6.9,-.15,-8.15,-1.9,.658,linen);box(4.7,.012,4.0,-3.55,.674,-5.1,rug);
- for(const [x,z,w,a]of[[-3.7,-6.6,2.5,0],[-1.65,-5.1,3.0,Math.PI/2],[-4.1,-2.65,1.8,Math.PI]]){createCraftedSofa(root,{x,y:.68,z,width:w,angle:a});solid(x,z,Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*1.25,Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*1.25,.65,1.75);}
+ for(const [x,z,w,a]of[[-3.7,-6.6,2.5,0],[-4.1,-2.65,1.8,Math.PI]]){createCraftedSofa(root,{x,y:.68,z,width:w,angle:a});solid(x,z,Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*1.25,Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*1.25,.65,1.75);}
  createCraftedCoffeeTable(root,{x:-4.0,y:.68,z:-5.0,width:1.5,depth:.85});solid(-4,-5,1.5,.85,.65,1.25);
  // A diagonal hearth occupies the rear-west corner and faces the seating.
  const hearth=new THREE.Group();hearth.name='Corner fireplace';hearth.position.set(-5.98,0,-7.29);hearth.rotation.y=Math.PI/4;root.add(hearth);
  const hb=(w,h,d,x,y,z,m)=>box(w,h,d,x,y,z,m,false,hearth);
  hb(1.95,5.9,.32,0,3.60,0,stone);hb(1.35,1.1,.38,0,1.4,.20,black);hb(.85,.38,.045,0,1.25,.405,glow);hb(2.2,.13,.56,0,2.08,.13,wood);
  solid(-5.98,-7.29,2.16,2.16,.65,6.6);root.userData.cornerFireplace={x:-5.98,z:-7.29,angle:Math.PI/4,bounds:{x0:-7.06,x1:-4.90,z0:-8.37,z1:-6.21}};
- plant(-.15,-2.7);
+
  // Kitchen: oak cabinetry, pale quartz, open island with breakfast seating.
  function cabinet(x,z,w=1.1,a=0){const g=new THREE.Group();g.position.set(x,.65,z);g.rotation.y=a;root.add(g);const b=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};b(w,.80,.65,0,.43,0,wood);b(w+.04,.06,.71,0,.87,0,quartz);for(const sign of[-1,1]){b(w/2-.035,.65,.025,sign*w/4,.44,.34,wood);b(.08,.012,.025,sign*w/4,.64,.366,brass);}solid(x,z,Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*.71,Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*.71,.65,1.57);}
  for(const x of[1.4,2.6,3.8,5.0,6.2])cabinet(x,-7.95,1.16);for(const z of[-6.8,-5.6])cabinet(6.7,z,1.16,-Math.PI/2);
