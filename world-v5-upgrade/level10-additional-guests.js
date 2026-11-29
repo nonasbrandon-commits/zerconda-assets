@@ -8,7 +8,6 @@ import {createHouseScanRig} from './house-scan-rig.js?v=490';
 import {createLevel10GuestRoaming} from './level10-guest-roaming.js?v=487';
 export function createAdditionalLevel10Guests(parent,{solids}) {
   const actors=[
-    {id:'kayden',name:'Kayden',x:4.2,z:.1,height:1.7,yaw:.4,roam:true},
     {id:'midnight-new',name:'Midnight Lace',x:-5,z:3.2,height:1.7,yaw:0,roam:false},
     
   ].map(spec=>{
