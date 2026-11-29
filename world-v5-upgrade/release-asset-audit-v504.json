@@ -1,0 +1,121 @@
+{
+  "version": 504,
+  "baseVersion": 503,
+  "bundleSHA256": "df70c87a57c9dee7535496cdebe04c5bb748294e8f3d18a9fe7dc5b5d7b3795c",
+  "compiledParts": [
+    {
+      "file": "world-pack-v504-00.bin",
+      "sha256": "688401c83ae24cb588866289792c0852581c0be79ef5e8c9c7ddbd652abb439a"
+    },
+    {
+      "file": "world-pack-v504-01.bin",
+      "sha256": "56e2aee663b6dbed5512ac914fac9b2a478b1394b856120503451708d3fd06be"
+    },
+    {
+      "file": "world-pack-v504-02.bin",
+      "sha256": "00c19bbce46314a765f8917f2584a3c65d084d1ba55a201750c8a1ac72317690"
+    },
+    {
+      "file": "world-pack-v504-03.bin",
+      "sha256": "91eb59aa3614557152c05a1e5bdce152ae24f7f40588446a40f49effbb4570ae"
+    },
+    {
+      "file": "world-pack-v504-04.bin",
+      "sha256": "a9217a51c750563df143b2e8418aa4c56b34e1d3a0592c8078a671cb2bd7ad52"
+    },
+    {
+      "file": "world-pack-v504-05.bin",
+      "sha256": "35b9efb8afa89cac395969ac5448987a5cd655ce536a4b26f1ebdc49b5b2b507"
+    },
+    {
+      "file": "world-pack-v504-06.bin",
+      "sha256": "1fce64eb0197545011e76fcc5775d23ece543b7520fe0f56e4a3a88236234ff9"
+    },
+    {
+      "file": "world-pack-v504-07.bin",
+      "sha256": "dcee88ca1405c318e6ab59908a3444cb2ec15bc9bb31a31e823419c43cf850de"
+    },
+    {
+      "file": "world-pack-v504-08.bin",
+      "sha256": "3964d4f9effb18f2c81ef4b8f129ae4c0e31cb1ea01b292b39dd84dbd77f0b63"
+    },
+    {
+      "file": "world-pack-v504-09.bin",
+      "sha256": "196228b43d68ff4eb454a1ce808782593dd333e44570ed8e92e6531264cd3dbb"
+    },
+    {
+      "file": "world-pack-v504-10.bin",
+      "sha256": "486e5c06d8404b8d19155fff484cf81e38eddc2e21fb4e4373b42d92bf9d00ec"
+    },
+    {
+      "file": "world-pack-v504-11.bin",
+      "sha256": "f577f0d3b924dbc1eb19ea33f79b8ed557bf4c51a7bb8059637a2fd8e0efc316"
+    },
+    {
+      "file": "world-pack-v504-12.bin",
+      "sha256": "f922915c4679266d4dd3b4c31edb4ed01d7fbc6387e54a830d0fd7c709c6fca3"
+    },
+    {
+      "file": "world-pack-v504-13.bin",
+      "sha256": "56fc10cc8d64b1ee92fe041bdf639a9a732f5938a3849f68ba873279844b8132"
+    },
+    {
+      "file": "world-pack-v504-14.bin",
+      "sha256": "a21b44641eb8ad3382682fdea9e2e8638253516bf1002d2e4cebf98c96246f65"
+    },
+    {
+      "file": "world-pack-v504-15.bin",
+      "sha256": "9187d5e529da527a1c3c1438f21fefcbbc6f16d3785703425552273bf69fa5d6"
+    },
+    {
+      "file": "world-pack-v504-16.bin",
+      "sha256": "8e1a1e0a3f0f213b22a8ff4475a93059d1fbae85e70e856fd374bc3cead78039"
+    },
+    {
+      "file": "world-pack-v504-17.bin",
+      "sha256": "d0e6cb4b20590c51f9507f655ce80fcb2219b345d7f2c8bb0e6c2a902766f7c3"
+    },
+    {
+      "file": "world-pack-v504-18.bin",
+      "sha256": "683f71c89e0a0464b842ac9fc98a0baba18c2d1cd1ccbee8c9e3624366e5eb33"
+    },
+    {
+      "file": "world-pack-v504-19.bin",
+      "sha256": "2e1a9242bf45b282834a741ed844613c30494b556bb86bf51259922346726892"
+    },
+    {
+      "file": "world-pack-v504-20.bin",
+      "sha256": "93032cd44017eda299d4e6b5d3afebaacf064d141b6bb3118fa99bb94a11bc6f"
+    },
+    {
+      "file": "world-pack-v504-21.bin",
+      "sha256": "1a4efe00b2217004d6c46e32070ea1b9fc6d4eda863fe93aa47fc92d8547fba7"
+    },
+    {
+      "file": "world-pack-v504-22.bin",
+      "sha256": "f24a4153f47652cc214cea06b3099362dfff84ae23933d6a64f3689c9638901e"
+    },
+    {
+      "file": "world-pack-v504-23.bin",
+      "sha256": "85f4cf50b54ca717c3e901336432cf035d4b78007cd0f2c25ad929afdfaf6530"
+    },
+    {
+      "file": "world-pack-v504-24.bin",
+      "sha256": "53e54c9da7d6a4805de2dcc3d88055f2bb71f9d0a289336e029e582f63f6a6f0"
+    }
+  ],
+  "qaHooksExcluded": true,
+  "credentialSignatureScanPassed": true,
+  "newMedia": [
+    "apartment-couple-v504.glb",
+    "hospital-nurse-greeting-v504.mp3",
+    "hospital-nurse-looking-v504.mp3",
+    "hospital-nurse-bathroom-v504.mp3"
+  ],
+  "mediaProvenance": "User-supplied couple model (restore50, CC BY 4.0); stock Rachel TTS generated using elevenlabs/tts/eleven-v4 through Fal. No account handles or signed response URLs included.",
+  "validation": [
+    "ground-final504.log",
+    "gallery-test504-final.log",
+    "couple-test504-final.log"
+  ]
+}
