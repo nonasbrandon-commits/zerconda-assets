@@ -1,7 +1,9 @@
+import {createHospitalAmbience} from './hospital-ambience.js?v=507';
 import timing from './hospital-phone-timing-v492.json';
 import pa from './hospital-pa-timing-v501.json';
 export function createHospitalDeskAudio(){
  let context=null,bus=null,phoneGain=null,buffer=null,noise=null,source=null,pending=null,phoneStart=0,nextCall=5,nextKey=0,time=0,voiceRetry=0,clicks=0,calls=0,nearPhone=false,currentPhoneGain=0,currentKeyGain=0;
+ const ambience=createHospitalAmbience({getContext:()=>context,getOutput:()=>bus});
  let visitCallDone=false,wasPresent=false,awaySeconds=0;
  let paBuffer=null,paPending=null,paSource=null,paRetry=0,paPresentSeconds=0,paCalls=0,paWasPresent=false,paVisitStart=0,paNextAt=0,paAwayAt=null,paVisitActive=false,paError=null;
  let nextRing=8,ringIndex=0,ringCalls=0,ringNodes=[],ringGain=null,ringPan=null,ringingPhone=null;
@@ -16,7 +18,7 @@ export function createHospitalDeskAudio(){
  function load(){if(buffer||pending||!context||time<voiceRetry)return;pending=Promise.all(timing.audioParts.map(verifiedPart)).then(parts=>new Blob(parts).arrayBuffer()).then(b=>context.decodeAudioData(b)).then(b=>buffer=b).catch(()=>{voiceRetry=time+15;nextCall=time+15;}).finally(()=>pending=null);}
  function loadPa(){if(paBuffer||paPending||!context||time<paRetry)return;paPending=verifiedPart(pa).then(b=>context.decodeAudioData(b)).then(b=>{paBuffer=b;paError=null;}).catch(e=>{paError=String(e);paRetry=time+15;}).finally(()=>paPending=null);}
  function click(gain){if(!context||context.state!=='running'||!noise)return;const n=context.createBufferSource(),filter=context.createBiquadFilter(),g=context.createGain();n.buffer=noise;n.playbackRate.value=.88+Math.random()*.25;filter.type='bandpass';filter.frequency.value=1100+Math.random()*900;filter.Q.value=.65;const t=context.currentTime;g.gain.setValueAtTime(.00001,t);g.gain.exponentialRampToValueAtTime(gain,t+.002);g.gain.exponentialRampToValueAtTime(.00001,t+.027);n.connect(filter);filter.connect(g);g.connect(bus);n.start();n.onended=()=>{n.disconnect();filter.disconnect();g.disconnect();};clicks++;}
- function update(dt,{phoneDistance=Infinity,typingDistance=Infinity,typing=false,visible=true,hospitalPresent=false,idlePhones=[]}={}){
+ function update(dt,{phoneDistance=Infinity,typingDistance=Infinity,typing=false,visible=true,hospitalPresent=false,dialogueActive=false,idlePhones=[]}={}){
   dt=Math.min(.1,Math.max(0,dt));time+=dt;const present=hospitalPresent&&visible&&!document.hidden;if(present){if(!wasPresent&&awaySeconds>=5){visitCallDone=false;nextCall=time+5;}awaySeconds=0;}else awaySeconds+=dt;wasPresent=present;const wallNow=performance.now()/1000,intercomPresent=hospitalPresent&&!document.hidden;
   // A hospital visit survives tab switches and short doorway crossings. Playback
   // waits for a visible, unlocked browser, then plays any overdue announcement.
@@ -28,7 +30,8 @@ export function createHospitalDeskAudio(){
   if(intercomPresent){loadPa();if(paBuffer&&!paSource&&wallNow>=paNextAt&&context.state==='running'){paSource=context.createBufferSource();paSource.buffer=paBuffer;const gain=context.createGain();gain.gain.value=.85;paSource.connect(gain);gain.connect(bus);const playing=paSource;playing.onended=()=>{playing.disconnect();gain.disconnect();if(paSource===playing)paSource=null;};playing.start();paCalls++;paNextAt=wallNow+pa.intervalSeconds;}}
   if(nearPhone){load();if(buffer&&!source&&!visitCallDone&&present&&time>=nextCall&&context.state==='running'){source=context.createBufferSource();source.buffer=buffer;source.connect(phoneGain);phoneStart=context.currentTime;visitCallDone=true;calls++;const playing=source;source.onended=()=>{playing.disconnect();if(source===playing){source=null;phoneStart=0;nextCall=Infinity;}};source.start();}}else if(source){stop();nextCall=time+12;}
   if(typing&&currentKeyGain>.0001&&context.currentTime>=nextKey){click(currentKeyGain);nextKey=context.currentTime+.085+Math.random()*.16;}
+  ambience.update({present:intercomPresent,duck:paSource ? .16 : (source||dialogueActive) ? .30 : 1});
  }
  function speech(){if(!source||!context||!nearPhone)return{active:false,speaking:false,listening:false};const elapsed=context.currentTime-phoneStart,line=timing.lines.find(l=>elapsed>=l.start&&elapsed<l.end);return{active:true,speaking:!!line,listening:!line,elapsed,line:line?.text};}
- return{update,speech,unlock,stats:()=>({ready:!!buffer,unlocked:context?.state==='running',clicks,calls,visitCallDone,awaySeconds,ringCalls,ringingPhone,ringActive:ringNodes.length>0,phoneGain:currentPhoneGain,keyGain:currentKeyGain,paReady:!!paBuffer,paError,paVisitActive,paCalls,paPresentSeconds,paNextSeconds:paNextAt?Math.max(0,paNextAt-performance.now()/1000):null,paVoice:'Rachel · female stock voice',paPlaying:!!paSource,...speech()})};
+ return{update,speech,unlock,setAmbientVolume:v=>ambience.setVolume(v),ambience,stats:()=>({ready:!!buffer,unlocked:context?.state==='running',clicks,calls,visitCallDone,awaySeconds,ringCalls,ringingPhone,ringActive:ringNodes.length>0,phoneGain:currentPhoneGain,keyGain:currentKeyGain,paReady:!!paBuffer,paError,paVisitActive,paCalls,paPresentSeconds,paNextSeconds:paNextAt?Math.max(0,paNextAt-performance.now()/1000):null,ambience:ambience.stats(),paVoice:'Rachel · female stock voice',paPlaying:!!paSource,...speech()})};
 }
