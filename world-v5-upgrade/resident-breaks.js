@@ -22,11 +22,11 @@ export function createResidentBreaks({getSeats,getOccupiedSeat,canWalk,getHeight
   return true;
  }
  const escape=pedestrianStaticEscapeStep({id,here:p,canWalk,speed:Math.min(a.speed||1,1.2),dt,people:getPeople().filter(q=>q!==p).map((q,i)=>({x:q.x,z:q.z,id:10000+i})),player:getPlayer(),memory:r.escape||(r.escape={}),radius:.32});
- if(escape.active){if(escape.point){const q=escape.point;a.group.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);p.set(q.x,getHeight(q.x,q.z),q.z);a.walking=true;a.group.userData.walking=true;a.human.update(dt,Math.min(a.speed||1,1.2));r.timeout=0;}else{a.human.update(dt,0);r.timeout+=dt;if(r.timeout>2){release();r.state='walking';r.due=time+20;return false;}}return true;}
+ if(escape.active){if(escape.point){const q=escape.point;a.group.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);p.set(q.x,getHeight(q.x,q.z),q.z);a.walking=true;a.group.userData.walking=true;a.human.update(dt,Math.min(a.speed||1,1.2));r.timeout=0;}else{release();r.state='walking';r.due=time+20;return false;}return true;}
  const target=r.state==='returning'?r.origin:r.approach,d=Math.hypot(target.x-p.x,target.z-p.z);
  if(d<.13){if(r.state==='approaching'){p.set(r.seat.x,getHeight(r.seat.x,r.seat.z),r.seat.z);a.group.rotation.y=r.seat.facing??0;r.state='sitting';r.until=time+24+(id%5)*6;}else{release();r.state='walking';r.due=time+30+residentRandom(a)*50;}return true;}
  const point=beachPassingStep({id,here:p,target,speed:Math.min(a.speed||1,1.2),dt,people:getPeople().filter(q=>q!==p).map((q,i)=>({x:q.x,z:q.z,id:10000+i})),player:getPlayer(),staticClear:clearLine,memory:r.memory});
- if(point){a.group.rotation.y=Math.atan2(point.x-p.x,point.z-p.z);p.set(point.x,getHeight(point.x,point.z),point.z);a.walking=true;a.group.userData.walking=true;a.human.update(dt,Math.min(a.speed||1,1.2));r.timeout=0;}else{a.human.update(dt,0);a.walking=false;r.timeout+=dt;if(r.timeout>8){release();r.state='walking';r.due=time+20;}}
+ if(point){a.group.rotation.y=Math.atan2(point.x-p.x,point.z-p.z);p.set(point.x,getHeight(point.x,point.z),point.z);a.walking=true;a.group.userData.walking=true;a.human.update(dt,Math.min(a.speed||1,1.2));r.timeout=0;}else{release();r.state='walking';r.due=time+20;return false;}
  return true;
  }};
 }
