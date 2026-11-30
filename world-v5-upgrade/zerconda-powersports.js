@@ -1,3 +1,4 @@
+import {createPowersportsFloor} from './powersports-floor.js?v=545';
 import {createPowersportsLounge} from './powersports-lounge.js?v=544';
 import {buildPremiumHelmetDisplays} from './premium-helmet-displays.js?v=20261124-helmets-camera-v341';
 import {buildPowersportsShowroomFitout} from './powersports-showroom-fitout.js?v=20261124-driving-v339';
@@ -18,7 +19,7 @@ export function createPowersportsCenter(scene,{getPlayer,onMessage=()=>{},getHei
  function sign(text,x,y,z,w,h,{color='#eeeef0',background='#171b22',font='bold 84px Arial',border=false}={}){const c=document.createElement('canvas');c.width=2048;c.height=256;const g=c.getContext('2d');g.fillStyle=background;g.fillRect(0,0,2048,256);if(border){g.strokeStyle='#ee172a';g.lineWidth=13;g.strokeRect(10,10,2028,236)}g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.font=font;g.fillText(text,1024,132,1980);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));o.position.set(x,y,z);root.add(o);return o;}
  // Masonry has staggered blocks, subtle mineral grain and recessed mortar.
  const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle='#4c4741';ctx.fillRect(0,0,512,512);let seed=273;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);for(let row=0;row<10;row++)for(let col=-1;col<5;col++){const x=col*128+(row%2)*64,y=row*52,v=115+rand()*55;ctx.fillStyle=`rgb(${v+22},${v+10},${v-7})`;ctx.fillRect(x+3,y+3,122,46);for(let i=0;i<190;i++){ctx.fillStyle=rand()>.5?'#fff1dd16':'#30292320';ctx.fillRect(x+rand()*123,y+rand()*48,2,1)}}const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,3);stone.map=stone.bumpMap=tex;stone.bumpScale=.018;
- box(root,28,.12,22,0,-.06,0,floor);box(root,32,.10,8,0,-.05,15,floor);box(root,4,.10,2,0,-.05,20,floor);
+ box(root,28,.12,22,0,-.06,0,createPowersportsFloor(root));box(root,32,.10,8,0,-.05,15,floor);box(root,4,.10,2,0,-.05,20,floor);
  for(const x of[-14,14]){box(root,.18,6.2,22,x,3.1,0,wall);solid.push({x,z:0,w:.18,d:22})}box(root,28,6.2,.18,0,3.1,-11,wall);solid.push({x:0,z:-11,w:28,d:.18});box(root,28.6,.22,22.6,0,6.31,0,black);
  for(const x of[-13.5,13.5]){box(root,1.2,8.3,1.05,x,4.15,11.15,stone);solid.push({x,z:11.15,w:1.2,d:1.05});box(root,.11,1.1,.13,x,3.35,11.75,black);box(root,.12,.08,.15,x,2.83,11.83,lamp)}
  box(root,27,2,1.1,0,7.15,11.25,black);box(root,28.6,.25,1.5,0,8.28,11.25,trim);box(root,25.5,.05,.10,0,8.03,11.86,glow);box(root,25.5,.045,.10,0,6.17,11.86,glow);
