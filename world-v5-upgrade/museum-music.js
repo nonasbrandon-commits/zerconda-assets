@@ -24,7 +24,10 @@ export function createMuseumMusic(video){
  for(const type of ['click','keydown'])document.addEventListener(type,onGesture,true);
 
  return {
-  update(isInside){
+  get playing(){return !music.paused&&!music.ended;},
+  get time(){return music.currentTime;},
+  update(isInside,distance=0){
+   if(isInside)music.volume=1-.42*Math.min(1,distance/65);
    if(inside===isInside)return;
    inside=isInside;
    refresh();
