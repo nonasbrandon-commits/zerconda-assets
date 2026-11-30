@@ -1,6 +1,6 @@
 import {createMuseumEntrance} from './museum-entrance.js?v=536';
 import {createMuseumHistorySign} from './museum-history-sign.js?v=535';
-import {createMuseumMusic} from './museum-music.js?v=535';
+import {createMuseumMusic} from './museum-music.js?v=537';
 import{createMuseumHistoryPlayer}from'./museum-history-player.js?v=522';
 import{createMuseumScreenSeating}from'./museum-screen-seating.js?v=519';
 import{createMuseumMinersExhibit}from'./museum-miners-exhibit.js?v=518';
