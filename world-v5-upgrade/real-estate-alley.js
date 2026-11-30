@@ -1,3 +1,4 @@
+import {Mesh,PlaneGeometry} from 'three';
 const laneZ=-140.5;
 const alleyPoints=[[-478,laneZ],[-418,laneZ]];
 const truckPoints=[[-474.7,-165],[-474.7,laneZ],[-421.3,laneZ],[-421.3,-115]];
@@ -20,3 +21,25 @@ export const REAL_ESTATE_ALLEYS=[1,-1].map((side,index)=>({
   fillRects:[[-464,-432,-145.3,-135.7]]
  }:{shareRoadId:'real-estate-alley'})
 }));
+
+// Lay the crossings flush with the surrounding paving. Asphalt beneath each
+// curb line joins the approach to the street without an exposed strip of lawn.
+export function addRealEstateCrossings(root,{asphalt,paving,ground}){
+ if(!asphalt||!paving)return;
+ const crossingMaterial=paving.clone();
+ crossingMaterial.polygonOffset=true;
+ crossingMaterial.polygonOffsetFactor=-1;
+ crossingMaterial.polygonOffsetUnits=-1;
+ crossingMaterial.userData.stableGround=true;
+ function surface(x0,x1,z0,z1,y,material,name){
+  const geometry=new PlaneGeometry(x1-x0,z1-z0);
+  geometry.rotateX(-Math.PI/2);
+  const mesh=new Mesh(geometry,material);
+  mesh.position.set((x0+x1)/2,y,(z0+z1)/2);
+  mesh.name=name;mesh.receiveShadow=true;root.add(mesh);
+ }
+ for(const [x0,x1,curbX] of [[-468.5,-464,-468.5],[-432,-427.5,-427.5]]){
+  surface(curbX-.32,curbX+.32,-143.12,-137.88,ground-.003,asphalt,'Real estate alley · sealed road join');
+  surface(x0,x1,-143.12,-137.88,ground+.001,crossingMaterial,'Real estate alley · level sidewalk crossing');
+ }
+}
