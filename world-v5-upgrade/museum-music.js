@@ -2,7 +2,7 @@ export function createMuseumMusic(video){
  const music=document.createElement('audio');
  music.preload='none';
  music.loop=true;
- music.src=new URL('./assets/museum-classical-v535.mp3',import.meta.url).href;
+ music.src=new URL('./assets/museum-classical-v537.mp3',import.meta.url).href;
 
  let inside=false,wanted=false;
  const canPlay=()=>inside&&!document.hidden&&(video.paused||video.ended);
