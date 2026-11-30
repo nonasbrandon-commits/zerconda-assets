@@ -8,7 +8,7 @@ import {createHouseScanRig} from './house-scan-rig.js?v=490';
 import {createLevel10GuestRoaming} from './level10-guest-roaming.js?v=487';
 export function createAdditionalLevel10Guests(parent,{solids}) {
   const actors=[
-    {id:'midnight-new',name:'Midnight Lace',x:-5,z:3.2,height:1.7,yaw:0,roam:false},
+    {id:'midnight-lace',name:'Midnight Lace',x:-5,z:3.2,height:1.7,yaw:0,roam:true},
     
   ].map(spec=>{
     const root=new THREE.Group();root.name='Level 10 · '+spec.name;
