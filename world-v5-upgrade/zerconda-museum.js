@@ -1,3 +1,4 @@
+import {createMuseumEntrance} from './museum-entrance.js?v=536';
 import {createMuseumHistorySign} from './museum-history-sign.js?v=535';
 import {createMuseumMusic} from './museum-music.js?v=535';
 import{createMuseumHistoryPlayer}from'./museum-history-player.js?v=522';
@@ -58,6 +59,7 @@ export function createZercondaMuseum(scene,{getPlayer=()=>({x:0,z:0})}={}){
  for(const x of[-3.65,0,3.65])box(.14,5.2,.15,x,8.87,46.1,bronze);for(const yy of[6.35,8.9,11.45])box(7.4,.14,.15,0,yy,46.1,bronze);
  box(7.8,.035,1.2,0,1.4575,46,marbleBlack);box(7.8,.24,1.2,0,6.2,46,trim);for(const x of[-3.8,3.8])box(.32,4.7,1.05,x,3.87,46,trim);
  for(const side of[-1,1]){box(2.0,3.22,.07,side*2.5,3.09,46.18,glass);box(.11,3.28,.16,side*1.49,3.1,46.21,bronze);solid(side*2.6,46,2.05,.5);}box(7.05,1.36,.07,0,5.43,46.18,glass);box(7.1,.12,.17,0,4.75,46.21,bronze);const doors=[];for(const side of[-1,1]){const pivot=new THREE.Group();pivot.position.set(side*1.45,1.48,46.2);root.add(pivot);function dbox(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);pivot.add(o);}dbox(1.42,3.22,.08,-side*.71,1.61,0,glass);for(const edge of[0,-side*1.42])dbox(.10,3.28,.15,edge,1.64,.02,bronze);for(const yy of[.02,3.22])dbox(1.45,.1,.15,-side*.725,yy,.02,bronze);dbox(.09,.85,.12,-side*1.16,1.55,.14,bronze);doors.push({pivot,side});}
+ createMuseumEntrance(root,{doors,colliders});
  // Two tall longitudinal walls and cross-gallery arches create five connected empty halls.
  function partition(axis,fixed,length,height,centers,width){const gaps=[-length/2,...centers.flatMap(c=>[c-width/2,c+width/2]),length/2];for(let i=0;i<gaps.length-1;i+=2){const a=gaps[i],b=gaps[i+1];if(axis==='z'){box(.7,height-1.44,b-a,fixed,(height+1.44)/2,(a+b)/2,plaster);solid(fixed,(a+b)/2,1.05,b-a);}else{box(b-a,height-1.44,.7,(a+b)/2,(height+1.44)/2,fixed,plaster);solid((a+b)/2,fixed,b-a,1.05);}}
   for(const c of centers){const spring=4.8,w=width,s=new THREE.Shape();s.moveTo(-w/2,height);s.lineTo(w/2,height);s.lineTo(w/2,spring);s.absarc(0,spring,w/2,0,Math.PI,false);s.closePath();shapeMesh(s,.7,plaster,axis==='z'?fixed:c,0,axis==='z'?c:fixed,axis==='z'?Math.PI/2:0);for(let i=0;i<21;i++){const a=(i+.5)*Math.PI/21,u=c+Math.cos(a)*(w/2+.18),y=spring+Math.sin(a)*(w/2+.18);add(new THREE.BoxGeometry(.32,.36,.9),trim,axis==='z'?fixed:u,y,axis==='z'?u:fixed,axis==='z'?Math.PI/2:0);}for(const side of[-1,1]){if(axis==='z')box(.95,3.36,.30,fixed,3.12,c+side*(w/2+.14),trim);else box(.30,3.36,.95,c+side*(w/2+.14),3.12,fixed,trim);}}
