@@ -70,7 +70,7 @@ export function createFountainAmbience({documentRef=globalThis.document,contextF
     const locations=[];
     if(museum)locations.push(museumFountain);
     if(plaza)locations.push(plazaFountain);
-    wanted=fountainAmbienceGain(player,locations)*.11;
+    wanted=fountainAmbienceGain(player,locations)*.078;
    }
    if(!context)return;
    if(wanted>.0001){
