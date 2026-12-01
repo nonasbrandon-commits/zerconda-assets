@@ -1,5 +1,5 @@
 import {addBoutiqueClair} from './boutique-clair.js?v=596';
-import {addBoutiqueCheckout} from './boutique-checkout.js?v=595';
+import {addBoutiqueCheckout} from './boutique-checkout.js?v=599';
 import {WINDOW_OUTFITS} from './fashion-outfits.js?v=593';
 import {createBoutiqueDisplays} from './boutique-displays.js?v=593';
 import {createBoutiqueExterior} from './boutique-exterior.js?v=597';
