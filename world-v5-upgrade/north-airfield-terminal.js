@@ -24,10 +24,10 @@ export function createNorthAirfieldTerminal(parent){
  }
  block(23,.10,13.4,0,.05,0,floor);
  block(25.4,.32,15.9,0,4.25,-.2,shell);
- block(21,.56,1.2,0,4.34,6.93,shell);
+ block(21,.56,1.2,0,4.50,7.10,shell);
  block(25.2,.065,.10,0,4.15,7.76,blue);
  block(.10,.065,15.8,-12.59,4.15,-.2,blue);block(.10,.065,15.8,12.59,4.15,-.2,blue);
- sign('ZERCONDA NORTH AIRFIELD',19.9,.46,0,4.37,7.55,'#222a34');
+ sign('ZERCONDA NORTH AIRFIELD',19.9,.44,0,4.51,7.81,'#222a34');
  sign('HANGARS   •   HELIPADS   •   TERMINAL',13.5,.40,0,3.54,6.75,'#18242c');
  for(const side of [-1,1]){
   block(9.55,2.95,.09,side*6.65,1.70,6.58,glass,true);
