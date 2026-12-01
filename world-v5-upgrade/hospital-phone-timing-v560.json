@@ -1,0 +1,67 @@
+{
+  "lines": [
+    {
+      "text": "Zerconda Hospital. How can I help you?",
+      "start": 0.0,
+      "end": 2.305
+    },
+    {
+      "text": "You got it stuck in what?",
+      "start": 5.705,
+      "end": 7.485
+    },
+    {
+      "text": "No, we don't recommend taking it out yourself.",
+      "start": 12.085,
+      "end": 14.985
+    },
+    {
+      "text": "No. Do not try using butter.",
+      "start": 19.185,
+      "end": 22.03233
+    },
+    {
+      "text": "You need to come to the hospital.",
+      "start": 25.83233,
+      "end": 27.53233
+    },
+    {
+      "text": "If you can't drive you need to call 911 to have an ambulance pick you up.",
+      "start": 31.93233,
+      "end": 36.68662
+    },
+    {
+      "text": "Yes, please come in right away.",
+      "start": 40.28663,
+      "end": 42.48083
+    }
+  ],
+  "duration": 42.48083,
+  "listeningPauses": [
+    3.4,
+    4.6,
+    4.2,
+    3.8,
+    4.4,
+    3.6,
+    0
+  ],
+  "audioParts": [
+    {
+      "file": "hospital-phone-call-v560-00.bin",
+      "sha256": "d3cbbb902d5c36be313939caecb2997884109c184771ca5a938981b08d4dbe7f"
+    },
+    {
+      "file": "hospital-phone-call-v560-01.bin",
+      "sha256": "9612837724adb54e82de967cba84cf724a370fb848d62106a0a23439011a551c"
+    },
+    {
+      "file": "hospital-phone-call-v560-02.bin",
+      "sha256": "ba08706bc1c764b69748e98b475793d5ef634d28aca1f13c7adf232d2034fd2f"
+    },
+    {
+      "file": "hospital-phone-call-v560-03.bin",
+      "sha256": "16d9bccb8994523b0e990cb078bb461f632fc4dc0597fcbd35b70f4ce2296ba8"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import {createHospitalAmbience} from './hospital-ambience.js?v=556';
-import timing from './hospital-phone-timing-v492.json';
+import timing from './hospital-phone-timing-v560.json';
 import pa from './hospital-pa-timing-v501.json';
 export function createHospitalDeskAudio(){
  let context=null,bus=null,phoneGain=null,buffer=null,noise=null,source=null,pending=null,phoneStart=0,nextCall=5,nextKey=0,time=0,voiceRetry=0,clicks=0,calls=0,nearPhone=false,currentPhoneGain=0,currentKeyGain=0;
