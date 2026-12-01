@@ -1,4 +1,4 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=572';
+import {applyAlpineSurface} from './alpine-surface.js?v=574';
 import {upgradePineMeshes} from './realistic-forest-pines.js?v=20261121-forest-airfield-v193';
 import {treeOverlapsRoad} from './tree-road-clearance.js?v=20261118-clear-roads-v112';
 import * as THREE from 'three';
@@ -33,7 +33,19 @@ export function ridgeHeight(x,z) {
  const height=91+59*massif+22*shoulder+7*spurs;
  const face = smooth(d,-apron,-48)*.13 + smooth(d,-48,-10)*.87;
  const crest = 1-smooth(d,12,outer);
- return .03+height*face*crest;
+ const coastalTaper=1-smooth(z,-50,shore);
+ return .03+height*face*crest*coastalTaper;
+}
+
+// Build the east face into the wilderness mesh so the two surfaces cannot
+// cross or expose a vertical cut where the raised perimeter tile used to end.
+export function blendEastRidge(x,z,terrain){
+ if(x<=east-apron||z<=north+apron)return terrain;
+ const ridge=ridgeHeight(x,z)??.03;
+ const width=12;
+ const blend=Math.max(0,width-Math.abs(terrain-ridge))/width;
+ const join=smooth(x,east-apron,east-apron+35)*(1-smooth(x,east+outer-30,east+outer));
+ return THREE.MathUtils.lerp(terrain,Math.max(terrain,ridge)+blend*blend*width*.25,join);
 }
 
 export function outsidePerimeterWalkable(x,z) {
@@ -58,7 +70,7 @@ export function eastForestGround(x,z,wildernessHeight) {
  const ground=a+b<=1
   ? (1-a-b)*wildernessHeight(left,top)+a*upperRight+b*lowerLeft
   : (a+b-1)*wildernessHeight(left+dx,top+dz)+(1-b)*upperRight+(1-a)*lowerLeft;
- return Math.max(.03,ground,ridgeHeight(x,z)??0);
+ return Math.max(.03,ground);
 }
 
 function addEastForest(root,wildernessHeight) {
@@ -133,7 +145,7 @@ export function createPerimeterMountains(scene, grassMaterial, wildernessHeight)
  }
  tile(west-outer,east+outer,north-outer,north+apron,true);
  tile(west-outer,west+apron,north+apron,shore+8,true);
- tile(east-apron,east+outer,north+apron,shore+8,true);
+ if(!wildernessHeight)tile(east-apron,east+outer,north+apron,shore+8,true);
  tile(west+apron,east-apron,north+apron,wall.north,false);
  tile(west+apron,wall.west,wall.north,shore,false);
  tile(wall.east,east-apron,wall.north,shore,false);

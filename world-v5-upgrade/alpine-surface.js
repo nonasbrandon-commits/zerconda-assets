@@ -29,7 +29,7 @@ float alpineNoise(vec3 p){
 vec3 slopeNormal=normalize(alpineNormal);
 vec3 weights=pow(abs(slopeNormal),vec3(4.0));
 weights/=max(dot(weights,vec3(1.0)),.0001);
-vec3 cliff=alpinePosition*vec3(.031,.023,.031);
+vec3 cliff=alpinePosition*vec3(.046,.041,.046);
 vec3 granite=texture2D(map,cliff.yz).rgb*weights.x+
  texture2D(map,cliff.xz).rgb*weights.y+texture2D(map,cliff.xy).rgb*weights.z;
 float grain=dot(granite,vec3(.299,.587,.114));
@@ -38,12 +38,12 @@ vec3 drift=vec3(alpinePosition.x+alpinePosition.y*.69,alpinePosition.y,alpinePos
 float broad=alpineNoise(drift*vec3(.019,.009,.022));
 float layers=alpineNoise(drift*vec3(.093,.022,.079));
 float fracture=alpineNoise(alpinePosition*.13);
-float textureFissure=smoothstep(.52,.83,layers*.65+fracture*.35);
+float textureFissure=smoothstep(.50,.82,layers*.51+fracture*.26+grain*.23);
 float forest=(1.0-smoothstep(24.0,78.0,alpinePosition.y+broad*35.0))*
  (1.0-smoothstep(.22,.64,scarp));
 float snow=smoothstep(152.0,270.0,alpinePosition.y+(broad-.55)*80.0)*
  (1.0-smoothstep(.28,.95,scarp))*smoothstep(.27,.72,broad*.45+layers*.36+grain*.19);
-vec3 slate=vec3(.078,.116,.154)*mix(.44,1.66,grain)*(1.0-textureFissure*.44);
+vec3 slate=vec3(.089,.124,.153)*mix(.44,1.66,grain)*(1.0-textureFissure*.44);
 vec3 foothills=vec3(.070,.104,.083)*mix(.68,1.37,grain);
 vec3 snowRock=vec3(.53,.63,.73)*mix(.62,1.13,grain);
 diffuseColor.rgb=mix(mix(slate,foothills,forest),snowRock,snow);
@@ -57,7 +57,7 @@ diffuseColor.rgb=mix(mix(slate,foothills,forest),snowRock,snow);
 #endif
 `);
  };
- material.customProgramCacheKey=()=> 'zerconda-alpine-surface-v572';
+ material.customProgramCacheKey=()=> 'zerconda-alpine-surface-v574';
  material.needsUpdate=true;
  return material;
 }
