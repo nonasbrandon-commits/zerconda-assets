@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {WINDOW_OUTFITS,createWindowCap} from './fashion-outfits.js?v=593';
+import {WINDOW_OUTFITS,createWindowCap} from './fashion-outfits.js?v=600';
 
 export function createBoutiqueDisplays(parent, {interior=false}={}){
  const root=new THREE.Group();
@@ -25,8 +25,19 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   shape(g,new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map}),x,y,z,1,1,1);
  }
+ const fabricCanvas=document.createElement('canvas');fabricCanvas.width=fabricCanvas.height=64;
+ const fabricCtx=fabricCanvas.getContext('2d'),pixels=fabricCtx.createImageData(64,64);
+ for(let i=0;i<64*64;i++){
+  const x=i%64,y=i>>6;
+  const grain=240+((x*19+y*37+x*y)%16)-(x%3===0?9:0)-(y%3===0?5:0);
+  pixels.data.set([grain,grain,grain,255],i*4);
+ }
+ fabricCtx.putImageData(pixels,0,0);
+ const weave=new THREE.CanvasTexture(fabricCanvas);weave.colorSpace=THREE.SRGBColorSpace;
+ weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(2.4,2.4);
  function mannequin(g,outfit){
   const top=mat(outfit.shirt,outfit.cut==='jacket'?.38:.76),pants=mat(outfit.pants,.79),shoes=mat(outfit.shoes,.51);
+  top.map=weave;pants.map=weave;
   const light=mat('#eae5d9'),stitch=mat(new THREE.Color(outfit.shirt).multiplyScalar(1.55));
   const female=outfit.collection==='Women',waist=female?.24:outfit.cut==='hoodie'?.34:.30;
   const denim=outfit.cut==='jacket'||outfit.cut==='wrap';
@@ -38,6 +49,8 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
    new THREE.Vector2(.144,1.00),new THREE.Vector2(.131,1.07),
   ],16);
   const belt=mat('#48342c');
+  const seam=mat(new THREE.Color(outfit.pants).multiplyScalar(1.42));
+  const cuffMaterial=mat(new THREE.Color(outfit.shirt).multiplyScalar(.77));
   const torsoBase=fitted?1.43:1.18;
   const torso=new THREE.LatheGeometry([
    new THREE.Vector2(0,0),new THREE.Vector2(waist,.015),new THREE.Vector2(waist*.94,.16),
@@ -55,6 +68,11 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
    oval(g,s*.442,1.17,.012,.067,.12,.051,porcelain);
    const leg=shape(g,legProfile,pants,s*.148,.14,0,1,1,1.03);leg.rotation.z=s*.039;
    if(cuff)oval(g,s*.154,.166,.009,.10,.055,.112,pants);
+   if(denim){
+    box(g,s*.235,.84,.101,.012,.46,.019,seam).rotation.z=s*.13;
+    for(let i=0;i<4;i++)oval(g,s*.153,.57+i*.022,.151,.051-i*.004,.006,.006,seam);
+   }
+   if(outfit.cut==='jacket'||cuff)oval(g,s*.415,1.249,.008,.108,.049,.102,cuffMaterial);
    box(g,s*.155,.106,.066,.237,.14,.34,shoes);
    box(g,s*.155,.033,.066,.241,.039,.357,light);
    if(outfit.cut==='jacket'||outfit.cut==='formal'){
@@ -74,6 +92,10 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
   if(outfit.cut==='jacket'||outfit.cut==='formal'){
    box(g,0,1.58,.19,.15,.38,.028,light);
    for(let i=0;i<3;i++)oval(g,.085,1.22+i*.09,.202,.015,.015,.012,brass);
+   if(outfit.cut==='jacket')for(const side of [-1,1]){
+    box(g,side*.162,1.33,.172,.128,.022,.027,stitch).rotation.z=side*.31;
+    box(g,side*.148,1.56,.186,.142,.017,.022,brass);
+   }
   }
   if(denim||outfit.cut==='formal'){
    box(g,0,1.225,.154,.395,.039,.032,belt);

@@ -1,8 +1,9 @@
-import {addBoutiqueClair} from './boutique-clair.js?v=596';
-import {addBoutiqueCheckout} from './boutique-checkout.js?v=599';
-import {WINDOW_OUTFITS} from './fashion-outfits.js?v=593';
-import {createBoutiqueDisplays} from './boutique-displays.js?v=593';
-import {createBoutiqueExterior} from './boutique-exterior.js?v=597';
+import {addBoutiqueMirrors} from './boutique-mirrors.js?v=600';
+import {addBoutiqueClair} from './boutique-clair.js?v=600';
+import {addBoutiqueCheckout} from './boutique-checkout.js?v=600';
+import {WINDOW_OUTFITS} from './fashion-outfits.js?v=600';
+import {createBoutiqueDisplays} from './boutique-displays.js?v=600';
+import {createBoutiqueExterior} from './boutique-exterior.js?v=600';
 import {createPhotoPlanter} from './photo-planter.js?v=20261119-performance-v147';
 import {GROUND_LEVEL} from './ground-level.js?v=20261119-level-ground-v117';
 import * as THREE from 'three';
@@ -75,6 +76,7 @@ export function createClothingBoutique(scene,{getPlayer,canEnter=()=>true,applyO
  box(interior,3.2,.013,2.3,0,.006,10.65,charcoal);
  box(interior,3.6,.012,2.8,0,.006,-8.3,charcoal);
  batch(interior);
+ addBoutiqueMirrors(interior,box,getPlayer,bounds);
  for(const x of [-9,0,9])for(const z of [-7,3]){
   const light=new THREE.PointLight(0xffe0bd,12,12,2);light.position.set(x,3.8,z);interior.add(light);
  }

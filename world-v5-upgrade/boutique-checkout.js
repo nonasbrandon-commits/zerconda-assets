@@ -28,29 +28,65 @@ export function addBoutiqueCheckout(parent,box,batch){
   ctx.strokeStyle='#dcac6a';ctx.lineWidth=4;
   ctx.beginPath();ctx.moveTo(441,27);ctx.bezierCurveTo(487,7,523,7,589,23);ctx.bezierCurveTo(544,26,526,32,494,42);ctx.stroke();
   caption(ctx,'THREAD & COAST',512,77,'bold 63px Georgia','#fff0d8');
-  caption(ctx,'APPAREL   ·   PHONES   ·   ACCESSORIES',512,123,'bold 22px system-ui','#e3bb82');
+  caption(ctx,'CLOTHING  &  ACCESSORIES',512,123,'bold 22px system-ui','#e3bb82');
  });
- block(5.34,1.68,.105,0,2.16,-12.21,brass);
- panel(5.18,1.55,0,2.16,-12.15,896,272,ctx=>{
-  const bg=ctx.createRadialGradient(448,170,10,448,170,465);
-  bg.addColorStop(0,'#164788');bg.addColorStop(.54,'#071624');bg.addColorStop(1,'#030711');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,896,272);
-  ctx.strokeStyle='#1c74cf';ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(6,164);ctx.lineTo(370,246);ctx.lineTo(890,101);ctx.stroke();
-  for(const [index,[x,tilt,tint]] of [[316,-.25,'#7953d3'],[447,.01,'#417ada'],[572,.22,'#74bdd8']].entries()){
-   ctx.save();ctx.translate(x,138);ctx.rotate(tilt);
-   const body=ctx.createLinearGradient(-46,-102,54,105);
-   body.addColorStop(0,tint);body.addColorStop(.65,'#172446');body.addColorStop(1,'#040911');
-   ctx.beginPath();ctx.roundRect(-47,-108,94,216,16);ctx.fillStyle=body;ctx.fill();
-   ctx.lineWidth=3;ctx.strokeStyle=tint;ctx.stroke();
-   ctx.beginPath();ctx.roundRect(-36,-95,35,53,9);ctx.fillStyle='#1c253c';ctx.fill();
-   for(const [lx,ly] of [[-25,-84],[-10,-68],[-26,-57]]){
-    ctx.beginPath();ctx.arc(lx,ly,6.2,0,Math.PI*2);ctx.fillStyle='#080c18';ctx.fill();ctx.strokeStyle='#90a6c0';ctx.lineWidth=1;ctx.stroke();
-   }
-   if(index===1)caption(ctx,'Z',14,31,'bold 15px system-ui','#a8c6e0');
-   ctx.restore();
-  }
- });
+ const fabric=material('#652a37',.84),ink=material('#171e32',.86);
+ const ivory=material('#ded6c3',.89),leather=material('#2d2728',.48);
+ block(8.02,2.02,.15,0,2.17,-12.15,wood);
+ for(const y of [1.15,3.19]){
+  block(8.03,.052,.38,0,y,-11.97,brass);
+  block(7.93,.023,.024,0,y-.035,-11.76,light);
+ }
+ for(const x of [-3.98,-1.34,1.34,3.98]){
+  block(.052,2,.36,x,2.17,-11.98,brass);
+  block(.019,1.94,.023,x,2.17,-11.77,light);
+ }
+ function relief(points,mat,x,y,z,depth=.10){
+  const shape=new THREE.Shape();
+  points.forEach(([a,b],i)=>i?shape.lineTo(a,b):shape.moveTo(a,b));shape.closePath();
+  const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{
+   depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.018,bevelThickness:.018,
+  }),mat);
+  mesh.position.set(x,y,z);root.add(mesh);
+ }
+ function top(x,color,style){
+  const cuff=style==='polo'?.11:-.43;
+  relief([[-.13,.62],[-.36,.54],[-.53,.31],[-.54,cuff],[-.39,cuff],
+   [-.30,.06],[-.28,-.56],[.28,-.56],[.30,.06],[.39,cuff],
+   [.54,cuff],[.53,.31],[.36,.54],[.13,.62]],color,x,2.16,-11.87);
+  relief([[-.17,.61],[-.23,.46],[-.06,.23],[0,.43],[.06,.23],[.23,.46],[.17,.61]],
+   style==='jacket'?ivory:color,x,2.16,-11.75,.038);
+  if(style==='hoodie')for(const dx of [-.075,.075])block(.020,.31,.02,x+dx,2.45,-11.69,ivory);
+  else block(.018,style==='jacket'?.91:.27,.026,x,style==='jacket'?2.19:2.43,-11.685,brass);
+ }
+ top(-3.24,leather,'jacket');top(-2.04,fabric,'polo');top(3.22,ink,'hoodie');
+ relief([[-.25,.47],[-.12,.51],[-.10,.22],[.10,.22],[.12,.51],[.25,.47],[.27,-.10],[-.27,-.10]],ivory,2.02,2.38,-11.86);
+ relief([[-.31,.22],[.31,.22],[.30,-.32],[.07,-.32],[0,-.09],[-.07,-.32],[-.30,-.32]],ivory,2.02,1.68,-11.86);
+ const globe=new THREE.SphereGeometry(1,12,7);
+ const dome=new THREE.SphereGeometry(1,14,7,0,Math.PI*2,0,Math.PI/2);
+ function oval(geo,mat,x,y,z,sx,sy,sz){
+  const mesh=new THREE.Mesh(geo,mat);
+  mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);root.add(mesh);
+ }
+ for(const y of [1.39,2.03,2.63]){
+  block(2.6,.057,.39,0,y,-11.92,wood);
+  block(2.54,.022,.030,0,y-.036,-11.717,light);
+ }
+ for(const [x,mat] of [[-.82,ivory],[0,ink],[.82,brass]]){
+  oval(dome,mat,x,2.1,-11.87,.24,.25,.21);
+  oval(globe,mat,x,2.085,-11.68,x>.5?.32:.24,.042,.17);
+ }
+ for(const [x,mat] of [[-.56,ivory],[.57,leather]]){
+  oval(globe,mat,x,1.57,-11.88,.36,.15,.16);
+  oval(globe,ivory,x,1.47,-11.80,.39,.047,.17);
+ }
+ for(const x of [-.83,-.55])oval(globe,ink,x,2.87,-11.79,.14,.097,.026);
+ block(.125,.022,.023,-.69,2.91,-11.756,brass);
+ const watch=new THREE.Mesh(new THREE.CylinderGeometry(.138,.138,.042,16),brass);
+ watch.rotation.x=Math.PI/2;watch.position.set(.06,2.91,-11.80);root.add(watch);
+ oval(globe,ink,.06,2.91,-11.77,.099,.099,.012);
+ block(.11,.012,.016,.057,2.94,-11.753,ivory).rotation.z=.84;
+ for(const x of [.54,.86])block(.21,.36,.16,x,2.85,-11.86,leather);
  for(const side of [-1,1]){
   const x=side*5.79;
   block(2.83,3.98,.24,x,2.17,-12.43,wood);
@@ -60,8 +96,7 @@ export function addBoutiqueCheckout(parent,box,batch){
    block(2.49,.022,.036,x,y-.049,-11.797,light);
    for(const offset of [-.76,0,.76]){
     const finish=offset===0?brass:dark;
-    block(.31,.46,.18,x+offset,y+.27,-11.97,finish);
-    block(.235,.328,.024,x+offset,y+.29,-11.865,stone);
+    for(let layer=0;layer<3;layer++)block(.49,.063,.30,x+offset,y+.08+layer*.071,-11.97,layer%2?ivory:finish);
    }
   }
  }
