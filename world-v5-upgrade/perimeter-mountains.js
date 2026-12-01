@@ -1,4 +1,4 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=574';
+import {applyAlpineSurface} from './alpine-surface.js?v=577';
 import {upgradePineMeshes} from './realistic-forest-pines.js?v=20261121-forest-airfield-v193';
 import {treeOverlapsRoad} from './tree-road-clearance.js?v=20261118-clear-roads-v112';
 import * as THREE from 'three';
@@ -115,6 +115,76 @@ function addEastForest(root,wildernessHeight) {
  root.add(crowns,trunks);
 }
 
+function addEastForestFloor(root,wildernessHeight){
+ const grass=new THREE.BufferGeometry(),positions=[];
+ for(let i=0;i<8;i++){
+  const a=i*2.399,x=Math.cos(a)*.14,z=Math.sin(a)*.14;
+  const width=.022+(i%3)*.006,tip=.17+(i%4)*.046;
+  const dx=-Math.sin(a)*width,dz=Math.cos(a)*width;
+  positions.push(x-dx,0,z-dz,x+dx,0,z+dz,x*2,tip,z*2);
+ }
+ grass.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ grass.computeVertexNormals();
+ const leaf=new THREE.IcosahedronGeometry(1,0);
+ const stick=new THREE.CylinderGeometry(.46,1,1,5).rotateZ(Math.PI/2);
+ const tuftMaterial=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.98});
+ const litterMaterial=new THREE.MeshStandardMaterial({roughness:1});
+ const woodMaterial=new THREE.MeshStandardMaterial({roughness:1,color:'#644327'});
+ const dummy=new THREE.Object3D(),color=new THREE.Color(),cache=new Map();
+ const sample=(x,z)=>{
+  const key=x+','+z;
+  if(!cache.has(key))cache.set(key,wildernessHeight(x,z));
+  return cache.get(key);
+ };
+ let seed=65702;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const mobile=matchMedia('(pointer:coarse)').matches,spacing=mobile?7:5.2;
+ const floor=new THREE.Group();floor.name='Eastern woods grass and forest litter';root.add(floor);
+ for(let z0=-1346;z0<145;z0+=100){
+  for(let x0=655.2;x0<930;x0+=90){
+   const tufts=[],leaves=[],twigs=[];
+   for(let vz=z0;vz<Math.min(145,z0+100);vz+=spacing){
+    for(let vx=x0;vx<Math.min(927,x0+90);vx+=spacing){
+     const x=vx+random()*spacing*.88,z=vz+random()*spacing*.88;
+     if(!outsidePerimeterWalkable(x,z)||treeOverlapsRoad(x,z,1))continue;
+     if((x<657&&Math.abs(z+657)<11)||Math.abs(z+Math.max(0,x-610)*.075)<18)continue;
+     const y=eastForestGround(x,z,sample);
+     if(y===null)continue;
+     if(random()<.79)for(let n=0;n<(mobile?2:4);n++){
+      const px=x+random()*1.4,pz=z+random()*1.4;
+      tufts.push([px,eastForestGround(px,pz,sample)??y,pz,.62+random()*.76,random()]);
+     }
+     for(let n=0;n<3;n++){
+      const px=x+.5+random()*1.6,pz=z+.5+random()*1.3;
+      leaves.push([px,eastForestGround(px,pz,sample)??y,pz,.08+random()*.14,random()]);
+     }
+     if(random()<.22)twigs.push([x,y,z,.28+random()*.74,random()]);
+    }
+   }
+   for(const [items,geometry,material,kind] of [[tufts,grass,tuftMaterial,'Grass tufts'],[leaves,leaf,litterMaterial,'Fallen leaves'],[twigs,stick,woodMaterial,'Fallen twigs']]){
+    if(!items.length)continue;
+    const instances=new THREE.InstancedMesh(geometry,material,items.length);
+    instances.name=kind;instances.receiveShadow=true;
+    items.forEach(([x,y,z,size,tone],i)=>{
+     dummy.position.set(x,y+(kind==='Grass tufts'?-.019:kind==='Fallen leaves'?.027:.043),z);
+     dummy.rotation.set(0,tone*6.283,0);
+     if(kind==='Grass tufts'){
+      dummy.scale.set(size,size,size);
+      color.setHSL(.19+tone*.071,.38+tone*.20,.23+tone*.14);
+      instances.setColorAt(i,color);
+     }else if(kind==='Fallen leaves'){
+      dummy.scale.set(size,.016+tone*.009,size*.50);
+      color.setHSL(.039+tone*.105,.44+tone*.19,.21+tone*.13);
+      instances.setColorAt(i,color);
+     }else dummy.scale.set(size,.036+tone*.046,.036+tone*.046);
+     dummy.updateMatrix();instances.setMatrixAt(i,dummy.matrix);
+    });
+    instances.computeBoundingSphere();floor.add(instances);
+   }
+  }
+ }
+}
+
 export function createPerimeterMountains(scene, grassMaterial, wildernessHeight) {
  const root = new THREE.Group();
  root.name = 'Perimeter Mountains and foothills';
@@ -149,7 +219,10 @@ export function createPerimeterMountains(scene, grassMaterial, wildernessHeight)
  tile(west+apron,east-apron,north+apron,wall.north,false);
  tile(west+apron,wall.west,wall.north,shore,false);
  tile(wall.east,east-apron,wall.north,shore,false);
- if(wildernessHeight)addEastForest(root,wildernessHeight);
+ if(wildernessHeight){
+  addEastForest(root,wildernessHeight);
+  addEastForestFloor(root,wildernessHeight);
+ }
  return root;
 }
 

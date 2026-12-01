@@ -29,9 +29,33 @@ export function addEastPassageTerrace(root){
  const stone=new THREE.MeshStandardMaterial({map:bricks,roughness:.91});
  const cap=material('#918778'),dirt=material('#43372a'),wood=material('#9b5b2f'),iron=material('#252722');
  const lamp=new THREE.MeshBasicMaterial({color:'#ffcf96'});
- const greens=['#3d632c','#547934','#6d8739','#355432'].map(c=>material(c));
- const flowers=['#bc6496','#d681af','#ede1c2','#a64737'].map(c=>material(c));
- const obstacles=[],cube=new THREE.BoxGeometry(),foliage=new THREE.IcosahedronGeometry(1,1),flowerGeo=new THREE.IcosahedronGeometry(1,0);
+ const leafMaterial=color=>new THREE.MeshStandardMaterial({color,roughness:.79,side:THREE.DoubleSide});
+ const greens=['#263815','#415621','#587231','#6c8131','#82943b'].map(leafMaterial);
+ const reds=['#661723','#981f32','#b93847'].map(leafMaterial);
+ const flowers=['#e685b2','#a92b68','#fff0ce','#d7b77d','#e7ab41'].map(color=>material(color,.74));
+ const leaf=new THREE.BufferGeometry();
+ leaf.setAttribute('position',new THREE.Float32BufferAttribute([
+  0,0,0, -.20,.31,.09, .20,.31,.09, -.17,.72,.16, .17,.72,.16, 0,1,.34, 0,.48,.20,
+ ],3));
+ leaf.setIndex([0,1,6,0,6,2,1,3,6,6,4,2,3,5,6,6,5,4]);
+ leaf.computeVertexNormals();
+ const barkCanvas=document.createElement('canvas');barkCanvas.width=256;barkCanvas.height=256;
+ const barkDraw=barkCanvas.getContext('2d');
+ barkDraw.fillStyle='#67462d';barkDraw.fillRect(0,0,256,256);
+ for(let i=0;i<950;i++){
+  const x=random()*256,y=random()*256,len=8+random()*72;
+  barkDraw.strokeStyle=['#35211690','#ad845b78','#513322aa','#c4986950'][i%4];
+  barkDraw.lineWidth=.6+random()*4;
+  barkDraw.beginPath();barkDraw.moveTo(x,y);
+  barkDraw.bezierCurveTo(x+9,y+len*.30,x-6,y+len*.59,x+2,y+len);
+  barkDraw.stroke();
+ }
+ const barkMap=new THREE.CanvasTexture(barkCanvas);
+ barkMap.colorSpace=THREE.SRGBColorSpace;barkMap.anisotropy=4;
+ const bark=new THREE.MeshStandardMaterial({map:barkMap,bumpMap:barkMap,bumpScale:.125,roughness:.98});
+ const obstacles=[],cube=new THREE.BoxGeometry(),petal=new THREE.SphereGeometry(1,7,5);
+ const branch=new THREE.CylinderGeometry(.56,1,1,8),trunk=new THREE.CylinderGeometry(.61,1,1,11);
+ const up=new THREE.Vector3(0,1,0);
  function mesh(geo,mat,x,y,z,sx,sy,sz){
   const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.receiveShadow=true;group.add(m);return m;
  }
@@ -44,16 +68,48 @@ export function addEastPassageTerrace(root){
  box(3.4,.055,1.1,0,.028,-11.7,pavers);
  for(const side of [-1,1])box(.18,.08,24,side*8.93,.025,-24,cap);
  for(const z of [-12.1,-35.9])box(17.9,.08,.18,0,.025,z,cap);
+ function blades(x,y,z,yaw,length,width,pitch,shade){
+  const blade=mesh(leaf,shade,x,y,z,width,length,length);
+  blade.rotation.set(pitch,yaw,(random()-.5)*.8,'YXZ');
+ }
+ function blossom(x,y,z,white){
+  const start=random()*Math.PI*2;
+  for(let layer=0;layer<2;layer++){
+   const count=layer===0?8:5, radius=layer===0?.071:.04;
+   for(let i=0;i<count;i++){
+    const angle=start+i*Math.PI*2/count;
+    const floret=mesh(petal,flowers[white?2+((i+layer)%4===0?1:0):((i+layer)%3===0?1:0)],
+     x+Math.cos(angle)*radius,y+layer*.026,z+Math.sin(angle)*radius,.047,.026,.034);
+    floret.rotation.y=-angle;
+   }
+  }
+  mesh(petal,flowers[4],x,y+.052,z,.023,.019,.023);
+ }
  function planter(x,z,index,wide=2.55){
   box(wide,.50,1.85,x,.29,z,stone,true);
   box(wide+.15,.09,1.98,x,.55,z,cap);
   box(wide-.24,.015,1.52,x,.607,z,dirt);
-  for(let i=-1;i<=1;i++){
-   const cx=x+i*wide*.27,cz=z+(i===0?-.11:.18);
-   mesh(foliage,greens[(index+i+5)%4],cx,.84,cz,.43,.34,.35);
-   for(let j=0;j<10;j++){
-    const a=j*2.399,rad=.14+random()*.26;
-    mesh(flowerGeo,flowers[(index+(i===0?2:0))%4],cx+Math.cos(a)*rad,1.02+random()*.19,cz+Math.sin(a)*rad,.095,.075,.093);
+  const accent=x+(index%2?-.64:.64);
+  for(let i=0;i<24;i++){
+   const angle=i*2.399;
+   blades(accent+(random()-.5)*.16,.61+(i%4)*.04,z+.18,angle,.45+random()*.46,.19+random()*.10, .34+random()*1.05,reds[i%3]);
+  }
+  for(let i=0;i<2;i++){
+   const cx=x+(i===0?0:(x-accent)),cz=z+(i===0?.26:-.20);
+   for(let j=0;j<47;j++){
+    const angle=j*2.399,rad=.15+random()*.32;
+    blades(cx+Math.cos(angle)*rad,.64+random()*.28,cz+Math.sin(angle)*rad,angle,.18+random()*.23,.18+random()*.18,.30+random()*1.46,greens[j%4]);
+   }
+   for(let j=0;j<9;j++){
+    const angle=j*2.399,rad=j===0?0:.14+random()*.26;
+    blossom(cx+Math.cos(angle)*rad,1.02+random()*.16-rad*.25,cz+Math.sin(angle)*rad,i===0);
+   }
+  }
+  for(let i=0;i<12;i++){
+   const start=x+(index%2?1:-1)*(.60+random()*.46);
+   for(let j=0;j<8;j++){
+    const t=j/7;
+    blades(start+Math.sin(t*5+i)*.069,.76-t*(.47+i%3*.078),z+.85+.17*Math.sin(t*2.3),i*2.399+j,.14+random()*.09,.16,1.85+t*.73,greens[3+i%2]);
    }
   }
   box(.40,.075,.018,x,.32,z+.936,lamp);
@@ -74,14 +130,36 @@ export function addEastPassageTerrace(root){
   box(.23,.17,.23,x,.87,z,lamp);
   box(.27,.065,.27,x,.98,z,iron);
  }
+ function limb(geometry,start,end,radius){
+  const direction=end.clone().sub(start);
+  const mid=start.clone().addScaledVector(direction,.5);
+  const woodMesh=mesh(geometry,bark,mid.x,mid.y,mid.z,radius,direction.length(),radius);
+  woodMesh.quaternion.setFromUnitVectors(up,direction.normalize());
+ }
  function tree(x,z,height){
   box(2.15,.35,2.15,x,.21,z,stone,true);
   box(1.9,.06,1.9,x,.40,z,dirt);
-  const trunk=new THREE.CylinderGeometry(.14,.28,1,9),bark=material('#6b4d34');
-  mesh(trunk,bark,x,.38+height*.31,z,1,height*.62,1);
-  for(let i=0;i<14;i++){
-   const a=i*2.399,spread=i===0?0:.64+random()*1.27,y=.38+height*(.66+random()*.22);
-   mesh(foliage,greens[i%4],x+Math.cos(a)*spread,y,z+Math.sin(a)*spread,1.22+random()*.53,1.02+random()*.44,1.18+random()*.55);
+  const p=(dx,y,dz)=>new THREE.Vector3(x+dx,.40+y*height,z+dz);
+  const base=p(0,0,0),fork=p(.10,.43,-.05);
+  limb(trunk,base,fork,.28);
+  limb(branch,fork,p(.19,.77,.05),.18);
+  for(let i=0;i<6;i++){
+   const yaw=i*2.399,dx=Math.cos(yaw),dz=Math.sin(yaw);
+   limb(branch,base.clone().add(new THREE.Vector3(0,.22,0)),p(dx*.63,.005,dz*.63),.115);
+   const reach=1.19+random()*.69;
+   const elbow=p(dx*reach*.52,.59+random()*.08,dz*reach*.52);
+   limb(branch,fork,elbow,.135);
+   for(let j=0;j<4;j++){
+    const heading=yaw+(j-1.5)*.57;
+    const spread=reach+.23+random()*.46;
+    const tip=p(Math.cos(heading)*spread,.70+random()*.23,Math.sin(heading)*spread);
+    limb(branch,elbow,tip,.067);
+    for(let k=0;k<67;k++){
+     const angle=k*2.399,rad=Math.sqrt(random())*.93;
+     blades(tip.x+Math.cos(angle)*rad,tip.y+(random()-.42)*.77,tip.z+Math.sin(angle)*rad,
+      angle,.24+random()*.32,.16+random()*.28,.38+random()*1.82,greens[(i+j+k)%greens.length]);
+    }
+   }
   }
  }
  for(const side of [-1,1]){

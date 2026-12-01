@@ -47,6 +47,17 @@ vec3 slate=vec3(.089,.124,.153)*mix(.44,1.66,grain)*(1.0-textureFissure*.44);
 vec3 foothills=vec3(.070,.104,.083)*mix(.68,1.37,grain);
 vec3 snowRock=vec3(.53,.63,.73)*mix(.62,1.13,grain);
 diffuseColor.rgb=mix(mix(slate,foothills,forest),snowRock,snow);
+vec2 groundXZ=alpinePosition.xz;
+float eastWoods=smoothstep(650.0,663.0,groundXZ.x)*(1.0-smoothstep(880.0,920.0,groundXZ.x))*
+ smoothstep(-1350.0,-1310.0,groundXZ.y)*(1.0-smoothstep(116.0,151.0,groundXZ.y))*
+ (1.0-smoothstep(.20,.60,scarp));
+if(eastWoods>.001){
+ float patches=alpineNoise(vec3(groundXZ*.27,2.5))*.69+alpineNoise(vec3(groundXZ*1.8,4.1))*.31;
+ vec3 humus=vec3(.081,.049,.025);
+ vec3 grassy=vec3(.100,.171,.048);
+ vec3 woodland=mix(humus,grassy,smoothstep(.26,.61,patches))*mix(.65,1.58,grain);
+ diffuseColor.rgb=mix(diffuseColor.rgb,woodland,eastWoods);
+}
 `)
    .replace('#include <fog_fragment>',`
 #if defined(USE_FOG) && defined(FOG_EXP2)
@@ -57,7 +68,7 @@ diffuseColor.rgb=mix(mix(slate,foothills,forest),snowRock,snow);
 #endif
 `);
  };
- material.customProgramCacheKey=()=> 'zerconda-alpine-surface-v574';
+ material.customProgramCacheKey=()=> 'zerconda-alpine-surface-v577';
  material.needsUpdate=true;
  return material;
 }
