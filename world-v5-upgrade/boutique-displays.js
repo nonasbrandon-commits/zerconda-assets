@@ -1,3 +1,4 @@
+import {mountOutfitViews} from './boutique-outfit-views.js?v=601';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {WINDOW_OUTFITS,createWindowCap} from './fashion-outfits.js?v=600';
@@ -140,7 +141,7 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
   box(bay,0,2.85,-.455,trim-.42,.035,.035,glow);
   box(bay,0,.045,.407,1.1,.045,.027,glow);
   const figure=new THREE.Group();figure.name='Mannequin · '+outfit.name;figure.position.set(0,.19,.02);bay.add(figure);
-  mannequin(figure,outfit);
+  mountOutfitViews(figure,outfit,()=>mannequin(figure,outfit));
   label(bay,outfit.name,0,2.93,-.76,2.05,.28);
   box(bay,0,.27,-.817,trim-.38,.025,.025,blue);
  }
