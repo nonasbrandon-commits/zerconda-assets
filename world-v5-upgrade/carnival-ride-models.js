@@ -1,3 +1,4 @@
+import {createFerrisWheelGate} from './ferris-wheel-gate.js?v=583';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createRealisticHuman} from './realistic-human.js?v=582';
@@ -41,20 +42,23 @@ export function createCarnivalRideModels(){
   beam(rail,railPoint(angle,1.17),railPoint(next,1.17),.041,gold);
   beam(rail,railPoint(angle,.39),railPoint(next,.39),.022,steel);
  }
- const gates={};for(const [type,x,z]of [['carousel',207,159],['wheel',253,156.5]]){const gate=new THREE.Group();const width=type==='carousel'?2.16:1.8;
- gate.name=type==='carousel'?'Carousel attendant boarding gate':'Ferris wheel boarding gate';
- gate.position.set(x-width/2,.16,type==='carousel'?149+Math.sqrt(100-1.08**2):z);
+ const gate=new THREE.Group();
+ gate.name='Carousel attendant boarding gate';
+ gate.position.set(205.92,.16,149+Math.sqrt(100-1.08**2));
  root.add(gate);
- box(gate,width,.08,.08,width/2,1.0,0,gold);
- box(gate,width,.045,.045,width/2,.24,0,steel);
- for(let i=0;i<6;i++)box(gate,.045,.9,.045,.13+i*(width-.26)/5,.55,0,steel);gates[type]=gate;}
+ box(gate,2.16,.08,.08,1.08,1.0,0,gold);
+ box(gate,2.16,.045,.045,1.08,.24,0,steel);
+ for(let i=0;i<6;i++)box(gate,.045,.9,.045,.13+i*(2.16-.26)/5,.55,0,steel);
+ const ferrisGate=createFerrisWheelGate();
+ root.add(ferrisGate.root);
+ const gates={carousel:gate,wheel:ferrisGate.root};
  batch(root);
  const operators=[];for(const [type,x,z,color]of [['carousel',210.7,160.6,0x975260],['wheel',257.5,158.4,0x397578]]){const wrapper=new THREE.Group();wrapper.position.set(x,.155,z);wrapper.rotation.y=-Math.PI/2;root.add(wrapper);const human=createRealisticHuman({shirt:color,pants:0x39464c,attendantFit:true});wrapper.add(human.root);operators.push({type,x,z,wrapper,human});}
- let carouselGateTarget=0;
+ let carouselGateTarget=0,wheelGateTarget=false;
  function setPose(type,angle,bob=0,open=false,selected=0){if(type==='carousel'){rotor.rotation.y=angle;horses.forEach(({h,a})=>h.position.y=1.85+Math.sin(bob*2+a)*.18);}else{wheelRotor.rotation.z=angle;gondolas.forEach(({g,a,gate},i)=>{g.position.set(Math.cos(a)*10.5,Math.sin(a)*10.5,0);g.rotation.z=-angle;gate.rotation.y=open&&i===selected?-1.55:0;});}if(type==='carousel')carouselGateTarget=open?1.55:0;
- else gates[type].rotation.y=open?-1.55:0;}
- return{root,carousel,rotor,wheel,wheelRotor,horses,gondolas,operators,gates,setPose,
+ else wheelGateTarget=open;}
+ return{root,carousel,rotor,wheel,wheelRotor,horses,gondolas,operators,gates,ferrisGate,setPose,
  get carouselGateOpen(){return gates.carousel.rotation.y>1.43;},
  get carouselGateClosed(){return gates.carousel.rotation.y<.06;},
- update(dt){gates.carousel.rotation.y=THREE.MathUtils.damp(gates.carousel.rotation.y,carouselGateTarget,12,dt);operators.forEach(o=>o.human.update(dt,0));},pose(type,index){root.updateMatrixWorld(true);const p=type==='wheel'?new THREE.Vector3(0,-.9,.25):new THREE.Vector3(-.1,.52,0);(type==='wheel'?gondolas[index].g:horses[index].h).localToWorld(p);return p;}};
+ update(dt){ferrisGate.update(dt,wheelGateTarget);gates.carousel.rotation.y=THREE.MathUtils.damp(gates.carousel.rotation.y,carouselGateTarget,12,dt);operators.forEach(o=>o.human.update(dt,0));},pose(type,index){root.updateMatrixWorld(true);const p=type==='wheel'?new THREE.Vector3(0,-.9,.25):new THREE.Vector3(-.1,.52,0);(type==='wheel'?gondolas[index].g:horses[index].h).localToWorld(p);return p;}};
 }

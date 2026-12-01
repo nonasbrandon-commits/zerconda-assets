@@ -5,7 +5,7 @@ import {createBalloonDarts3D} from './balloon-darts-3d.js?v=20261121-cab-v188';
 import {createRealisticHuman} from './realistic-human.js?v=20261118-ride-attendants-v95';
 import {GROUND_LEVEL} from './ground-level.js?v=20261119-level-ground-v117';
 import {createCarouselSign,createMidwayBench} from './carnival-details.js?v=20261121-cab-v188';
-import {createCarnivalRideModels} from './carnival-ride-models.js?v=582';
+import {createCarnivalRideModels} from './carnival-ride-models.js?v=583';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {registerTownAction} from './town-interactions.js?v=20261117-touch-v75';
@@ -29,9 +29,9 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
  for(const x of [190,272]){cyl(.18,11.6,x,5.95,114,dark);mesh(new THREE.SphereGeometry(.38,12,8),gold,[x,11.9,114]);}beam([190,11.3,114],[272,11.3,114],.08,gold);for(const x of[221,241])beam([x,11.3,114],[x,11.03,114.2],.05,gold);sign('ZERCONDA · SEASIDE CARNIVAL',231,8.6,114.2,25,Math.PI);
  const models=createCarnivalRideModels();root.add(models.root);
  const {carousel,rotor,wheel,wheelRotor,horses,gondolas}=models;
- const carouselEntry={x:207,z:160.5},wheelEntry={x:253,z:158.5};
+ const carouselEntry={x:207,z:160.5},wheelEntry={x:253,z:160.2};
  const carouselSign=createCarouselSign();carouselSign.position.set(201.8,.155,160.7);root.add(carouselSign);
- const ferrisSign=createCarouselSign('wheel');ferrisSign.position.set(247.8,.155,160.7);root.add(ferrisSign);
+ const ferrisSign=models.ferrisGate.root;
  const states={carousel:{mode:'idle',angle:.2,selected:0,elapsed:0},wheel:{mode:'idle',angle:.15,selected:6,elapsed:0}};
  const notice=document.createElement('div');notice.setAttribute('role','status');notice.style.cssText='position:fixed;left:12px;top:75px;z-index:14000;max-width:min(310px,80vw);padding:12px;border-radius:10px;background:#193a42ed;color:#fff3d7;font:14px system-ui;pointer-events:none;display:none';document.body.appendChild(notice);
  const balloonGame=createBalloonDarts3D({getCamera,getCanvas,onClose:onStop});balloonGame.root.position.set(235,.155,122);root.add(balloonGame.root);
@@ -62,21 +62,23 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
   if(dartsInvitationOpen)closeDartsInvitation();
  });
  function requestStop(type){if(ride||!canUse()||games.active)return;const s=states[type];s.from=s.angle;s.to=Math.ceil((s.angle+1e-7)/step)*step;s.elapsed=0;s.duration=type==='wheel'?2.0:1.6;s.mode='stopping';onMessage('The attendant is stopping the ride at the boarding gate.');}
+ const gateOpen=type=>type==='carousel'?models.carouselGateOpen:models.ferrisGate.open;
+ const gateClosed=type=>type==='carousel'?models.carouselGateClosed:models.ferrisGate.closed;
  function start(type){
  const s=states[type];
  if(ride||!canUse())return;
- if(type==='carousel'&&s.mode==='boarding'){
-  if(!models.carouselGateOpen)return;
+ if(s.mode==='boarding'){
+  if(!gateOpen(type))return;
   s.mode='closing';
   closeInvitation();
   onMessage('The attendant is closing the gate.');
   return;
  }
- if(type==='carousel'?(s.mode!=='closing'||!models.carouselGateClosed):s.mode!=='boarding')return;
+ if(s.mode!=='closing'||!gateClosed(type))return;
  onStop();ride={type};s.mode='riding';s.from=s.angle;s.to=s.angle+TAU;s.elapsed=0;s.duration=type==='wheel'?45:30;onMessage('Gate closed. Enjoy the ride! Drag to look around.');}
  function stop(){if(!ride)return;const type=ride.type,s=states[type],p=type==='wheel'?wheelEntry:carouselEntry;s.angle=s.to;s.mode='boarding';s.elapsed=0;ride=null;getPlayer().x=p.x;getPlayer().z=p.z;onTeleport(p.x,GROUND_LEVEL,p.z,Math.PI);onStop();onMessage('The attendant has stopped the ride and opened the gate.');}
  function returnToGate(){if(!ride)return;const s=states[ride.type];if(s.mode==='returning')return;s.from=s.angle;s.to=Math.ceil((s.angle+1e-6)/TAU)*TAU+(ride.type==='wheel'?((6-s.selected+8)%8)*step:((8-s.selected)%8)*step);if(s.to<s.angle+.05)s.to+=TAU;while(s.to-s.angle>TAU)s.to-=TAU;s.elapsed=0;s.duration=Math.max(2,Math.min(5,(s.to-s.from)/.8));s.mode='returning';onMessage('The attendant is bringing you back to the gate. Please stay seated.');}
- for(const type of ['carousel','wheel']){const name=type==='wheel'?'Ferris wheel':'merry-go-round',entry=type==='wheel'?wheelEntry:carouselEntry;action('request-'+type,'Ask attendant to stop '+name,entry,()=>canUse()&&!ride&&!games.active&&states[type].mode==='idle'&&near(entry,4.2),()=>type==='carousel'?askRide():requestStop(type));action('board-'+type,'Board '+name,entry,()=>canUse()&&!ride&&!games.active&&states[type].mode==='boarding'&&near(entry,type==='carousel'?2.7:4.2)&&(type!=='carousel'||models.carouselGateOpen),()=>start(type),150);}
+ for(const type of ['carousel','wheel']){const name=type==='wheel'?'Ferris wheel':'merry-go-round',entry=type==='wheel'?wheelEntry:carouselEntry;action('request-'+type,'Ask attendant to stop '+name,entry,()=>canUse()&&!ride&&!games.active&&states[type].mode==='idle'&&near(entry,4.2),()=>type==='carousel'?askRide():requestStop(type));action('board-'+type,'Board '+name,entry,()=>canUse()&&!ride&&!games.active&&states[type].mode==='boarding'&&near(entry,2.7)&&gateOpen(type),()=>start(type),150);}
  action('leave','End carnival ride',()=>({...getPlayer(),y:riderY()+1}),()=>!!ride&&states[ride.type].mode==='riding',returnToGate,180);
  const bulbMats=[0xffd879,0xf29698,0x85dfce].map(color=>new THREE.MeshBasicMaterial({color}));
  for(let i=0;i<27;i++)mesh(new THREE.SphereGeometry(.12,8,6),bulbMats[i%3],[192+i*3,11.32,114.1]);
@@ -84,7 +86,7 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
  for(const [m,list]of parts){const o=new THREE.Mesh(mergeGeometries(list),m);o.receiveShadow=true;root.add(o);list.forEach(g=>g.dispose());}
  function pose(){return ride?models.pose(ride.type,states[ride.type].selected):null;}
  function riderY(){return pose()?.y??.16;}
- function update(dt){time+=dt;gameAttendants.update(dt);balloonGame.update(dt);dartsHuman.update(dt,0);const dartsDistance=Math.hypot(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);if(dartsDistance>7&&!balloonGame.active){dartsAsked=false;if(dartsInvitationOpen)closeDartsInvitation();}if(dartsDistance<3.1&&!dartsAsked&&!ride&&canUse()&&!games.active&&!invitationOpen)askDarts();if(dartsDistance<7)dartsAttendant.rotation.y=Math.atan2(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);const operator=models.operators.find(o=>o.type==='carousel'),distance=Math.hypot(getPlayer().x-operator.x,getPlayer().z-operator.z);if(distance>7&&!ride){askedThisVisit=false;if(invitationOpen)closeInvitation();}if(!askedThisVisit&&distance<3.1&&!ride&&canUse()&&!games.active)askRide();if(invitationOpen&&(walkedAway(ridePromptOrigin)||!canUse()))closeInvitation();if(dartsInvitationOpen&&(walkedAway(dartsPromptOrigin)||!canUse()))closeDartsInvitation();games.update(dt);models.update(dt);let message='';for(const type of ['carousel','wheel']){const s=states[type],entry=type==='wheel'?wheelEntry:carouselEntry;if(type==='carousel'&&s.mode==='closing'){
+ function update(dt){time+=dt;gameAttendants.update(dt);balloonGame.update(dt);dartsHuman.update(dt,0);const dartsDistance=Math.hypot(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);if(dartsDistance>7&&!balloonGame.active){dartsAsked=false;if(dartsInvitationOpen)closeDartsInvitation();}if(dartsDistance<3.1&&!dartsAsked&&!ride&&canUse()&&!games.active&&!invitationOpen)askDarts();if(dartsDistance<7)dartsAttendant.rotation.y=Math.atan2(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);const operator=models.operators.find(o=>o.type==='carousel'),distance=Math.hypot(getPlayer().x-operator.x,getPlayer().z-operator.z);if(distance>7&&!ride){askedThisVisit=false;if(invitationOpen)closeInvitation();}if(!askedThisVisit&&distance<3.1&&!ride&&canUse()&&!games.active)askRide();if(invitationOpen&&(walkedAway(ridePromptOrigin)||!canUse()))closeInvitation();if(dartsInvitationOpen&&(walkedAway(dartsPromptOrigin)||!canUse()))closeDartsInvitation();games.update(dt);models.update(dt);let message='';for(const type of ['carousel','wheel']){const s=states[type],entry=type==='wheel'?wheelEntry:carouselEntry;if(s.mode==='closing'){
   if(!near(entry,3.5))s.mode='boarding';
   else start(type);
  }else if(s.mode==='idle')s.angle=(s.angle+dt*(type==='wheel'?.08:.16))%TAU;else if(s.mode==='boarding'){s.elapsed+=dt;if(s.elapsed>45&&!near(entry,8)){s.mode='idle';s.elapsed=0;}}else{s.elapsed+=dt;const t=Math.min(1,s.elapsed/s.duration);s.angle=s.from+(s.to-s.from)*ease(t);if(t>=1){if(s.mode==='stopping'){s.angle=s.to;s.selected=type==='wheel'?(6-Math.round(s.angle/step)%8+8)%8:(8-Math.round(s.angle/step)%8)%8;s.mode='boarding';s.elapsed=0;onMessage('The ride is stopped. Use Board at the gate when it opens.');}else stop();}}
@@ -93,8 +95,8 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
  if(ride){const p=pose();getPlayer().x=p.x;getPlayer().z=p.z;if(states[ride.type].mode==='returning')message='Returning to the boarding gate. The attendant will open it once the ride stops.';}
  notice.textContent=message;notice.style.display=message?'block':'none';for(const s of sources)s.b.style.display=s.when()?'block':'none';}
  const inArea=(x,z)=>x>=188&&x<=274&&z>=112&&z<=183;
- function blocks(x,z){if(!inArea(x,z))return false;if(ride)return true;if(gameAttendants.blocks(x,z)||Math.hypot(x-dartsPost.x,z-dartsPost.z)<.5)return true;if([201.8,247.8].some(xx=>Math.abs(x-xx)<2.9&&Math.abs(z-160.7)<.45))return true;if(models.operators.some(o=>Math.hypot(x-o.x,z-o.z)<.5||Math.abs(x-o.x)<.75&&Math.abs(z-(o.z-1))<.65))return true;if([222,234].some(xx=>Math.abs(x-xx)<1.75&&Math.abs(z-167)<.65))return true;if(Math.abs(x-253)<1.95&&z>154&&z<157.95)return true;if(Math.hypot(x-207,z-149)<10.24&&!(states.carousel.mode==='boarding'&&models.carouselGateOpen&&Math.abs(x-207)<.78&&z>158.15))return true;if(Math.abs(x-253)<12&&Math.abs(z-149)<5)return true;if(booths.some(b=>Math.abs(x-b.x)<6.9&&Math.abs(z-b.z)<4.9))return true;if((Math.abs(x-188.5)<.4||Math.abs(x-273.5)<.4)&&z<173&&z>113)return true;return false;}
+ function blocks(x,z){if(!inArea(x,z))return false;if(ride||models.ferrisGate.blocks(x,z))return true;if(gameAttendants.blocks(x,z)||Math.hypot(x-dartsPost.x,z-dartsPost.z)<.5)return true;if(Math.abs(x-201.8)<2.9&&Math.abs(z-160.7)<.45)return true;if(models.operators.some(o=>Math.hypot(x-o.x,z-o.z)<.5||Math.abs(x-o.x)<.75&&Math.abs(z-(o.z-1))<.65))return true;if([222,234].some(xx=>Math.abs(x-xx)<1.75&&Math.abs(z-167)<.65))return true;if(Math.abs(x-253)<1.95&&z>154&&z<157.95)return true;if(Math.hypot(x-207,z-149)<10.24&&!(states.carousel.mode==='boarding'&&models.carouselGateOpen&&Math.abs(x-207)<.78&&z>158.15))return true;if(Math.abs(x-253)<12&&Math.abs(z-149)<5)return true;if(booths.some(b=>Math.abs(x-b.x)<6.9&&Math.abs(z-b.z)<4.9))return true;if((Math.abs(x-188.5)<.4||Math.abs(x-273.5)<.4)&&z<173&&z>113)return true;return false;}
  for(const seat of seats)seat.sitHeight+=root.position.y;
- return{root,seats,booths,gameAttendants,dartsPost,models,states,balloonGame,dartsAttendant,askDarts,requestStop,askRide,carouselSign,ferrisSign,carouselEntry,wheelEntry,games,gondolas,horses,update,stop,close(){balloonGame.close();closeDartsInvitation();closeInvitation();if(states.carousel.mode==='closing')states.carousel.mode='boarding';games.close();stop();notice.style.display='none'},inArea,blocks,heightAt(x,z){if(ride&&Math.hypot(x-getPlayer().x,z-getPlayer().z)<.5)return riderY();if(x>=222&&x<=230&&z>=110&&z<112)return THREE.MathUtils.lerp(GROUND_LEVEL,CARNIVAL_GROUND,(z-110)/2);if(x>=227&&x<=235&&z>=174&&z<=181)return CARNIVAL_GROUND;return x>=188&&x<=274&&z>=112&&z<=174?CARNIVAL_GROUND:null},get riding(){return !!ride},get rideType(){return ride?.type},get invitationOpen(){return invitationOpen||dartsInvitationOpen},get gameOpen(){return games.active||balloonGame.active},get riderY(){return riderY()},nearestSeat(x,z,max=2.5){if(ride||games.active)return null;return seats.find(s=>Math.hypot(x-s.x,z-s.z)<max)||null},updateCamera(camera){if(balloonGame.active){balloonGame.updateCamera(camera);return;}if(ride){const p=pose();camera.position.set(p.x,p.y+1.3,p.z);}}};
+ return{root,seats,booths,gameAttendants,dartsPost,models,states,balloonGame,dartsAttendant,askDarts,requestStop,askRide,carouselSign,ferrisSign,carouselEntry,wheelEntry,games,gondolas,horses,update,stop,close(){balloonGame.close();closeDartsInvitation();closeInvitation();for(const state of Object.values(states))if(state.mode==='closing')state.mode='boarding';games.close();stop();notice.style.display='none'},inArea,blocks,heightAt(x,z){if(ride&&Math.hypot(x-getPlayer().x,z-getPlayer().z)<.5)return riderY();if(x>=222&&x<=230&&z>=110&&z<112)return THREE.MathUtils.lerp(GROUND_LEVEL,CARNIVAL_GROUND,(z-110)/2);if(x>=227&&x<=235&&z>=174&&z<=181)return CARNIVAL_GROUND;return x>=188&&x<=274&&z>=112&&z<=174?CARNIVAL_GROUND:null},get riding(){return !!ride},get rideType(){return ride?.type},get invitationOpen(){return invitationOpen||dartsInvitationOpen},get gameOpen(){return games.active||balloonGame.active},get riderY(){return riderY()},nearestSeat(x,z,max=2.5){if(ride||games.active)return null;return seats.find(s=>Math.hypot(x-s.x,z-s.z)<max)||null},updateCamera(camera){if(balloonGame.active){balloonGame.updateCamera(camera);return;}if(ride){const p=pose();camera.position.set(p.x,p.y+1.3,p.z);}}};
 }
 
