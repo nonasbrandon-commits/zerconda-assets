@@ -1,3 +1,4 @@
+import {addBoutiqueClair} from './boutique-clair.js?v=596';
 import {addBoutiqueCheckout} from './boutique-checkout.js?v=595';
 import {WINDOW_OUTFITS} from './fashion-outfits.js?v=593';
 import {createBoutiqueDisplays} from './boutique-displays.js?v=593';
@@ -52,6 +53,7 @@ export function createClothingBoutique(scene,{getPlayer,canEnter=()=>true,applyO
  for(let i=-20;i<=20;i++)box(interior,.066,4.0,.10,i*.70,2,-12.70,wood);
  box(interior,28.9,.045,.05,0,3.94,-12.57,warm);
  const furniture=[addBoutiqueCheckout(interior,box,batch)];
+ const updateClair=addBoutiqueClair(interior,bounds,onMessage);
  function displayTable(x,z){
   box(interior,3.1,.70,1.41,x,.35,z,charcoal);
   box(interior,3.24,.09,1.52,x,.74,z,wood);
@@ -123,6 +125,7 @@ export function createClothingBoutique(scene,{getPlayer,canEnter=()=>true,applyO
    const inside=contains(player.x,player.z);
    if(active&&!inside)cancel();
    active=inside;
+   updateClair(player,inside,dt);
    fittingButton.style.display=active&&!editing&&Math.hypot(player.x-fittingPoint.x,player.z-fittingPoint.z)<4.8?'block':'none';
   }
  };
