@@ -20,7 +20,7 @@ function source(){return loadSharedHumanAssets();}
 function colorClothes(mesh,shirt,pants,options={}){
  if(mesh.userData.wardrobeBase)mesh.material=mesh.userData.wardrobeBase;else mesh.userData.wardrobeBase=mesh.material;
  if(!/body/i.test(mesh.material.name)||!mesh.material.map?.image)return;
- const cacheKey=mesh.material.name+':'+shirt+':'+pants+':'+(options.shoes||'#303b40')+':'+!!options.shorts+':'+!!options.tee;
+ const cacheKey=mesh.material.name+':'+shirt+':'+pants+':'+(options.shoes||'#303b40')+':'+!!options.shorts+':'+!!options.tee+':'+!!options.attendantFit;
  if(outfitCache.has(cacheKey)){mesh.material=outfitCache.get(cacheKey);return;}
  const image=mesh.material.map.image,w=Math.min(1024,image.width),h=Math.round(image.height*w/image.width);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,w,h);
@@ -29,18 +29,18 @@ function colorClothes(mesh,shirt,pants,options={}){
  const point=new THREE.Vector3(),center=new THREE.Vector3();
  const bounds=new THREE.Box3().setFromObject(mesh,true),height=bounds.max.y-bounds.min.y;
  function region(part){
-  let regions=garmentRegions.get(mesh.geometry);if(!regions){regions=new Map();garmentRegions.set(mesh.geometry,regions);}const regionKey=w+':'+h+':'+!!mesh.material.map.flipY+':'+part;if(regions.has(regionKey))return regions.get(regionKey);
+  let regions=garmentRegions.get(mesh.geometry);if(!regions){regions=new Map();garmentRegions.set(mesh.geometry,regions);}const regionKey=w+':'+h+':'+!!mesh.material.map.flipY+':'+part+':'+!!options.attendantFit;if(regions.has(regionKey))return regions.get(regionKey);
   mc.clearRect(0,0,w,h);mc.fillStyle='#fff';
   for(let i=0;i<(index?.count||pos.count);i+=3){
    const ids=[0,1,2].map(j=>index?index.getX(i+j):i+j);center.set(0,0,0);
    for(const id of ids)center.add(mesh.getVertexPosition(id,point).applyMatrix4(mesh.matrixWorld));center.multiplyScalar(1/3);
    const y=(center.y-bounds.min.y)/height,x=Math.abs(center.x-(bounds.min.x+bounds.max.x)/2)/height;
    const armWeight=mesh.isSkinnedMesh&&part==='sleeves'?ids.reduce((sum,id)=>{let weight=0;for(let k=0;k<4;k++){const bi=mesh.geometry.attributes.skinIndex.getComponent(id,k),bw=mesh.geometry.attributes.skinWeight.getComponent(id,k);if(/Forearm|Hand/i.test(mesh.skeleton.bones[bi]?.name||''))weight+=bw;}return sum+weight;},0)/3:0;
-   const match=part==='shirt'?y>.56:part==='pants'?y>.075&&y<.65&&x<.18:part==='shoes'?y<.085:part==='shorts'||part==='sleeves'?true:false;
+   const match=part==='shirt'?y>(options.attendantFit?.545:.56):part==='pants'?y>.075&&y<(options.attendantFit?.61:.65)&&x<.18:part==='shoes'?y<.085:part==='shorts'||part==='sleeves'?true:false;
    if(!match)continue;
-   let poly=ids.map(id=>{const p=mesh.getVertexPosition(id,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);let arm=0;if(mesh.isSkinnedMesh)for(let k=0;k<4;k++){const bi=mesh.geometry.attributes.skinIndex.getComponent(id,k);if(/Forearm|Hand/i.test(mesh.skeleton.bones[bi]?.name||''))arm+=mesh.geometry.attributes.skinWeight.getComponent(id,k);}return {u:uv.getX(id)*w,v:(mesh.material.map.flipY?1-uv.getY(id):uv.getY(id))*h,y:(p.y-bounds.min.y)/height,arm};});
-   function clip(key,value,greater){const out=[];for(let j=0;j<poly.length;j++){const a=poly[j],b=poly[(j+1)%poly.length],inside=v=>greater?v[key]>=value:v[key]<=value,ai=inside(a),bi=inside(b);if(ai)out.push(a);if(ai!==bi){const t=(value-a[key])/(b[key]-a[key]);out.push(Object.fromEntries(['u','v','y','arm'].map(k=>[k,a[k]+(b[k]-a[k])*t])));}}poly=out;}
-   if(part==='shorts'){clip('y',.085,true);clip('y',.34,false);}if(part==='sleeves')clip('arm',.45,true);if(poly.length<3)continue;mc.beginPath();poly.forEach((p,n)=>n?mc.lineTo(p.u,p.v):mc.moveTo(p.u,p.v));mc.closePath();mc.fill();
+   let poly=ids.map(id=>{const p=mesh.getVertexPosition(id,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);let arm=0,hand=0;if(mesh.isSkinnedMesh)for(let k=0;k<4;k++){const bi=mesh.geometry.attributes.skinIndex.getComponent(id,k);const name=mesh.skeleton.bones[bi]?.name||'',weight=mesh.geometry.attributes.skinWeight.getComponent(id,k);if(/Forearm|Hand/i.test(name))arm+=weight;if(/Hand|Thumb|Index|Middle|Ring|Pinky/i.test(name))hand+=weight;}return {u:uv.getX(id)*w,v:(mesh.material.map.flipY?1-uv.getY(id):uv.getY(id))*h,y:(p.y-bounds.min.y)/height,arm,hand};});
+   function clip(key,value,greater){const out=[];for(let j=0;j<poly.length;j++){const a=poly[j],b=poly[(j+1)%poly.length],inside=v=>greater?v[key]>=value:v[key]<=value,ai=inside(a),bi=inside(b);if(ai)out.push(a);if(ai!==bi){const t=(value-a[key])/(b[key]-a[key]);out.push(Object.fromEntries(['u','v','y','arm','hand'].map(k=>[k,a[k]+(b[k]-a[k])*t])));}}poly=out;}
+   if(options.attendantFit&&(part==='shirt'||part==='pants')){clip('hand',.28,false);clip('y',.56,part==='shirt');}if(part==='shorts'){clip('y',.085,true);clip('y',.34,false);}if(part==='sleeves')clip('arm',.45,true);if(poly.length<3)continue;mc.beginPath();poly.forEach((p,n)=>n?mc.lineTo(p.u,p.v):mc.moveTo(p.u,p.v));mc.closePath();mc.fill();
   }
   const coverage=mc.getImageData(0,0,w,h).data;regions.set(regionKey,coverage);return coverage;
  }
@@ -58,10 +58,10 @@ function colorClothes(mesh,shirt,pants,options={}){
  outfitCache.set(cacheKey,mesh.material);if(outfitCache.size>64){const first=outfitCache.keys().next().value;outfitCache.delete(first);/* Active meshes own these materials; evicting a cache entry must not dispose their GPU resources. */}
 }
 
-export function createRealisticHuman({shirt=0x3e83ad,pants=0xb39568,onReady=()=>{}}={}){
+export function createRealisticHuman({shirt=0x3e83ad,pants=0xb39568,attendantFit=false,onReady=()=>{}}={}){
  const root=new THREE.Group();root.name='Textured realistic human';
  let hairRig=null,hairChoice=null;const contacts=[];
- let mixer,actions,bones=[],active=null,ready=false,outfit={shirt,pants},wearables=[];
+ let mixer,actions,bones=[],active=null,ready=false,outfit={shirt,pants,attendantFit},wearables=[];
  function clearWearables(){for(const g of wearables){g.parent?.remove(g);g.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose();});}wearables=[];}
  function applyOutfit(){if(!ready)return;root.traverse(mesh=>{if(mesh.isMesh&&mesh.userData.wardrobeBase)colorClothes(mesh,outfit.shirt,outfit.pants,outfit);});clearWearables();root.updateMatrixWorld(true);const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55}),black=mat(0x17252b),accent=mat(outfit.accessoryColor||0x8f6a45),gold=mat(0xc2a16a);
  function add(g,geo,m,x,y,z){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;}
@@ -111,7 +111,7 @@ export function createRealisticHuman({shirt=0x3e83ad,pants=0xb39568,onReady=()=>
   const placed=new THREE.Box3().setFromObject(model,true),center=placed.getCenter(new THREE.Vector3());model.position.set(-center.x,-placed.min.y,-center.z);root.add(model);root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);
   const floor=root.getWorldPosition(parentPoint).y;
   model.traverse(mesh=>{if(mesh.isBone){mesh.userData.restX=mesh.position.x;mesh.userData.restZ=mesh.position.z;bones.push(mesh);}if(mesh.isMesh){
-   mesh.castShadow=true;mesh.receiveShadow=true;colorClothes(mesh,shirt,pants);
+   mesh.castShadow=true;mesh.receiveShadow=true;colorClothes(mesh,shirt,pants,{attendantFit});
    if(mesh.isSkinnedMesh){const ids=[];for(let id=0;id<mesh.geometry.attributes.position.count;id++)if(mesh.getVertexPosition(id,vertex).applyMatrix4(mesh.matrixWorld).y<floor+.16)ids.push(id);if(ids.length)soles.push({mesh,ids});}
   }});
   mixer=new THREE.AnimationMixer(model);actions={idle:mixer.clipAction(idle.animations[0]),walk:mixer.clipAction(walk.animations[0]),run:mixer.clipAction(run.animations[0]),dance:mixer.clipAction(dance.animations[0])};
