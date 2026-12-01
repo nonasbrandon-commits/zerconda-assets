@@ -21,12 +21,13 @@ export function createBoutiqueExterior(parent){
  const sideStart=-.20,sideEnd=-25.83,sideBays=6;
  const bayLength=(sideStart-sideEnd)/sideBays;
  const glazingHeight=3.95,glazingBottom=.51;
+ const sillLength=sideStart-sideEnd,sillCenter=(sideStart+sideEnd)/2;
  for(const side of [-1,1]){
   const x=side*14.9;
   box(.20,2.25,26,x,5.675,-13,charcoal);
-  box(.28,.17,26.04,x,.085,-13,frame);
-  box(.22,.31,26,x,.325,-13,stone);
-  box(.34,.085,26.05,x,.495,-13,frame);
+  box(.28,.17,sillLength,x,.085,sillCenter,frame);
+  box(.22,.31,sillLength,x,.325,sillCenter,stone);
+  box(.34,.085,sillLength,x,.495,sillCenter,frame);
   box(.28,.13,26,x,4.51,-13,frame);
   box(.06,.036,26.01,x+side*.125,6.52,-13,warm);
   for(let index=0;index<=sideBays;index++){
@@ -40,14 +41,22 @@ export function createBoutiqueExterior(parent){
  }
  // Side and rear detailing continues the front architecture in full 3D.
  box(30.2,.10,.10,0,6.53,-26.06,warm);box(30,.75,.25,0,.375,-26.06,stone);for(const side of[-1,1]){box(1.1,6.5,.32,side*14.45,3.25,-26.02,stone);box(.32,6.5,1.2,side*14.93,3.25,-25.4,stone);}for(const x of[-9,0,9]){box(.28,.16,.34,x,4.6,-26.18,frame,true);box(.20,.035,.20,x,4.50,-26.22,warm);const l=new THREE.PointLight(0xffbd6c,1.7,5,2);l.position.set(x,4.25,-26.5);root.add(l);}box(2.2,3.45,.12,0,1.725,-26.2,frame);box(.06,.25,.12,.78,1.65,-26.31,gold);for(const x of[-1.18,1.18])box(.12,3.6,.14,x,1.8,-26.22,stone);
- box(30.6,.28,26.6,0,6.8,-13,frame);box(30,.22,1,0,.1,.1,floor);
- box(30,1.8,.25,0,5.65,0,charcoal);box(8,.16,8,0,-.08,4,createBoutiquePaving());
+ box(30.6,.28,26.6,0,6.8,-13,frame);
+ // The threshold meets the entry paving without running into either corner.
+ box(5.8,.065,.62,0,.0025,.29,floor);
+ box(30,1.8,.25,0,5.65,0,charcoal);box(8,.16,7.4,0,-.08,4.3,createBoutiquePaving());
  const shape=new THREE.Shape();shape.moveTo(-15,4.72);shape.lineTo(15,4.72);shape.lineTo(15,7.0);shape.lineTo(4.4,7);shape.bezierCurveTo(2.5,7,2.7,8.45,0,8.65);shape.bezierCurveTo(-2.7,8.45,-2.5,7,-4.4,7);shape.lineTo(-15,7);shape.closePath();const panel=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.23,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2,curveSegments:28}),charcoal);root.add(panel);
  const outline=shape.getPoints(80);tube(outline.map(p=>[p.x,p.y,.285]),.022,warm);
  for(const side of[-1,1]){
   const cx=side*13.7;for(let row=0;row<20;row++)for(let k=0;k<3;k++){const w=.79,xx=cx+(k-1)*.82;const o=box(w,.30,.28,xx,.18+row*.32,.14,stone,true);o.rotation.z=Math.sin(row*19+k)*.008;}
   box(.20,2.1,.16,cx,2.9,.43,frame,true);box(.075,1.86,.04,cx,2.9,.53,warm);
-  box(3.0,.72,1.25,side*13.5,.36,1.1,frame,true);box(2.8,.06,1.1,side*13.5,.74,1.1,soil);box(3.02,.035,1.27,side*13.5,.10,1.1,warm);
+  const planterX=side*13.5,planterZ=1.1;
+  box(3.0,.72,1.25,planterX,.36,planterZ,frame,true);
+  box(2.8,.06,1.1,planterX,.74,planterZ,soil);
+  for(const edge of [-1,1]){
+   box(2.89,.025,.014,planterX,.10,planterZ+edge*.637,warm);
+   box(.014,.025,1.14,planterX+edge*1.512,.10,planterZ,warm);
+  }
   const shrub=createNaturalShrub({width:2.5,height:1.3,seed:side===1?180:129});shrub.position.set(side*13.5,.73,1.1);root.add(shrub);
   for(let k=0;k<9;k++){const o=new THREE.Mesh(new THREE.SphereGeometry(.065,6,4),new THREE.MeshStandardMaterial({color:k%2?0xb7472e:0xcb8c2c,roughness:.9}));o.position.set(side*13.5+Math.sin(k*2.4)*1.1,.95+Math.cos(k)*.1,1.1+Math.cos(k*2.4)*.4);root.add(o);}
  }
