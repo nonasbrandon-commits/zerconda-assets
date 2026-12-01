@@ -1,4 +1,4 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=565';
+import {applyAlpineSurface} from './alpine-surface.js?v=570';
 import {mountainHeightAt,MOUNTAIN_BOUNDS} from './mountain-wilderness.js?v=20261124-trails-v307';
 import {installTreeBreeze} from './tree-breeze.js?v=20261121-forest-airfield-v193';
 import {scatterNaturalBoulders} from './forest-natural-details.js?v=20261121-forest-airfield-v193';

@@ -1,10 +1,10 @@
 import {collectAdminPropertyInventory} from './admin-property-inventory.js?v=568';
-import {EAST_PASSAGE} from './east-passage-terrace.js?v=568';
+import {EAST_PASSAGE} from './east-passage-terrace.js?v=570';
 import {addEastWallCrack} from './east-wall-crack.js?v=567';
 import {createHospitalDrivewayLandscape,hospitalGardenBlocks} from './hospital-driveway-landscape.js?v=564';
 import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=563';
 import {brickTreeBlocks,createBrickLandscaping} from './brick-landscaping.js?v=554';
-import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=565';
+import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable, eastForestGround} from './perimeter-mountains.js?v=570';
 import {brickNorthSite, brickEastSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=554';
 import {collectOwnedMapHomes} from './owned-home-map.js?v=550';
 import {onStorePaving} from './store-landscaping.js?v=548';
@@ -93,7 +93,7 @@ import {createCrowdSpacing} from './crowd-spacing.js?v=437';
 import {applyPlayerSeatPose} from './player-seat-pose.js?v=20261123-boardwalk-v269';
 import {createFountainResident} from './fountain-resident.js?v=20261123-boardwalk-v269';
 import {hiddenPassageHeightAt,cutCaveTerrain} from './concealed-cavern.js?v=20261124-trails-v307';
-import {createHiddenForestPassage} from './hidden-forest-passage.js?v=568';
+import {createHiddenForestPassage} from './hidden-forest-passage.js?v=570';
 import {createForestGroundCover,unifyForestGround} from './forest-ground-cover.js?v=496';
 import {clearRoadSidewalkOverlaps} from './road-surface-joins.js?v=20261123-town-v282';
 import {createForestLandmarkRock} from './forest-landmark-rock.js?v=20261123-roads-v261';
@@ -185,7 +185,7 @@ import {createBowlingAlley} from './bowling-alley.js?v=20261124-public-doors-v36
 import {createScooterRentals} from './electric-scooter-rentals.js?v=20261124-public-doors-v369';
 import {createSeasidePier} from './seaside-pier.js?v=563';
 import {createTownInteractions,registerTownAction} from './town-interactions.js?v=447';
-import {createWildernessLandscape,wildernessHeight} from './wilderness-landscape.js?v=565';
+import {createWildernessLandscape,wildernessHeight} from './wilderness-landscape.js?v=570';
 import {createClubZerconda} from './club-zerconda.js?v=20261124-public-doors-v369';
 import {createRealisticHuman} from './realistic-human.js?v=20261118-faster-town-v106';
 import {createEastForestGate} from './east-forest-gate.js?v=20261121-city-life-v196';
@@ -610,7 +610,7 @@ function authoredGroundHeightAt(x,z){
  return Number.isFinite(height)?height:GROUND_LEVEL;
 }
 // Exterior modules and sidewalk slabs may overlap at their physical edges.
-function groundHeightAt(x,z){if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z), ridgeY=ridgeHeight(x,z);if(ridgeY!==null||mountainY!==null)return Math.max(ridgeY??0,mountainY??0);
+function groundHeightAt(x,z){if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z), ridgeY=eastForestGround(x,z,wildernessHeight)??ridgeHeight(x,z);if(ridgeY!==null||mountainY!==null)return Math.max(ridgeY??0,mountainY??0);
  const estateY=realEstate?.heightAt(x,z);if(estateY!==null&&estateY!==undefined)return estateY;
  let height=authoredGroundHeightAt(x,z);
  if(barber?.active||office?.active||apartmentExperience?.active||bowling?.active||boutique?.active||club?.active||ownableHomes?.active||marine?.riding||airfield?.boarded)return height;
@@ -857,7 +857,7 @@ await yieldStartup();
 
 const hiddenForestPassage=createHiddenForestPassage(scene,{wallMaterial:wallStone,getPlayer:()=>player,onStop:()=>{keys.clear();townControls.stop();movement.vx=movement.vz=movement.wheelImpulse=0;}});
 var eastPassage=createHiddenForestPassage(scene,{east:true,wallMaterial:wallStone,getPlayer:()=>player,onStop:()=>{keys.clear();townControls.stop();movement.vx=movement.vz=movement.wheelImpulse=0;}});
-const perimeterForest=createPerimeterForest(scene,{grass});const mountainWilderness=createMountainWilderness(scene);createPerimeterMountains(scene,grass);mountainLake=createMountainLake(scene);abandonedForestCabin=createAbandonedForestCabin(scene);woodlandCabin=createAbandonedForestCabin(scene,{site:{x:-686,z:-1120},compact:true,withTruck:false});carvedForestTree=createCarvedForestTree(scene,{forest:perimeterForest});
+const perimeterForest=createPerimeterForest(scene,{grass});const mountainWilderness=createMountainWilderness(scene);createPerimeterMountains(scene,grass,wildernessHeight);mountainLake=createMountainLake(scene);abandonedForestCabin=createAbandonedForestCabin(scene);woodlandCabin=createAbandonedForestCabin(scene,{site:{x:-686,z:-1120},compact:true,withTruck:false});carvedForestTree=createCarvedForestTree(scene,{forest:perimeterForest});
 await yieldStartup();
 forestGravelRoads=createForestGravelRoads(scene);
 await yieldStartup();
