@@ -1,3 +1,4 @@
+import {curbsideModelChoices,reservedCurbsideModels} from './curbside-vehicles.js?v=573';
 import {collectAdminPropertyInventory} from './admin-property-inventory.js?v=568';
 import {EAST_PASSAGE} from './east-passage-terrace.js?v=570';
 import {addEastWallCrack} from './east-wall-crack.js?v=567';
@@ -1307,10 +1308,6 @@ await yieldStartup();
 parking.sort((a,b)=>Math.hypot(a[0]-48,a[1]-48)-Math.hypot(b[0]-48,b[1]-48));
 await yieldStartup();
 
-for(const index of [4,12]){const p=parking[index];if(!p)continue;const [x,z,angle]=p,g=createShowroomPickup({name:index===4?'Zerconda Ridge Sandstone':'Zerconda Ridge Graphite',color:index===4?'#c7bb96':'#49535c'});g.position.set(x,.02,z);g.rotation.y=angle;improveVehicleCabin(g);installVehicleWheelRig(g,'pickup');scene.add(g);cars.push({group:g,x,z,angle,speed:0,eyeHeight:1.9,type:'pickup'});}
-await yieldStartup();
-
-
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 await yieldStartup();
 
@@ -1340,23 +1337,43 @@ function cloneNormalized(source,x,z,targetHeight,angle=0){
  scene.add(g);return g;
 }
 async function populate(){
- await waitForScenerySlot();const assets=await Promise.allSettled([loadReferenceProp('sport'),loadLuxurySedan(),load('tree'),load('tree2'),loadConceptSUV()]);const sportTemplate=assets[0].status==='fulfilled'?assets[0].value:null;for(const [i,key]of[[2,'tree'],[3,'tree2']])if(assets[i].status==='fulfilled')loaded[key]=assets[i].value;
- // Two Concept SUVs use existing curbside spaces nearest Zerconda Motors.
- const suvSlots=new Set();
- if(assets[4].status==='fulfilled'){
-  const candidates=parking.map((slot,i)=>({slot,i})).filter(o=>o.i!==4&&o.i!==12&&Math.hypot(o.slot[0]-player.x,o.slot[1]-player.z)>=6).sort((a,b)=>Math.hypot(a.slot[0]+31,a.slot[1]+48)-Math.hypot(b.slot[0]+31,b.slot[1]+48));
-  for(const{slot,i}of candidates){if(suvSlots.size===2)break;await waitForScenerySlot();const[x,z,angle]=slot,model=createConceptSUV(),pivot=new THREE.Group();pivot.name='Drivable Zerconda Concept SUV';pivot.userData.vehicleType='concept-suv';pivot.userData.cabinImproved=true;pivot.add(model);pivot.position.set(x,0,z);pivot.rotation.y=angle;installVehicleWheelRig(pivot,'concept-suv');addVehicleLOD(pivot,'concept-suv-graphite');const footprint=measureVehicleFootprint(THREE,pivot);if(vehiclePoseBlocked({group:pivot,x,z,angle,footprint},x,z,angle,cars.map(c=>({...c,footprint:measureVehicleFootprint(THREE,c.group)}))))continue;await prepareScenery(pivot);scene.add(pivot);cars.push({group:pivot,x,z,angle,speed:0,eyeHeight:1.48,type:'concept-suv'});suvSlots.add(i);}
- }
- const carModels=Array.from({length:MOBILE?16:32},(_,i)=>['sedan','white','sport','white','sedan'][i%5]);
- const luxuryReady=assets[1].status==='fulfilled';let luxuryIndex=0,luxurySlot=0;const nearbyParking=parking.map((slot,i)=>({slot,i})).slice(0,carModels.length).sort((a,b)=>Math.hypot(a.slot[0]-player.x,a.slot[1]-player.z)-Math.hypot(b.slot[0]-player.x,b.slot[1]-player.z));for(const {slot,i}of nearbyParking){await waitForScenerySlot();
-  if(i===4||i===12||suvSlots.has(i))continue;
-  const [x,z,angle]=slot,src=loaded[carModels[i]];if(Math.hypot(x-player.x,z-player.z)<6)continue;
-  const luxury=carModels[i]==='sedan'||carModels[i]==='white';
-  // Keep alternating silver-car spaces open; retain sports cars and both truck slots.
-  if(luxury&&(luxurySlot++%2===1))continue;
-  if(luxury&&!luxuryReady||!luxury&&carModels[i]==='sport'&&!sportTemplate||!luxury&&carModels[i]!=='sport'&&!src)continue;
-  const chosenKind=luxury?['luxury-sedan','sport','pickup'][(luxuryIndex++)%3]:carModels[i];const model=chosenKind==='luxury-sedan'?createLuxurySedan():chosenKind==='pickup'?createShowroomPickup({name:'Resident curbside pickup',color:'#657b87'}):chosenKind==='sport'?sportTemplate?.clone(true):cloneNormalized(src,0,0,1.55,0);
-  if(model){const pivot=new THREE.Group();pivot.name='Drivable passenger car';pivot.position.set(x,0,z);pivot.rotation.y=angle;pivot.add(model);if(luxury||carModels[i]==='sport')pivot.userData.cabinImproved=true;else improveVehicleCabin(pivot);const variantKey=chosenKind==='luxury-sedan'?'luxury-'+model.userData.paint:chosenKind;pivot.userData.vehicleType=chosenKind;installVehicleWheelRig(pivot,chosenKind);optimizeStaticModel(pivot,'passenger-'+variantKey);addVehicleLOD(pivot,variantKey);await prepareScenery(pivot);const footprint=measureVehicleFootprint(THREE,pivot);if(vehiclePoseBlocked({group:pivot,x,z,angle,footprint},x,z,angle,cars.map(o=>({...o,footprint:measureVehicleFootprint(THREE,o.group)}))))continue;scene.add(pivot);cars.push({group:pivot,x,z,angle,speed:0,eyeHeight:chosenKind==='pickup'?1.9:chosenKind==='sport'?.95:1.22});}
+ await waitForScenerySlot();
+ const assets=await Promise.allSettled([loadReferenceProp('sport'),loadLuxurySedan(),load('tree'),load('tree2'),loadConceptSUV()]);
+ for(const [i,key] of [[2,'tree'],[3,'tree2']])if(assets[i].status==='fulfilled')loaded[key]=assets[i].value;
+ const models=[
+  {kind:'pickup',eyeHeight:1.9,build:()=>createShowroomPickup({name:'Zerconda Ridge pickup',color:'#657b87'})},
+  {kind:'trail-suv',eyeHeight:1.78,build:()=>createTrailSUV({color:'#455b49',name:'Zerconda Trail SUV'})},
+  {kind:'blackridge-hd',eyeHeight:1.9,build:()=>createReferenceDutyTruck().root},
+ ];
+ if(assets[0].status==='fulfilled')models.push({kind:'sport',eyeHeight:.95,build:()=>assets[0].value.clone(true)});
+ if(assets[1].status==='fulfilled')models.push({kind:'luxury-sedan',eyeHeight:1.22,build:()=>createLuxurySedan()});
+ if(assets[4].status==='fulfilled')models.push({kind:'concept-suv',eyeHeight:1.48,build:()=>createConceptSUV()});
+ const usedByStreet=reservedCurbsideModels();
+ const nearbyParking=parking.slice(0,MOBILE?16:32).map((slot,index)=>({slot,index}))
+  .sort((a,b)=>Math.hypot(a.slot[0]-player.x,a.slot[1]-player.z)-Math.hypot(b.slot[0]-player.x,b.slot[1]-player.z));
+ for(const {slot,index} of nearbyParking){
+  await waitForScenerySlot();
+  const [x,z,angle]=slot;
+  if(Math.hypot(x-player.x,z-player.z)<6)continue;
+  for(const {kind,eyeHeight,build,markPlaced} of curbsideModelChoices(slot,index,usedByStreet,models)){
+   const model=build(),pivot=new THREE.Group();
+   pivot.name='Drivable '+model.name;
+   pivot.position.set(x,0,z);
+   pivot.rotation.y=angle;
+   pivot.add(model);
+   if(kind==='pickup')improveVehicleCabin(pivot);
+   else pivot.userData.cabinImproved=true;
+   pivot.userData.vehicleType=kind;
+   installVehicleWheelRig(pivot,kind);
+   const footprint=measureVehicleFootprint(THREE,pivot);
+   if(vehiclePoseBlocked({group:pivot,x,z,angle,footprint},x,z,angle,cars.map(o=>vehicleDescriptor(THREE,o.group))))continue;
+   if(kind!=='trail-suv')addVehicleLOD(pivot,kind);
+   await prepareScenery(pivot);
+   scene.add(pivot);
+   cars.push({group:pivot,x,z,angle,speed:0,eyeHeight,type:kind==='blackridge-hd'?'pickup':kind});
+   markPlaced();
+   break;
+  }
  }
  const assetKeys=[];
  for(const key of assetKeys){await waitForScenerySlot();try{loaded[key]=await load(key);}catch(error){console.warn('Optional model unavailable',key,error);}}
@@ -2456,7 +2473,7 @@ enhanceMajorSurfaces({asphalt,concrete:paving,wood,grass},{loadCompressedTexture
 await Promise.all([graphicsEngine.start(),exteriorContinuity.texturesReady]);
 BOOT('Preparing scenery assets');startScenery();await initialSceneryReady;renderBudget.scan();
 const truckSpots=[[-40,-7.75,Math.PI/2],[103.75,40,Math.PI],[136,-103.75,Math.PI/2],[-596,-290.75,Math.PI/2],[88.25,128,0],[-516.75,-352.5,Math.PI/2,true]];
-for(const [sx,sz,angle,hospitalBay] of truckSpots){const suv=hospitalBay||sz===40||sz===128,truck=suv?null:createReferenceDutyTruck(),g=suv?createTrailSUV({color:sz===40||hospitalBay?'#252a31':'#e8eaee',name:sz===40||hospitalBay?'Zerconda Trail SUV · Graphite':'Zerconda Trail SUV · Pearl'}):truck.root;installVehicleWheelRig(g,suv?'trail-suv':'blackridge-hd');if(suv)g.traverse(o=>{if(o.userData.vehicleWheelRoll)o.userData.vehicleWheelRadius=.477;});let placed=false;for(const shift of hospitalBay?[0]:[0,8,-8,16,-16]){const x=sx+Math.sin(angle)*shift,z=sz+Math.cos(angle)*shift;g.position.set(x,GROUND_LEVEL,z);g.rotation.y=angle;const footprint=measureVehicleFootprint(THREE,g);if(vehiclePoseBlocked({group:g,x,z,angle,footprint},x,z,angle,cars.map(c=>vehicleDescriptor(THREE,c.group)))||Math.hypot(x-player.x,z-player.z)<5)continue;scene.add(g);cars.push({group:g,x,z,angle,speed:0,eyeHeight:suv?1.78:1.9,type:suv?'trail-suv':'pickup',referenceTruck:truck});placed=true;break;}if(!placed)console.warn('No clear truck parking spot',sx,sz);}
+for(const [sx,sz,angle,hospitalBay] of truckSpots){const suv=hospitalBay||sz===40,truck=suv?null:createReferenceDutyTruck(),g=suv?createTrailSUV({color:sz===40||hospitalBay?'#252a31':'#e8eaee',name:sz===40||hospitalBay?'Zerconda Trail SUV · Graphite':'Zerconda Trail SUV · Pearl'}):truck.root;installVehicleWheelRig(g,suv?'trail-suv':'blackridge-hd');if(suv)g.traverse(o=>{if(o.userData.vehicleWheelRoll)o.userData.vehicleWheelRadius=.477;});let placed=false;for(const shift of hospitalBay?[0]:[0,8,-8,16,-16]){const x=sx+Math.sin(angle)*shift,z=sz+Math.cos(angle)*shift;g.position.set(x,GROUND_LEVEL,z);g.rotation.y=angle;const footprint=measureVehicleFootprint(THREE,g);if(vehiclePoseBlocked({group:g,x,z,angle,footprint},x,z,angle,cars.map(c=>vehicleDescriptor(THREE,c.group)))||Math.hypot(x-player.x,z-player.z)<5)continue;scene.add(g);cars.push({group:g,x,z,angle,speed:0,eyeHeight:suv?1.78:1.9,type:suv?'trail-suv':'pickup',referenceTruck:truck});placed=true;break;}if(!placed)console.warn('No clear truck parking spot',sx,sz);}
 BOOT('Preparing vehicles');await zCabs.readyPromise;let trafficSportTemplate=null;
 ambientTraffic=createAmbientTraffic(scene,{getPlayer:()=>player,getHeight:()=>GROUND_LEVEL,getVehicles:()=>[...cars,...(sanitation?.collisionVehicles||[]),...(zCabs?.collisionVehicles||[])],getPedestrians:()=>[...pedestrianSystem.agents.map(a=>a.group.position),...cityResidents.collisionPeople,...(sanitation?.collisionPeople||[])],prepareModels:()=>Promise.all([loadLuxurySedan(),loadReferenceProp('sport'),loadGraphiteSedan()]).then(([,sport])=>{trafficSportTemplate=sport;}),createModel:i=>{const kind=i>=22?'graphite-sedan':i>=20?'sport':i%2?'pickup':'luxury-sedan',model=i>=22?createGraphiteSedan():i>=20?trafficSportTemplate?.clone(true):i%2?createShowroomPickup({name:'Resident pickup',color:i===1?'#637e91':'#935746'}):createLuxurySedan();if(!model)return null;model.userData.vehicleType=kind;return installVehicleWheelRig(model,kind);}});await ambientTraffic.readyPromise;
 BOOT('Preparing nearby people');await installedCharacters.prepareNearby();
