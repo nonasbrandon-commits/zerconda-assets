@@ -1,4 +1,4 @@
-import {EAST_PASSAGE,addEastPassageTerrace} from './east-passage-terrace.js?v=576';
+import {EAST_PASSAGE,addEastPassageTerrace} from './east-passage-terrace.js?v=577';
 import {addConcealedCavern,passageFloor,passageFootprint} from './concealed-cavern.js?v=20261123-floor-v295';
 import {verifyReservedHomePIN} from './property-access.js?v=20261122-office-v233';
 import * as THREE from 'three';
