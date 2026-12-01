@@ -1,4 +1,4 @@
-import {applyWindowOutfit,createWindowCap} from './fashion-outfits.js?v=588';
+import {applyWindowOutfit,createWindowCap} from './fashion-outfits.js?v=593';
 import {repairPlayerThumbs} from './repair-player-thumbs.js?v=459';
 import {installPlayerFingerWeights} from './rig-player-fingers.js?v=459';
 import {createRelaxedPlayerStance} from './relaxed-player-stance.js?v=559';
