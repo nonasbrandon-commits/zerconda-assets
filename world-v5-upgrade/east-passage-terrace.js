@@ -97,6 +97,44 @@ export function addEastPassageTerrace(root){
    const glow=new THREE.PointLight('#ffb86d',10,6,2);glow.position.set(side*4.7,.83,z);group.add(glow);
   }
  }
+ // Stack irregular stones over a recessed mortar backing around the opening.
+ const mortar=material('#4b4034'),trim=material('#383731');
+ const fieldstone=['#51483d','#716052','#8c7660','#a38b71','#625b51','#796c5f'].map(color=>material(color,.95));
+ const rock=new THREE.DodecahedronGeometry(1);
+ let stoneSeed=620;
+ const variation=()=>((stoneSeed=(Math.imul(stoneSeed,1664525)+1013904223)>>>0)/4294967296);
+ function stonePanel(left,right,bottom,top){
+  const depth=-12.03;
+  box(right-left,top-bottom,.41,(left+right)/2,(bottom+top)/2,depth,mortar,bottom===0);
+  const rows=Math.round((top-bottom)/.19),rowHeight=(top-bottom)/rows;
+  for(let row=0;row<rows;row++){
+   let start=left;
+   while(start<right-.015){
+    const span=Math.min(right-start,.22+variation()*.38);
+    const shade=fieldstone[Math.floor(variation()*fieldstone.length)];
+    const y=bottom+(row+.5)*rowHeight;
+    const block=mesh(rock,shade,start+span/2,y,-12.24-variation()*.025,span*.55,rowHeight*.55,.07+variation()*.035);
+    block.rotation.z=(variation()-.5)*.075;
+    start+=span;
+   }
+  }
+ }
+ stonePanel(-2.88,-1.30,0,3.76);
+ stonePanel(1.30,2.88,0,3.76);
+ stonePanel(-1.30,1.30,3.23,3.76);
+ box(5.92,.12,.59,0,3.82,-12.06,cap);
+ box(2.66,.16,.41,0,3.16,-12.06,trim);
+ for(const side of [-1,1]){
+  const x=side*2.12;
+  box(.24,.40,.12,x,2.39,-12.40,iron);
+  for(const y of [2.22,2.55]){
+   box(.20,.075,.14,x,y,-12.45,lamp);
+   const wash=new THREE.SpotLight('#ffbd79',14,3,Math.PI/3,.67,2);
+   wash.position.set(x,y,-12.71);
+   wash.target.position.set(x,y+(y>2.4?.63:-.63),-12.25);
+   group.add(wash,wash.target);
+  }
+ }
  const batches=new Map();
  for(const child of group.children){
   if(!child.isMesh)continue;
