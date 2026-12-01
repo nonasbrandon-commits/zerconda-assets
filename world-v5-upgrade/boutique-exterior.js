@@ -14,7 +14,30 @@ export function createBoutiqueExterior(parent){
  const box=(w,h,d,x,y,z,m,rounded=false)=>{const o=new THREE.Mesh(rounded?new RoundedBoxGeometry(w,h,d,2,.035):new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;root.add(o);return o;};
  function tube(points,r,m){const vs=points.map(p=>new THREE.Vector3(...p));let curve;if(points.length>40){curve=new THREE.CurvePath();for(let i=1;i<vs.length;i++)curve.add(new THREE.LineCurve3(vs[i-1],vs[i]));}else curve=new THREE.CatmullRomCurve3(vs);const o=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(24,points.length*4),r,6,false),m);root.add(o);return o;}
  // A shell with real display-window openings, instead of glazing over a solid wall.
- box(30,.18,26,0,-.09,-13,floor);box(30,6.8,.20,0,3.4,-25.9,charcoal);for(const x of[-14.9,14.9]){box(.20,2.25,26,x,5.675,-13,charcoal);box(.22,.45,26,x,.225,-13,stone);for(let j=0;j<5;j++){const z=-3.7-j*4.8;box(.04,4.0,4.55,x,2.48,z,glass);box(.15,4.25,.12,x,2.48,z-2.33,frame);}box(.22,.10,25.5,x,.48,-13,frame);box(.22,.10,25.5,x,4.51,-13,frame);box(.05,.035,26,x+(x>0?.13:-.13),6.52,-13,warm);}
+ box(30,.18,26,0,-.09,-13,floor);
+ box(30,6.8,.20,0,3.4,-25.9,charcoal);
+ const sideGlass=glass.clone();
+ sideGlass.color.set('#a8c4cc');sideGlass.opacity=.25;sideGlass.roughness=.13;
+ const sideStart=-.20,sideEnd=-25.83,sideBays=6;
+ const bayLength=(sideStart-sideEnd)/sideBays;
+ const glazingHeight=3.95,glazingBottom=.51;
+ for(const side of [-1,1]){
+  const x=side*14.9;
+  box(.20,2.25,26,x,5.675,-13,charcoal);
+  box(.28,.17,26.04,x,.085,-13,frame);
+  box(.22,.31,26,x,.325,-13,stone);
+  box(.34,.085,26.05,x,.495,-13,frame);
+  box(.28,.13,26,x,4.51,-13,frame);
+  box(.06,.036,26.01,x+side*.125,6.52,-13,warm);
+  for(let index=0;index<=sideBays;index++){
+   const z=sideStart-index*bayLength;
+   box(.245,4.05,.135,x,2.51,z,frame);
+   // A recessed gasket gives each pane a continuous visible edge.
+   box(.018,3.95,.022,x+side*.129,2.50,z-.071,charcoal);
+   if(index===sideBays)continue;
+   box(.045,glazingHeight,bayLength-.114,x,glazingBottom+glazingHeight/2,z-bayLength/2,sideGlass);
+  }
+ }
  // Side and rear detailing continues the front architecture in full 3D.
  box(30.2,.10,.10,0,6.53,-26.06,warm);box(30,.75,.25,0,.375,-26.06,stone);for(const side of[-1,1]){box(1.1,6.5,.32,side*14.45,3.25,-26.02,stone);box(.32,6.5,1.2,side*14.93,3.25,-25.4,stone);}for(const x of[-9,0,9]){box(.28,.16,.34,x,4.6,-26.18,frame,true);box(.20,.035,.20,x,4.50,-26.22,warm);const l=new THREE.PointLight(0xffbd6c,1.7,5,2);l.position.set(x,4.25,-26.5);root.add(l);}box(2.2,3.45,.12,0,1.725,-26.2,frame);box(.06,.25,.12,.78,1.65,-26.31,gold);for(const x of[-1.18,1.18])box(.12,3.6,.14,x,1.8,-26.22,stone);
  box(30.6,.28,26.6,0,6.8,-13,frame);box(30,.22,1,0,.1,.1,floor);
