@@ -36,9 +36,22 @@ function profile(points,depth){
  return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,bevelThickness:.018,bevelSize:.018});
 }
 const coat=profile([[-.048,.25],[-.128,.19],[-.175,.06],[-.163,-.20],[-.105,-.21],[-.096,-.12],[-.094,-.24],[.098,-.24],[.099,-.11],[.112,-.21],[.165,-.20],[.175,.06],[.128,.19],[.048,.25],[0,.205]],.058);
-const hanger=profile([[-.153,-.04],[0,.054],[.153,-.04],[.133,-.049],[0,.025],[-.133,-.049]],.018);
 const strap=new THREE.TorusGeometry(.091,.011,6,14,Math.PI);
 const rod=new THREE.CylinderGeometry(.022,.022,1,10);
+const railY=2.39,railZ=-.53;
+const garmentY=1.94,hangerY=.25;
+const hookPoints=[
+ new THREE.Vector3(0,garmentY+hangerY+.050-railY,0),
+ new THREE.Vector3(0,-.094,.011),
+ new THREE.Vector3(0,-.066,.035),
+];
+for(let i=0;i<=14;i++){
+ const angle=(-36+254*i/14)*Math.PI/180;
+ hookPoints.push(new THREE.Vector3(0,.035*Math.sin(angle),.035*Math.cos(angle)));
+}
+const clothesHook=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hookPoints),24,.007,7);
+const hookMaterial=new THREE.MeshStandardMaterial({color:'#d8bb85',metalness:.56,roughness:.31});
+const hangerShoulder=profile([[-.153,-.053],[-.145,-.033],[0,.054],[.145,-.033],[.153,-.053],[0,.025]],.028);
 const clasp=new THREE.BoxGeometry(.047,.034,.016);
 function mount(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1){
  const mesh=new THREE.Mesh(geometry,material);
@@ -46,19 +59,22 @@ function mount(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1){
 }
 
 export function addDisplayStock(bay,trim,fabrics,index){
- const rail=mount(bay,rod,railMaterial,0,2.43,-.57,1,trim-.46,1);
+ const rail=mount(bay,rod,railMaterial,0,railY,railZ,1,trim-.46,1);
+ rail.name='Clothing rail';
  rail.rotation.z=Math.PI*.5;
  for(let i=0;i<6;i++){
   const x=(i-2.5)*(trim-.52)/6;
   const garment=new THREE.Group();
   garment.name='Hanging garment';
-  garment.position.set(x,2.06,-.62);garment.rotation.y=.62+i*.085;
+  garment.position.set(x,garmentY,railZ);garment.rotation.y=.38+i*.11;
   bay.add(garment);
   const textile=fabrics[(i+index)%fabrics.length];
   mount(garment,coat,textile,0,0,0);
-  mount(garment,hanger,hangerMaterial,0,.265,.010);
-  const hook=mount(garment,strap,railMaterial,0,.32,.012,.31,.31,.31);
-  hook.rotation.y=Math.PI*.5;
+  const hanger=mount(garment,hangerShoulder,hangerMaterial,0,hangerY,-.014);
+  hanger.name='Wooden clothes hanger';
+  // The hook stays perpendicular to the rail while the hanger swivels below it.
+  const hook=mount(bay,clothesHook,hookMaterial,x,railY,railZ);
+  hook.name='Clothes hanger hook';
   const placket=mount(garment,fold,textile,.03,-.01,.066,.021,.42,.02);
   placket.rotation.z=.06;
  }

@@ -1,4 +1,4 @@
-import {addMannequinHead} from './boutique-fixtures.js?v=602';
+import {addMannequinHead} from './boutique-fixtures.js?v=603';
 import * as THREE from 'three';
 
 const views = {
