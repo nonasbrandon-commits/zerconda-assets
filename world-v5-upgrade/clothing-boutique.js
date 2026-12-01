@@ -53,7 +53,6 @@ export function createClothingBoutique(scene,{getPlayer,canEnter=()=>true,applyO
  box(interior,28.9,.045,.05,0,3.94,-12.57,warm);
  sign(interior,'THREAD & COAST',0,3.28,-12.49,8.2,.70);
  sign(interior,'FITTING STUDIO',0,2.45,-12.45,4.4,.46);
- sign(interior,'EXIT',0,3.86,12.85,1.12,.36,Math.PI);
  const furniture=[];
  function displayTable(x,z){
   box(interior,3.1,.70,1.41,x,.35,z,charcoal);
