@@ -3,7 +3,7 @@ import {installTreeBreeze} from './tree-breeze.js?v=20261121-forest-airfield-v19
 import {scatterNaturalBoulders} from './forest-natural-details.js?v=20261121-forest-airfield-v193';
 import {getRealisticGrassTexture} from './realistic-grass.js?v=20261121-town-v191';
 import {upgradePineMeshes} from './realistic-forest-pines.js?v=20261121-forest-airfield-v193';
-import {replaceDistantTerrain} from './local-terrain-visibility.js?v=20261119-sand-mountains-v157';
+import {replaceDistantTerrain} from './local-terrain-visibility.js?v=563';
 import {createAlpineHorizon} from './alpine-horizon.js?v=555';
 import {treeOverlapsRoad} from './tree-road-clearance.js?v=20261118-clear-roads-v112';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';

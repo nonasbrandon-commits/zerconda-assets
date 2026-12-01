@@ -1,4 +1,4 @@
-import {renderAdminVehicles} from './admin-vehicles.js?v=558';
+import {renderAdminVehicles} from './admin-vehicles.js?v=563';
 import{createAdminAnalytics}from'./admin-analytics.js?v=525';
 import{createAdminObjectives}from'./admin-objectives.js?v=525';
 import {createAdminItems} from './admin-items.js?v=20261125-items-v416';

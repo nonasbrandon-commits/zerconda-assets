@@ -1,4 +1,4 @@
-import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=558';
+import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=563';
 import {brickTreeBlocks,createBrickLandscaping} from './brick-landscaping.js?v=554';
 import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=552';
 import {brickNorthSite, brickEastSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=554';
@@ -63,7 +63,7 @@ import {createCoffeeCustomers} from './coffee-customers.js?v=20261124-customers-
 import {createCharacterThumbnails} from './character-thumbnail.js?v=20261124-portraits-v360';
 import {collectAdminCharacters,deleteAdminCharacter,restoreAdminCharacters,deletedAdminCharacterCount,enforceAdminCharacterDeletions} from './admin-character-roster.js?v=20261125-filters-v382';
 import {createPropertyThumbnails} from './property-thumbnail.js?v=20261124-menu-v352';
-import {createAdminDashboard} from './admin-dashboard.js?v=558';
+import {createAdminDashboard} from './admin-dashboard.js?v=563';
 import {createAdminWorldControls} from './admin-world-controls.js?v=20261124-menu-v352';
 import {createStyleCutsGrove} from './style-cuts-grove.js?v=442';
 import {applyPowersportsRiderPose} from './powersports-rider-pose.js?v=20261124-driving-v339';
@@ -179,9 +179,9 @@ import {createZercondaNews} from './zerconda-news.js?v=20261125-daily-v421';
 import {createClothingBoutique} from './clothing-boutique.js?v=20261124-public-doors-v369';
 import {createBowlingAlley} from './bowling-alley.js?v=20261124-public-doors-v369';
 import {createScooterRentals} from './electric-scooter-rentals.js?v=20261124-public-doors-v369';
-import {createSeasidePier} from './seaside-pier.js?v=20261123-waterfront-v285';
+import {createSeasidePier} from './seaside-pier.js?v=563';
 import {createTownInteractions,registerTownAction} from './town-interactions.js?v=447';
-import {createWildernessLandscape,wildernessHeight} from './wilderness-landscape.js?v=555';
+import {createWildernessLandscape,wildernessHeight} from './wilderness-landscape.js?v=563';
 import {createClubZerconda} from './club-zerconda.js?v=20261124-public-doors-v369';
 import {createRealisticHuman} from './realistic-human.js?v=20261118-faster-town-v106';
 import {createEastForestGate} from './east-forest-gate.js?v=20261121-city-life-v196';
@@ -2182,7 +2182,7 @@ const adminVehicles=()=>collectAdminVehicles([
  ['Street vehicles',cars],['Showroom',dealership.cars],['Powersports',powersports?.models],
  ['Rental scooters',scooters?.fleet],['City traffic',ambientTraffic?.vehicles],
  ['Sanitation',sanitation?.collisionVehicles],['Emergency vehicles',hospital?.serviceAmbulances],
- ['Military vehicles',militaryBase?.vehicleAssets],['Taxis',zCabs?.collisionVehicles]
+ ['Military vehicles',militaryBase?.vehicleAssets?.vehicles],['Military aviation',militaryBase?.vehicleAssets?.helicopters],['Airfield',airfield?.helicopters],['Airfield',airfield?.planes],['Boat rentals',marine?.watercraft],['Taxis',zCabs?.collisionVehicles]
 ]);
 adminDashboard=createAdminDashboard({getVehicles:adminVehicles,getVehicleThumbnail:vehicleThumbnail,getCharacterThumbnail:characterThumbnail,getPropertyThumbnail:propertyThumbnail,getCharacters:adminCharacters,onDeleteCharacter:c=>adminAccount?.isAdmin?deleteAdminCharacter(c):false,onRestoreCharacters:()=>{if(adminAccount?.isAdmin)restoreAdminCharacters();},getDeletedCharacterCount:deletedAdminCharacterCount,onVisitCharacter:c=>{if(c.id===beachKate?.group.uuid){travelToArea({name:'Kate · Beach lounger',x:beachKate.group.position.x+1.8,z:beachKate.group.position.z+1.4});return;}travelToArea({name:c.name,x:c.x+1.5,z:c.z+1.5});},isAdmin:()=>!!adminAccount?.isAdmin,onStop:stopCityview,onSignOut:()=>adminAccount.signOut(),world:adminWorld,getPlayer:()=>player,getPlayerName:()=>playerMenu?.state.name||'Resident',getRuntime:()=>{let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});return{version:422,renderPixelRatio:renderer.getPixelRatio(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,sceneMeshes:meshes,vehicles:{powersports:powersports?.models.length||0,cars:cars.length,ambientTraffic:ambientTraffic?.collisionVehicles.length||0},currentActivity:freeApartments?.active?'My free apartment':powersports?.riding?'Powersports vehicle':activeCar?'Car':cityview?.active?'Cityview':'Town'};},getProperties:()=>{const homes=collectHomeLocations({starter:ownableHomes,premier,villas,coastal,apartments:apartmentExteriors,apartmentExperience}).map(h=>({...h,owner:h.id==='H'+String(ownableHomes.owned?.id).padStart(2,'0')?ownableHomes.owned.username:null}));for(const f of cityview.ownership.list())homes.push({id:'CV'+String(f.level).padStart(2,'0'),name:'Cityview · Level '+f.level,x:-378,z:-62,level:f.level,owner:f.owner,ownerId:cityview.ownership.records[f.level]?.ownerId||null});homes.push({id:'FREE-ADMIN',name:'Admin · Free apartment',owner:'Admin',ownerId:'admin',x:-650,z:-480});return homes;},onVisit:h=>{if(h.id==='FREE-ADMIN'){freeApartments?.visitMine();return;}freeApartments?.leave();if(powersports?.riding&&!powersports.end())return;if(activeCar)toggleCar();scooters?.end();skate?.end();marine?.end?.();cityview.leave();stopCityview();const a=h.angle||0,offset=(h.minZ??-14)-3;player.x=h.x+Math.sin(a)*offset;player.z=h.z+Math.cos(a)*offset;yaw=a;pitch=0;cityMap.draw(true);}});
 function animate(){
