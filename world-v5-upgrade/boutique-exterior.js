@@ -1,3 +1,4 @@
+import {createBoutiquePaving} from './boutique-paving.js?v=597';
 import {createBoutiqueDisplays} from './boutique-displays.js?v=593';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -17,7 +18,7 @@ export function createBoutiqueExterior(parent){
  // Side and rear detailing continues the front architecture in full 3D.
  box(30.2,.10,.10,0,6.53,-26.06,warm);box(30,.75,.25,0,.375,-26.06,stone);for(const side of[-1,1]){box(1.1,6.5,.32,side*14.45,3.25,-26.02,stone);box(.32,6.5,1.2,side*14.93,3.25,-25.4,stone);}for(const x of[-9,0,9]){box(.28,.16,.34,x,4.6,-26.18,frame,true);box(.20,.035,.20,x,4.50,-26.22,warm);const l=new THREE.PointLight(0xffbd6c,1.7,5,2);l.position.set(x,4.25,-26.5);root.add(l);}box(2.2,3.45,.12,0,1.725,-26.2,frame);box(.06,.25,.12,.78,1.65,-26.31,gold);for(const x of[-1.18,1.18])box(.12,3.6,.14,x,1.8,-26.22,stone);
  box(30.6,.28,26.6,0,6.8,-13,frame);box(30,.22,1,0,.1,.1,floor);
- box(30,1.8,.25,0,5.65,0,charcoal);box(8,.16,8,0,-.08,4,floor);
+ box(30,1.8,.25,0,5.65,0,charcoal);box(8,.16,8,0,-.08,4,createBoutiquePaving());
  const shape=new THREE.Shape();shape.moveTo(-15,4.72);shape.lineTo(15,4.72);shape.lineTo(15,7.0);shape.lineTo(4.4,7);shape.bezierCurveTo(2.5,7,2.7,8.45,0,8.65);shape.bezierCurveTo(-2.7,8.45,-2.5,7,-4.4,7);shape.lineTo(-15,7);shape.closePath();const panel=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.23,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2,curveSegments:28}),charcoal);root.add(panel);
  const outline=shape.getPoints(80);tube(outline.map(p=>[p.x,p.y,.285]),.022,warm);
  for(const side of[-1,1]){

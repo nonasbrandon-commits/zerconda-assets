@@ -2,7 +2,7 @@ import {addBoutiqueClair} from './boutique-clair.js?v=596';
 import {addBoutiqueCheckout} from './boutique-checkout.js?v=595';
 import {WINDOW_OUTFITS} from './fashion-outfits.js?v=593';
 import {createBoutiqueDisplays} from './boutique-displays.js?v=593';
-import {createBoutiqueExterior} from './boutique-exterior.js?v=593';
+import {createBoutiqueExterior} from './boutique-exterior.js?v=597';
 import {createPhotoPlanter} from './photo-planter.js?v=20261119-performance-v147';
 import {GROUND_LEVEL} from './ground-level.js?v=20261119-level-ground-v117';
 import * as THREE from 'three';
