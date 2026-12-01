@@ -9,6 +9,20 @@ const trafficModels={
  'road-motorcycle-graphite':'Graphite Road Motorcycle'
 };
 
+const vehicleTypes=['All vehicle types','Vehicle','Motorcycle','4 Wheeler','Helicopter','Airplane','Scooter','Boat','Service vehicle','Other'];
+function vehicleType(name,kind,type,category){
+ const label=[name,kind,type,category].join(' ');
+ if(/helicopter|rotorcraft/i.test(label))return 'Helicopter';
+ if(/airplane|passenger plane|fixed.wing|aircraft/i.test(label))return 'Airplane';
+ if(/\b(atv|quad)\b|four.wheel/i.test(label))return '4 Wheeler';
+ if(/motorcycle|dirt.bike|motorbike/i.test(label))return 'Motorcycle';
+ if(/scooter/i.test(label))return 'Scooter';
+ if(/boat|watercraft/i.test(label))return 'Boat';
+ if(/sanitation|ambulance|emergency|taxi|military|street sweeper/i.test(label))return 'Service vehicle';
+ if(/vehicle|sedan|suv|pickup|sports car|showroom/i.test(label))return 'Vehicle';
+ return 'Other';
+}
+
 function isOccupant(node){
  return !!node.userData.vehicleOccupant||/^(?:Resident motorcycle helmet|Realistic human|Driver|Rider)(?:$|[ ·])/i.test(node.name);
 }
@@ -38,14 +52,16 @@ export function collectAdminVehicles(groups){
    const type=vehicle.catalogType||model.userData.catalogType;
    const kind=typeof vehicle.type==='string'?vehicle.type:typeof vehicle.kind==='string'?vehicle.kind:model.userData.vehicleType;
    const original=vehicle.label||vehicle.name||model.name;
-   const name=trafficModels[type]||(original&&!/^Drivable passenger car$/i.test(original)?original:kind?modelLabel(kind):category);
+   const rawName=trafficModels[type]||(original&&!/^Drivable passenger car$/i.test(original)?original:kind?modelLabel(kind):category);
+   const name=rawName.replace(/^(Passenger plane|Helicopter|Zerconda stealth helicopter|Armored military vehicle) \d+$/i,"$1");
+   const group=vehicleType(name,kind,type,category);
    // Geometry sizes and paint separate variants even when traffic instances share a name.
    const appearance=[...new Set(meshes.map(mesh=>{
     const paint=[mesh.material].flat().map(m=>[m?.color?.getHexString(),m?.map?.uuid]);
     return JSON.stringify([mesh.geometry.type,mesh.geometry.attributes.position.count,paint]);
    }))].sort().join('|');
    const key=type?'traffic:'+type:JSON.stringify([name,kind,appearance]);
-   if(!rows.has(key))rows.set(key,{id:model.uuid,name,category,model,excluded});
+   if(!rows.has(key))rows.set(key,{id:model.uuid,name,category,group,model,excluded});
    seen.add(model.uuid);
   }
  }
@@ -102,7 +118,10 @@ export function createVehicleThumbnails(renderer){
 export function renderAdminVehicles(body,getVehicles,thumbnail){
  const rows=getVehicles();
  const el=(tag,parent,text)=>{const node=document.createElement(tag);parent.append(node);if(text)node.textContent=text;return node;};
- const search=el('input',body);search.type='search';search.placeholder='Find a vehicle';search.setAttribute('aria-label','Find a vehicle');
+ const filters=el('div',body);filters.className='admin-toolbar';filters.style.cssText='display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+ const search=el('input',filters);search.type='search';search.placeholder='Find a vehicle';search.setAttribute('aria-label','Find a vehicle');
+ const type=el('select',filters);type.setAttribute('aria-label','Vehicle type');
+ for(const group of vehicleTypes){const option=el('option',type,group);option.value=group;}
  const total=el('p',body);total.setAttribute('aria-live','polite');
  const list=el('div',body);
  const previews=new Map();
@@ -115,12 +134,13 @@ export function renderAdminVehicles(body,getVehicles,thumbnail){
  const update=()=>{
   observer?.disconnect();previews.clear();list.replaceChildren();
   const query=search.value.trim().toLowerCase();
-  const shown=rows.filter(row=>(row.name+' '+row.category).toLowerCase().includes(query));
+  const shown=rows.filter(row=>(type.selectedIndex===0||row.group===type.value)&&(row.name+' '+row.category+' '+row.group).toLowerCase().includes(query));
   total.textContent=shown.length+' of '+rows.length+' vehicle models';
+  if(!shown.length)el('p',list,'No matching vehicle models.');
   for(const row of shown){
    const card=el('article',list);card.className='admin-property';card.style.cssText='display:flex;align-items:center;gap:14px;margin-bottom:8px';
    const picture=el('div',card);picture.style.cssText='width:160px;min-width:160px;height:97px;display:grid;place-items:center;background:#233e4b;border-radius:6px';
-   const meta=el('div',card);el('strong',meta,row.name);el('div',meta,row.category);
+   const meta=el('div',card);el('strong',meta,row.name);el('div',meta,row.group+' · '+row.category);
    const load=async()=>{
     const src=await thumbnail(row);
     if(!picture.isConnected)return;
@@ -130,7 +150,7 @@ export function renderAdminVehicles(body,getVehicles,thumbnail){
    if(observer){previews.set(card,load);observer.observe(card);}else load();
   }
  };
- search.addEventListener('input',update);update();
+ search.addEventListener('input',update);type.addEventListener('change',update);update();
  const cleanup=new MutationObserver(()=>{
   if(list.isConnected)return;
   observer?.disconnect();previews.clear();cleanup.disconnect();
