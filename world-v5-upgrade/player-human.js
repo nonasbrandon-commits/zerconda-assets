@@ -5,7 +5,7 @@ import {loadSharedHumanAssets} from './shared-human-assets.js?v=423';
 import {waitForNearbyHuman} from './nearby-human-memory.js?v=423';
 import {humanStep} from "./human-runtime-budget.js?v=20261125-no-hats-v421";
 import {createSunglasses} from './sunglasses-styles.js?v=20261124-boardwalk-v314';
-import {fitHeroClothing} from './hero-clothing-fit.js?v=20261122-shirt-mask-v219';
+import {fitHeroClothing} from './hero-clothing-fit.js?v=569';
 const skinComponent=(a,i,c)=>c===0?a.getX(i):c===1?a.getY(i):c===2?a.getZ(i):a.getW(i);
 import {avatarHeadFrame} from './avatar-fit.js?v=20261120-head-fit-v181';
 import {createHairCustomizer} from './player-hair-styles.js?v=20261121-profile-studio-v203';
