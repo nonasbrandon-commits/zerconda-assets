@@ -1,7 +1,7 @@
 import {createHospitalDrivewayLandscape,hospitalGardenBlocks} from './hospital-driveway-landscape.js?v=564';
 import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=563';
 import {brickTreeBlocks,createBrickLandscaping} from './brick-landscaping.js?v=554';
-import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=552';
+import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=565';
 import {brickNorthSite, brickEastSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=554';
 import {collectOwnedMapHomes} from './owned-home-map.js?v=550';
 import {onStorePaving} from './store-landscaping.js?v=548';
@@ -182,7 +182,7 @@ import {createBowlingAlley} from './bowling-alley.js?v=20261124-public-doors-v36
 import {createScooterRentals} from './electric-scooter-rentals.js?v=20261124-public-doors-v369';
 import {createSeasidePier} from './seaside-pier.js?v=563';
 import {createTownInteractions,registerTownAction} from './town-interactions.js?v=447';
-import {createWildernessLandscape,wildernessHeight} from './wilderness-landscape.js?v=563';
+import {createWildernessLandscape,wildernessHeight} from './wilderness-landscape.js?v=565';
 import {createClubZerconda} from './club-zerconda.js?v=20261124-public-doors-v369';
 import {createRealisticHuman} from './realistic-human.js?v=20261118-faster-town-v106';
 import {createEastForestGate} from './east-forest-gate.js?v=20261121-city-life-v196';

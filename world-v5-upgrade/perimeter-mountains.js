@@ -1,3 +1,4 @@
+import {applyAlpineSurface} from './alpine-surface.js?v=565';
 import * as THREE from 'three';
 
 export const ridgeLimits = {west: -1070, east: 968, north: -1748, shore: 175};
@@ -38,7 +39,7 @@ export function createPerimeterMountains(scene, grassMaterial) {
  const root = new THREE.Group();
  root.name = 'Perimeter Mountains and foothills';
  scene.add(root);
- const rock = new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+ const rock = applyAlpineSurface(THREE,new THREE.MeshStandardMaterial({roughness:1}));
  const earth = new THREE.Color('#60764b');
  const slate = new THREE.Color('#626362');
  const pale = new THREE.Color('#a4a29a');
