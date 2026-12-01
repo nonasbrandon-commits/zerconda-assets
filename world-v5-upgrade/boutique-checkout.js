@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export function addBoutiqueCheckout(parent,box,batch){
  const root=new THREE.Group();
@@ -87,16 +88,65 @@ export function addBoutiqueCheckout(parent,box,batch){
  oval(globe,ink,.06,2.91,-11.77,.099,.099,.012);
  block(.11,.012,.016,.057,2.94,-11.753,ivory).rotation.z=.84;
  for(const x of [.54,.86])block(.21,.36,.16,x,2.85,-11.86,leather);
+ const shelvingWood=material('#7c4f30',.64);
+ const foldedGeometry=new RoundedBoxGeometry(1,1,1,2,.19);
+ const sand=material('#a58355',.91),navy=material('#25334b',.91),coal=material('#242628',.91);
+ const heather=material('#8b8982',.92),cream=material('#ded7c8',.91);
+ const stacks=[[coal,heather,coal],[cream,sand,sand],[cream,navy,navy]];
+ const tag=material('#272523'),stitch=material('#c0ac8e');
+ const spotGeometry=new THREE.CylinderGeometry(.085,.095,.032,16);
+ const lining=new THREE.MeshBasicMaterial({color:'#ffc887'});
+ const plywood=document.createElement('canvas');plywood.width=256;plywood.height=384;
+ const grain=plywood.getContext('2d');
+ let seed=146;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let slatIndex=0;slatIndex<24;slatIndex++){
+  const x=slatIndex*256/24,w=256/24;
+  const shade=Math.round(53+random()*28);
+  grain.fillStyle='rgb('+shade+','+Math.round(shade*.63)+','+Math.round(shade*.38)+')';
+  grain.fillRect(x,0,w,384);
+  for(let line=0;line<12;line++){
+   grain.strokeStyle=line%2?'#f0a56222':'#240e0743';grain.lineWidth=random()*.8+.24;
+   const px=x+random()*w;grain.beginPath();grain.moveTo(px,0);
+   grain.bezierCurveTo(px+(random()-.5)*2,120,px+(random()-.5)*2,270,px,384);grain.stroke();
+  }
+  grain.fillStyle='#22160f';grain.fillRect(x,0,1,384);
+  grain.fillStyle='#ce8f5250';grain.fillRect(x+1.2,0,.75,384);
+ }
+ grain.globalCompositeOperation='screen';
+ for(const y of [4,93,173,253,333]){
+  const glow=grain.createLinearGradient(0,y,0,y+54);
+  glow.addColorStop(0,'#ce7a48ba');glow.addColorStop(.22,'#a4562c65');glow.addColorStop(1,'#a4562c00');
+  grain.fillStyle=glow;grain.fillRect(0,y,256,54);
+ }
+ const walnutMap=new THREE.CanvasTexture(plywood);walnutMap.colorSpace=THREE.SRGBColorSpace;walnutMap.anisotropy=4;
+ const cabinetBacking=new THREE.MeshStandardMaterial({map:walnutMap,roughness:.76});
  for(const side of [-1,1]){
   const x=side*5.79;
-  block(2.83,3.98,.24,x,2.17,-12.43,wood);
-  for(let i=-8;i<=8;i++)block(.064,3.90,.055,x+i*.15,2.18,-12.275,slat);
-  for(const y of [.74,1.59,2.44,3.29]){
-   block(2.61,.076,.54,x,y,-12.04,wood);
-   block(2.49,.022,.036,x,y-.049,-11.797,light);
-   for(const offset of [-.76,0,.76]){
-    const finish=offset===0?brass:dark;
-    for(let layer=0;layer<3;layer++)block(.49,.063,.30,x+offset,y+.08+layer*.071,-11.97,layer%2?ivory:finish);
+  const backing=block(2.83,3.98,.19,x,2.17,-12.43,cabinetBacking);
+  backing.name='Slatted walnut cabinet';
+  for(const edge of [-1,1]){
+   block(.105,4.02,.57,x+edge*1.40,2.18,-12.12,shelvingWood);
+   block(.017,3.86,.022,x+edge*1.327,2.17,-11.85,light);
+  }
+  block(2.83,.108,.60,x,4.17,-12.12,shelvingWood);
+  for(const dx of [-.89,0,.89]){
+   const lamp=new THREE.Mesh(spotGeometry,lining);
+   lamp.position.set(x+dx,4.104,-11.94);root.add(lamp);
+  }
+  for(const y of [.62,1.47,2.32,3.17]){
+   block(2.73,.098,.61,x,y,-12.09,shelvingWood);
+   block(2.62,.017,.029,x,y-.052,-11.81,light);
+   for(const [column,palette] of stacks.entries())for(const [layer,textile] of palette.entries()){
+    const px=x+(column-1)*.846+(layer-1)*.017;
+    const py=y+.098+layer*.092;
+    const cloth=new THREE.Mesh(foldedGeometry,textile);
+    cloth.scale.set(.63-layer*.019,.099,.355-layer*.011);
+    cloth.position.set(px,py,-12.012);cloth.rotation.y=(layer-1)*.026;
+    cloth.name='Folded clothing';root.add(cloth);
+    block(.54,.012,.012,px,py-.017,-11.835+layer*-.003,textile);
+    block(.075,.035,.012,px,py+.008,-11.823+layer*-.003,tag);
+    block(.036,.006,.006,px,py+.012,-11.816+layer*-.003,stitch);
    }
   }
  }
