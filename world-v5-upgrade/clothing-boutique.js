@@ -1,3 +1,4 @@
+import {addBoutiqueCheckout} from './boutique-checkout.js?v=595';
 import {WINDOW_OUTFITS} from './fashion-outfits.js?v=593';
 import {createBoutiqueDisplays} from './boutique-displays.js?v=593';
 import {createBoutiqueExterior} from './boutique-exterior.js?v=593';
@@ -22,7 +23,6 @@ export function createClothingBoutique(scene,{getPlayer,canEnter=()=>true,applyO
  const M=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
  const wood=M(0x674735),rose=M(0x8b685f);
  function box(g,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=h>.16;o.receiveShadow=true;g.add(o);return o;}
- function sign(g,s,x,y,z,w,h,angle=0){const c=document.createElement('canvas');c.width=1024;c.height=256;const a=c.getContext('2d');a.fillStyle='#354b44';a.fillRect(0,0,1024,256);a.fillStyle='#eee2c7';a.textAlign='center';a.textBaseline='middle';a.font='60px Georgia';a.fillText(s,512,128,990);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));p.position.set(x,y,z);p.rotation.y=angle;g.add(p);}
  function batch(g){const bins=new Map();for(const o of [...g.children])if(o.isMesh&&!o.material.isMeshBasicMaterial){o.updateMatrix();const geo=o.geometry.clone().applyMatrix4(o.matrix),a=bins.get(o.material)||[];a.push(geo.index?geo.toNonIndexed():geo);bins.set(o.material,a);g.remove(o);o.geometry.dispose();}for(const [m,a]of bins){const o=new THREE.Mesh(mergeGeometries(a),m);o.castShadow=true;o.receiveShadow=true;g.add(o);a.forEach(g=>g.dispose());}}
  const exterior=createBoutiqueExterior(root);
  const charcoal=M(0x262322,.83),bronze=M(0xa67749,.45);
@@ -51,9 +51,7 @@ export function createClothingBoutique(scene,{getPlayer,canEnter=()=>true,applyO
  }
  for(let i=-20;i<=20;i++)box(interior,.066,4.0,.10,i*.70,2,-12.70,wood);
  box(interior,28.9,.045,.05,0,3.94,-12.57,warm);
- sign(interior,'THREAD & COAST',0,3.28,-12.49,8.2,.70);
- sign(interior,'FITTING STUDIO',0,2.45,-12.45,4.4,.46);
- const furniture=[];
+ const furniture=[addBoutiqueCheckout(interior,box,batch)];
  function displayTable(x,z){
   box(interior,3.1,.70,1.41,x,.35,z,charcoal);
   box(interior,3.24,.09,1.52,x,.74,z,wood);
