@@ -1,6 +1,6 @@
 import {repairPlayerThumbs} from './repair-player-thumbs.js?v=459';
 import {installPlayerFingerWeights} from './rig-player-fingers.js?v=459';
-import {createRelaxedPlayerStance} from './relaxed-player-stance.js?v=20261127-hands-v453';
+import {createRelaxedPlayerStance} from './relaxed-player-stance.js?v=559';
 import {loadSharedHumanAssets} from './shared-human-assets.js?v=423';
 import {waitForNearbyHuman} from './nearby-human-memory.js?v=423';
 import {humanStep} from "./human-runtime-budget.js?v=20261125-no-hats-v421";
