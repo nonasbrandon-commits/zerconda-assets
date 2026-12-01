@@ -1,4 +1,4 @@
-export function collectOwnedMapHomes({registered=[],realEstate,apartments=[],ownedApartment,cityview,starter,brickSite}={}){
+export function collectOwnedMapHomes({registered=[],realEstate,apartments=[],ownedApartment,cityview,starter,brickSite=starter?.homeSite}={}){
  const homes=[...registered];
  for(const lot of realEstate?.mapLots()||[]){
   if(lot.built&&realEstate.records[lot.id]?.owned&&!registered.some(point=>point.id==="westhaven-"+lot.id))homes.push({x:lot.x,z:lot.z});
