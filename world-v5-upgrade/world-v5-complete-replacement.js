@@ -1,3 +1,4 @@
+import {addEastWallCrack} from './east-wall-crack.js?v=567';
 import {createHospitalDrivewayLandscape,hospitalGardenBlocks} from './hospital-driveway-landscape.js?v=564';
 import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=563';
 import {brickTreeBlocks,createBrickLandscaping} from './brick-landscaping.js?v=554';
@@ -829,6 +830,7 @@ await yieldStartup();
 // East gate aligns with the existing eastbound city street at z=0.
 // Close the old golf access opening; keep road and sidewalks clear.
 wallSegment(618,-1398,618,-66);
+addEastWallCrack(scene);
 await yieldStartup();
 wallSegment(618,66,618,350);
 await yieldStartup();
