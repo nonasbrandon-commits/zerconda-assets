@@ -39,9 +39,60 @@ export function createBowlingWomanRig(model,actor){
   for(let i=0;i<pos.count;i++){const f=field[region.ids[i]],top=Array.from(f,(w,k)=>[k,w]).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=top.reduce((a,e)=>a+e[1],0)||1;for(let j=0;j<4;j++){indices[i*4+j]=top[j][0];weights[i*4+j]=top[j][1]/sum;}}
   geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));const mesh=new THREE.SkinnedMesh(geo,source.material);mesh.name=source.name;mesh.frustumCulled=false;root.add(mesh);
  }
- const skeleton=new THREE.Skeleton(bones);actor.updateMatrixWorld(true);for(const m of root.children)if(m.isSkinnedMesh)m.bind(skeleton);model.removeFromParent();let distance=0,blend=0,last=actor.position.clone();const stride=.72,stance=.56;
- const gait=t=>{t=((t%1)+1)%1;const reach=stride*stance/2;if(t<stance)return{z:reach-stride*t,lift:0};const u=(t-stance)/(1-stance);return{z:-reach+reach*(1-Math.cos(Math.PI*u)),lift:Math.sin(Math.PI*u)*.04};};
- function pose(l,target){const hip=l.hip.clone();hip.y+=.04;const ankle=new THREE.Vector3(l.side*.09,.14-(l.footMin||0)+target.lift,.10+target.z),v=ankle.clone().sub(hip),d=Math.min(v.length(),l.l1+l.l2-.00001);v.normalize();ankle.copy(hip).addScaledVector(v,d);const a=(l.l1*l.l1-l.l2*l.l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l.l1*l.l1-a*a)),bend=new THREE.Vector3(0,0,1).addScaledVector(v,-v.z).normalize(),knee=hip.clone().addScaledVector(v,a).addScaledVector(bend,h),q1=new THREE.Quaternion().setFromUnitVectors(down,knee.clone().sub(hip).normalize()),q2=new THREE.Quaternion().setFromUnitVectors(down,ankle.clone().sub(knee).normalize());l.thigh.position.copy(hip);l.thigh.quaternion.copy(q1);l.shin.quaternion.copy(q1.clone().invert().multiply(q2));l.foot.quaternion.copy(q2.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),.72)));}
+ const skeleton=new THREE.Skeleton(bones);actor.updateMatrixWorld(true);for(const m of root.children)if(m.isSkinnedMesh)m.bind(skeleton);model.removeFromParent();let distance=0,blend=0,last=actor.position.clone();const stride=.88,stance=.61;
+ function gait(phase){
+  const t=THREE.MathUtils.euclideanModulo(phase,1),reach=stride*stance/2;
+  if(t<stance){
+   const heel=1-smooth(0,.12,t),toe=smooth(.45,stance,t);
+   return {z:reach-stride*t,lift:0,pitch:-heel*.12+toe*.17};
+  }
+  const u=(t-stance)/(1-stance),ease=u*u*(3-2*u);
+  // Match the planted foot's rearward speed at lift-off and touchdown.
+  const z=-reach+2*reach*ease-stride*(1-stance)*u*(1-u)*(1-2*u);
+  const lift=Math.sin(Math.PI*u)**1.4*.093;
+  return {z,lift,pitch:THREE.MathUtils.lerp(.17,-.12,ease)};
+ }
+ const footRotation=new THREE.Euler(0,0,0,'YXZ');
+ function pose(leg,target){
+  const hip=leg.hip.clone();
+  hip.y+=target.bob;
+  const sole=leg.footMin??0;
+  const ankle=new THREE.Vector3(leg.side*.098,.14-sole+target.lift+Math.abs(target.pitch)*.044,.085+target.z);
+  const direction=ankle.clone().sub(hip);
+  const length=Math.min(direction.length(),leg.l1+leg.l2-.00001);
+  direction.normalize();
+  ankle.copy(hip).addScaledVector(direction,length);
+  const kneeOffset=(leg.l1**2-leg.l2**2+length**2)/(2*length);
+  const kneeHeight=Math.sqrt(Math.max(0,leg.l1**2-kneeOffset**2));
+  const bend=new THREE.Vector3(leg.side*.10,0,1);
+  bend.addScaledVector(direction,-bend.dot(direction)).normalize();
+  const knee=hip.clone().addScaledVector(direction,kneeOffset).addScaledVector(bend,kneeHeight);
+  const thigh=new THREE.Quaternion().setFromUnitVectors(down,knee.clone().sub(hip).normalize());
+  const shin=new THREE.Quaternion().setFromUnitVectors(down,ankle.clone().sub(knee).normalize());
+  leg.thigh.position.copy(hip);
+  leg.thigh.quaternion.copy(thigh);
+  leg.shin.quaternion.copy(thigh.clone().invert().multiply(shin));
+  footRotation.set(target.pitch,.32+leg.side*.095,0);
+  leg.foot.quaternion.copy(shin.invert().multiply(new THREE.Quaternion().setFromEuler(footRotation)));
+ }
  root.userData.characterRig={source:'Realistic Women by Michal · CC BY 4.0',faceRigid:true,walkByActualDistance:true,stride,handbagAndCoatRigid:true,topologyAwareTrouserWeights:true};
- return{root,skeleton,legs,get state(){return{distance,blend,phase:distance/stride};},update(dt,speed=0){dt=Math.max(0,Math.min(.1,dt));const moved=actor.position.distanceTo(last);last.copy(actor.position);const walking=speed>0&&moved>.00001&&moved<.2;if(walking)distance+=moved;blend=THREE.MathUtils.damp(blend,walking?1:0,8,dt);legs.forEach((l,i)=>{const p=gait(distance/stride+i*.5);pose(l,{z:p.z*blend,lift:p.lift*blend});});actor.updateWorldMatrix(true,false);actor.updateMatrixWorld(true);skeleton.update();}};
+ return {
+  root,skeleton,legs,
+  get state(){return {distance,blend,phase:distance/stride};},
+  update(dt,speed=0){
+   dt=THREE.MathUtils.clamp(dt,0,.1);
+   const moved=Math.hypot(actor.position.x-last.x,actor.position.z-last.z);
+   last.copy(actor.position);
+   const walking=speed>0&&moved>.00001&&moved<.2;
+   if(walking)distance+=moved;
+   blend=THREE.MathUtils.damp(blend,walking?1:0,10,dt);
+   const phase=distance/stride,bob=(.008-.013*Math.cos(phase*Math.PI*4))*blend;
+   legs.forEach((leg,i)=>{
+    const step=gait(phase+i*.5);
+    pose(leg,{z:step.z*blend,lift:step.lift*blend,pitch:step.pitch*blend,bob});
+   });
+   actor.updateWorldMatrix(true,true);
+   skeleton.update();
+  }
+ };
 }

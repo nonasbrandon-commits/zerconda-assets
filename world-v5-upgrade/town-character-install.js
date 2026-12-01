@@ -1,5 +1,5 @@
 import {createNoraWalk} from './nora-hospital-walk.js?v=507';
-import {createBowlingWomanRig} from './bowling-woman-rig.js?v=477';
+import {createBowlingWomanRig} from './bowling-woman-rig.js?v=580';
 import {loadBowlingWomanAsset} from './bowling-woman-asset.js?v=477';
 import {createEllisCaneWalk} from './ellis-cane-walk.js?v=475';
 import {createEllisConversation} from './ellis-conversation.js?v=472';
