@@ -1,4 +1,5 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=572';
+import {blendEastRidge} from './perimeter-mountains.js?v=574';
+import {applyAlpineSurface} from './alpine-surface.js?v=574';
 import {mountainHeightAt,MOUNTAIN_BOUNDS} from './mountain-wilderness.js?v=20261124-trails-v307';
 import {installTreeBreeze} from './tree-breeze.js?v=20261121-forest-airfield-v193';
 import {scatterNaturalBoulders} from './forest-natural-details.js?v=20261121-forest-airfield-v193';
@@ -18,7 +19,7 @@ const peaks=[[-1010,-970,300,230,290],[-690,-870,370,235,270],[-360,-1040,420,22
 export function wildernessHeight(x,z){
  const outside=Math.max(-720-x,x-618,-1398-z);
  const coast=1-smooth(10,155,z),rise=smooth(12,220,outside)*coast;
- if(!rise)return -.22;
+ if(!rise)return blendEastRidge(x,z,-.22);
  const warp=(fbm(x*.003,z*.003)-.5)*105;
  let h=0;for(const [px,pz,ph,rx,rz]of peaks){const dx=(x+warp-px)/rx,dz=(z-warp*.48-pz)/rz;const r=Math.sqrt(dx*dx+dz*dz);h=Math.max(h,ph*Math.exp(-r*r*1.1));}
  const ridges=1-Math.abs(fbm(x*.012,z*.012)*2-1);
@@ -32,7 +33,7 @@ export function wildernessHeight(x,z){
  const oldHeight=Math.max(original,rise*westernRidge-.22),b=MOUNTAIN_BOUNDS,cx=THREE.MathUtils.clamp(x,b.x0,b.x1),cz=THREE.MathUtils.clamp(z,b.z0,b.z1),distance=Math.hypot(x-cx,z-cz);
  if(distance<80){const h=mountainHeightAt(cx,cz)-4;return THREE.MathUtils.lerp(h,oldHeight,smooth(0,80,distance));}
  if(x>=-850&&x<=-720&&Math.abs(z+612)<28)return -.22;
- return oldHeight;
+ return blendEastRidge(x,z,oldHeight);
 }
 function rockTexture(){
  const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d'),data=ctx.createImageData(512,512);
