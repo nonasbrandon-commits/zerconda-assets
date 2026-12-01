@@ -1,3 +1,4 @@
+import {applyWindowOutfit,createWindowCap} from './fashion-outfits.js?v=588';
 import {repairPlayerThumbs} from './repair-player-thumbs.js?v=459';
 import {installPlayerFingerWeights} from './rig-player-fingers.js?v=459';
 import {createRelaxedPlayerStance} from './relaxed-player-stance.js?v=559';
@@ -25,6 +26,7 @@ function source(){return loadSharedHumanAssets();}
 
 function colorClothes(mesh,shirt,pants,options={}){
  if(mesh.userData.wardrobeBase)mesh.material=mesh.userData.wardrobeBase;else mesh.userData.wardrobeBase=mesh.material;
+ if(applyWindowOutfit(mesh,{...options,shirt:options.shirt??shirt,pants:options.pants??pants}))return;
  const hero=/Main character original clothing/i.test(mesh.material.name);if(!/body|Main character original clothing/i.test(mesh.material.name)||!mesh.material.map?.image)return;
  const cacheKey=mesh.material.name+':'+shirt+':'+pants+':'+(options.shoes||'#303b40')+':'+!!options.shorts+':'+!!options.tee;
  if(outfitCache.has(cacheKey)){mesh.material=outfitCache.get(cacheKey);return;}
@@ -72,6 +74,8 @@ export function createRealisticHuman({shirt=0x3e83ad,pants=0xb39568,onReady=()=>
  function add(g,geo,m,x,y,z){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;}
  function attach(g,bone){root.add(g);root.updateMatrixWorld(true);bone?.attach(g);wearables.push(g);}
  const head=bones.find(b=>/Head$/i.test(b.name)),headFit=avatarHeadFrame(root,head);
+ const cap=createWindowCap(outfit);
+ if(cap&&head){cap.position.set(headFit.point.x,headFit.top-.088,headFit.point.z);attach(cap,head);}
  if(outfit.glasses){const g=createSunglasses(outfit.sunglassesStyle||'wayfarer');if(glassesAnchor&&head){head.add(g);g.matrix.copy(glassesAnchor);g.matrix.decompose(g.position,g.quaternion,g.scale);wearables.push(g);}else{g.position.set(headFit.point.x,headFit.top-.148,headFit.point.z+.117);attach(g,head);}}
  if(outfit.bag&&outfit.bag!=='none'){const g=new THREE.Group(),px=outfit.bag==='purse'?-.31:.22,py=outfit.bag==='purse'?.78:.92;add(g,new RoundedBoxGeometry(.23,.21,.10,3,.025),accent,px,py,.08);add(g,new THREE.BoxGeometry(.04,.03,.012),gold,px,py+.02,.14);const handle=add(g,new THREE.TorusGeometry(.08,.012,8,20,Math.PI),accent,px,py+.11,.08);if(outfit.bag==='crossbody'){const strap=add(g,new THREE.BoxGeometry(.025,.72,.025),accent,.03,1.28,.13);strap.rotation.z=.5;}attach(g,outfit.bag==='purse'?bones.find(b=>/L_Hand$|L Hand$/.test(b.name)):bones.find(b=>/Spine1$/.test(b.name)));}
  if(hairChoice)hairRig?.apply(hairChoice);
