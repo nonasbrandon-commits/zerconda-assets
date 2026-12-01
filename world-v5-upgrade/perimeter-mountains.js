@@ -1,4 +1,4 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=577';
+import {applyAlpineSurface} from './alpine-surface.js?v=578';
 import {upgradePineMeshes} from './realistic-forest-pines.js?v=20261121-forest-airfield-v193';
 import {treeOverlapsRoad} from './tree-road-clearance.js?v=20261118-clear-roads-v112';
 import * as THREE from 'three';
@@ -30,8 +30,14 @@ export function ridgeHeight(x,z) {
  const massif=ridgeNoise(along/310+2.7);
  const shoulder=ridgeNoise(along/114+d*.007+11.3);
  const spurs=ridgeNoise(along/47+d*.019);
- const height=91+59*massif+22*shoulder+7*spurs;
- const face = smooth(d,-apron,-48)*.13 + smooth(d,-48,-10)*.87;
+ const height=135+61*massif+24*shoulder+11*spurs;
+ // Buttresses shift the face laterally. The lower apron remains shallow.
+ const offset=(ridgeNoise(along/68+8)-.5)*10+(ridgeNoise(along/21)-.5)*3.5;
+ const faceDepth=d+offset;
+ const apronRise=smooth(d,-apron,-42)*.085;
+ const lowerLedge=smooth(faceDepth,-46,-33)*.065;
+ const cliffRise=smooth(faceDepth,-35,-13)*.85;
+ const face=apronRise+lowerLedge+cliffRise;
  const crest = 1-smooth(d,12,outer);
  const coastalTaper=1-smooth(z,-50,shore);
  return .03+height*face*crest*coastalTaper;
@@ -51,7 +57,7 @@ export function blendEastRidge(x,z,terrain){
 export function outsidePerimeterWalkable(x,z) {
  const beyondWall = x < wall.west-2 || x > wall.east+2 || z < wall.north-2;
  if (!beyondWall) return null;
- if (z >= shore || ridgeDistance(x,z) >= -23) return false;
+ if (z >= shore || ridgeDistance(x,z) >= -30) return false;
  const h = ridgeHeight(x,z);
  if (h === null) return true;
  const dx = (ridgeHeight(x+1,z) ?? .03) - (ridgeHeight(x-1,z) ?? .03);

@@ -1,5 +1,5 @@
-import {blendEastRidge} from './perimeter-mountains.js?v=577';
-import {applyAlpineSurface} from './alpine-surface.js?v=577';
+import {blendEastRidge} from './perimeter-mountains.js?v=578';
+import {applyAlpineSurface} from './alpine-surface.js?v=578';
 import {mountainHeightAt,MOUNTAIN_BOUNDS} from './mountain-wilderness.js?v=20261124-trails-v307';
 import {installTreeBreeze} from './tree-breeze.js?v=20261121-forest-airfield-v193';
 import {scatterNaturalBoulders} from './forest-natural-details.js?v=20261121-forest-airfield-v193';
