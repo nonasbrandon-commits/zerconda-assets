@@ -1,3 +1,4 @@
+import {addOverpassSign} from './overpass-details.js?v=591';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const OVERPASS_LOCATIONS=[{id:'eastside',x:290,z:0,name:'Eastside crossing'},{id:'clubhouse',x:360,z:96,name:'Golf clubhouse crossing'},{id:'north-course',x:290,z:-96,name:'North course crossing'}];
@@ -14,7 +15,7 @@ export function createPedestrianOverpasses(parent,{getPlayer=()=>null}={}){const
    for(const edge of[-1,1]){const z=rz+edge*(W/2-.08);for(const h of[.5,1.14])beam(new T.Vector3(b.x+starts,Y+h,z),new T.Vector3(b.x+ends,L+h,z));for(let i=0;i<=18;i++){const x=b.x+starts+i*R/18,y=Y-i*(Y-L)/18;box(.055,1.2,.055,x,y+.6,z,steel);if(i<18)collider(x+R/36,y-(Y-L)/36,z,R/36+.04,.06,1.5)}}
    box(W+.8,.34,3,b.x,Y-.32,b.z+side*(S/2+.5),stone);for(const edge of[-1,1]){const x=b.x+edge*(W/2-.3),z=b.z+side*(S/2+1.4);box(.84,Y,.84,x,Y/2,z,stone);box(1.35,.24,1.35,x,.12,z,concrete);box(1.1,.18,1.1,x,Y-.1,z,concrete);collider(x,.02,z,.48,.48,Y);for(const dx of[-.435,.435]){box(.035,.46,.19,x+dx,2.15,z,steel);box(.04,.30,.13,x+dx*1.01,2.15,z,glow)}}
   }
-  for(const edge of[-1,1]){const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const c=canvas.getContext('2d');c.fillStyle='#103442';c.fillRect(0,0,1024,128);c.fillStyle='#49badd';c.fillRect(0,0,1024,6);c.fillStyle='#f1eee4';c.font='bold 53px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Zerconda Pedestrian Overpass',512,68,980);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(13,.95),new T.MeshBasicMaterial({map:tex}));sign.position.set(b.x+edge*(W/2+.015),Y-.54,b.z);sign.rotation.y=edge*Math.PI/2;root.add(sign)}
+  for(const edge of [-1,1])addOverpassSign(root,b.x+edge*(W/2+.11),Y,b.z,edge*Math.PI/2);
  }
  for(const[m,list]of bins){const mesh=new T.Mesh(mergeGeometries(list,false),m);mesh.receiveShadow=true;mesh.castShadow=true;root.add(mesh);list.forEach(g=>g.dispose())}
  function update(){const p=getPlayer();if(!p)return;if(active&&surface(active,p.x,p.z)===null)active=null;if(!active)active=OVERPASS_LOCATIONS.find(b=>atFoot(b,p))||null;if(active&&atFoot(active,p)&&p.x>active.x+ends+3.9)active=null}
