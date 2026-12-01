@@ -1,3 +1,5 @@
+import {addOverpassApproaches} from './overpass-details.js?v=591';
+import {OVERPASS_LOCATIONS} from './pedestrian-overpasses.js?v=591';
 import {joinGolfPaths} from './golf-ground-joins.js?v=426';
 import {applyRealisticGrass,createRealisticGrass} from './realistic-grass.js?v=20261121-town-v191';
 import * as THREE from 'three';
@@ -93,6 +95,7 @@ export function createNineHoleGolf(course,{origin,materials,tree,getPlayer,clubh
  // Clip paving and all turf at each road boundary, retaining visible asphalt crossings.
  for(const mesh of turf)trimGolfGround(mesh,origin.z,mesh.userData.golfPath?14:16.5);
  const groundJoins=joinGolfPaths(turf,stone,origin);
+ turf.push(...addOverpassApproaches(course,origin,OVERPASS_LOCATIONS,pathCurves,stone,edging));
  // Trees form a natural boundary rather than a row through the playing corridors.
  for(const xx of [242,337,433,551])for(const zz of [-225,-184,-143,-48,48,141]){
   if(xx===337&&zz===-143)continue;
