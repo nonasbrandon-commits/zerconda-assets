@@ -1,3 +1,4 @@
+import {createHospitalDrivewayLandscape,hospitalGardenBlocks} from './hospital-driveway-landscape.js?v=564';
 import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=563';
 import {brickTreeBlocks,createBrickLandscaping} from './brick-landscaping.js?v=554';
 import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=552';
@@ -171,7 +172,7 @@ import {createLuxuryVillas} from './luxury-villas.js?v=20261125-fence-v381';
 import {createStyleCuts} from './style-cuts.js?v=20261124-public-doors-v369';
 import {createBusinessCentre} from './business-centre.js?v=20261124-public-doors-v369';
 import {createSkatePark} from './skate-park.js?v=20261119-entrance-steering-v118';
-import {createAirfield} from './airfield.js?v=20261125-grass-seam-v379';
+import {createAirfield} from './airfield.js?v=564';
 import * as THREE from 'three';
 import {createForestCampground} from './forest-campground.js?v=497';
 import {createPremierHomes} from './premier-homes.js?v=446';
@@ -1086,6 +1087,7 @@ beachAmbience=createBeachAmbience({getPlayer:()=>player,isIndoors:()=>insideHous
 beachKate=createBeachKate(scene,{beach:southBeach,getPlayer:()=>player});
 BOOT('Preparing the hospital');await new Promise(resolve=>setTimeout(resolve,0));
 hospital=createZercondaHospital(scene,{onStop:()=>{keys.clear();townControls.stop();movement.vx=movement.vz=movement.wheelImpulse=0;},canTalk:()=>playable&&!movementLocked,walkMaterial:paving,getPlayer:()=>player,roadMaterial:asphalt,canEnter:()=>!activeCar&&!scooters?.riding&&!powersports?.riding&&!marine?.riding});
+createHospitalDrivewayLandscape(scene);
 BOOT('Preparing the gun store');await new Promise(resolve=>setTimeout(resolve,0));
 gunStore=createGunsAmmoStore(scene,{getPlayer:()=>player,roadMaterial:asphalt,canEnter:()=>!activeCar&&!scooters?.riding&&!powersports?.riding&&!marine?.riding});
 
@@ -2065,7 +2067,7 @@ addEventListener('keydown',e=>{if(cityview?.panelOpen||cityview?.riding||adminAc
 await yieldStartup();
 
 function walkable(x,z){
- if(brickTreeBlocks(x,z))return false;
+ if(brickTreeBlocks(x,z)||hospitalGardenBlocks(x,z))return false;
  const outsideWalk=outsidePerimeterWalkable(x,z);if(outsideWalk===false)return false;
  if(woodlandCabin?.blocks(x,z)||abandonedForestCabin?.blocks(x,z)||mountainLake?.blocks(x,z)||forestRockFormations?.blocks(x,z))return false;
  const servicesWalk=servicesCenter?.canWalk(x,z,!!activeCar||!!scooters?.riding||!!powersports?.riding||!!marine?.riding);if(servicesWalk!==null&&servicesWalk!==undefined)return servicesWalk;if(sanitation?.blocks(x,z))return false;
