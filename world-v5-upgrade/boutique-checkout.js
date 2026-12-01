@@ -85,15 +85,18 @@ export function addBoutiqueCheckout(parent,box,batch){
    root.add(blade);
   }
  }
- for(const [x,icon] of [[-3.24,'shirt'],[1.88,'phone'],[3.30,'headphones']]){
+ for(const [x,icon] of [[-3.24,'shirt'],[3.24,'pants']]){
   block(1.02,.70,.049,x,.61,counter.z+.706,dark);
   panel(.69,.54,x,.61,counter.z+.736,128,96,ctx=>{
    ctx.strokeStyle='#ffcf8b';ctx.lineWidth=5;ctx.lineJoin='round';ctx.lineCap='round';
    ctx.beginPath();
    if(icon==='shirt'){
     ctx.moveTo(37,30);ctx.lineTo(55,19);ctx.quadraticCurveTo(64,31,73,19);ctx.lineTo(91,30);ctx.lineTo(102,46);ctx.lineTo(84,57);ctx.lineTo(80,50);ctx.lineTo(80,78);ctx.lineTo(48,78);ctx.lineTo(48,50);ctx.lineTo(44,57);ctx.lineTo(26,46);ctx.closePath();
-   }else if(icon==='phone')ctx.roundRect(47,17,34,62,6);
-   else{ctx.arc(64,52,26,Math.PI,Math.PI*2);ctx.moveTo(38,52);ctx.lineTo(38,69);ctx.moveTo(90,52);ctx.lineTo(90,69);ctx.roundRect(34,63,11,15,4);ctx.roundRect(83,63,11,15,4);}
+   }else{
+    ctx.moveTo(48,19);ctx.lineTo(80,19);ctx.lineTo(90,79);ctx.lineTo(73,79);
+    ctx.lineTo(64,46);ctx.lineTo(55,79);ctx.lineTo(38,79);ctx.closePath();
+    ctx.moveTo(47,30);ctx.lineTo(81,30);
+   }
    ctx.stroke();
   });
  }
@@ -102,7 +105,13 @@ export function addBoutiqueCheckout(parent,box,batch){
   block(.085,.26,.09,x,1.41,counter.z-.23,dark);
   block(.82,.46,.095,x,1.64,counter.z-.26,dark);
   block(.72,.36,.014,x,1.65,counter.z-.207,material('#24384d',.34));
-  block(.28,.072,.25,x+Math.sign(x)*.72,1.26,counter.z+.42,dark);
+
+ }
+ // Put both display phones on the staff-facing side of the checkout.
+ const screen=material('#3d5972',.31);
+ for(const x of [.22,.62]){
+  block(.18,.045,.29,x,1.237,counter.z-.53,dark);
+  block(.145,.004,.245,x,1.262,counter.z-.53,screen);
  }
  batch(root);
  return counter;
