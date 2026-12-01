@@ -1,4 +1,4 @@
-import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=557';
+import {collectAdminVehicles,createVehicleThumbnails} from './admin-vehicles.js?v=558';
 import {brickTreeBlocks,createBrickLandscaping} from './brick-landscaping.js?v=554';
 import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=552';
 import {brickNorthSite, brickEastSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=554';
@@ -63,7 +63,7 @@ import {createCoffeeCustomers} from './coffee-customers.js?v=20261124-customers-
 import {createCharacterThumbnails} from './character-thumbnail.js?v=20261124-portraits-v360';
 import {collectAdminCharacters,deleteAdminCharacter,restoreAdminCharacters,deletedAdminCharacterCount,enforceAdminCharacterDeletions} from './admin-character-roster.js?v=20261125-filters-v382';
 import {createPropertyThumbnails} from './property-thumbnail.js?v=20261124-menu-v352';
-import {createAdminDashboard} from './admin-dashboard.js?v=557';
+import {createAdminDashboard} from './admin-dashboard.js?v=558';
 import {createAdminWorldControls} from './admin-world-controls.js?v=20261124-menu-v352';
 import {createStyleCutsGrove} from './style-cuts-grove.js?v=442';
 import {applyPowersportsRiderPose} from './powersports-rider-pose.js?v=20261124-driving-v339';
@@ -113,7 +113,7 @@ import {createRoadTreeMaintenance} from './road-tree-maintenance.js?v=447';
 import {createChessTables} from './chess-tables.js?v=20261123-town-v282';
 import {createRealEstate} from './real-estate.js?v=547';
 import {loadStreetTree} from './street-tree-assets.js?v=20261121-fast-start-v205';
-import {createAmbientTraffic} from './ambient-traffic.js?v=20261123-traffic-v272';
+import {createAmbientTraffic} from './ambient-traffic.js?v=558';
 import {createRoadMapGeometry} from './road-map-geometry.js?v=496';
 import {createAreaResume,createSceneryYield} from './resume-area.js?v=20261121-fast-start-v205';
 import {createCityResidents} from './city-residents.js?v=437';
@@ -2180,7 +2180,7 @@ const adminCharacters=()=>collectAdminCharacters({scene,groups:[{agents:installe
 const vehicleThumbnail=createVehicleThumbnails(renderer);
 const adminVehicles=()=>collectAdminVehicles([
  ['Street vehicles',cars],['Showroom',dealership.cars],['Powersports',powersports?.models],
- ['Rental scooters',scooters?.fleet],['City traffic',ambientTraffic?.collisionVehicles],
+ ['Rental scooters',scooters?.fleet],['City traffic',ambientTraffic?.vehicles],
  ['Sanitation',sanitation?.collisionVehicles],['Emergency vehicles',hospital?.serviceAmbulances],
  ['Military vehicles',militaryBase?.vehicleAssets],['Taxis',zCabs?.collisionVehicles]
 ]);

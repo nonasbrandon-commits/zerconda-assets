@@ -1,30 +1,74 @@
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 
+const modelLabel=kind=>kind.replace(/[-_]+/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+const trafficModels={
+ 'graphite-sedan':'Graphite Luxury Sedan','luxury-sedan':'Luxury Sedan',sport:'Red Sports Car',
+ 'pickup-blue':'Blue Pickup','pickup-olive':'Olive Pickup',
+ 'road-motorcycle-red':'Red Road Motorcycle','road-motorcycle-blue':'Blue Road Motorcycle',
+ 'road-motorcycle-graphite':'Graphite Road Motorcycle'
+};
+
+function isOccupant(node){
+ return !!node.userData.vehicleOccupant||/^(?:Resident motorcycle helmet|Realistic human|Driver|Rider)(?:$|[ ·])/i.test(node.name);
+}
+
+function vehicleParts(model,excluded){
+ const meshes=[];
+ function visit(node){
+  if(excluded.has(node)||isOccupant(node))return;
+  if(node.isMesh&&node.geometry?.attributes.position)meshes.push(node);
+  if(node.isLOD){if(node.levels[0])visit(node.levels[0].object);return;}
+  for(const child of node.children)visit(child);
+ }
+ visit(model);
+ return meshes;
+}
+
 export function collectAdminVehicles(groups){
- const rows=new Map();
+ const rows=new Map(),seen=new Set();
  for(const [category,vehicles] of groups){
   for(const vehicle of Array.isArray(vehicles)?vehicles:Object.values(vehicles||{})){
    if(!vehicle)continue;
    const model=[vehicle.group,vehicle.model,vehicle.root,vehicle].find(node=>node?.isObject3D);
-   if(!model||rows.has(model.uuid))continue;
+   if(!model||seen.has(model.uuid))continue;
+   const excluded=new Set([vehicle.driver?.root,vehicle.rider?.root,vehicle.helmet].filter(Boolean));
+   const meshes=vehicleParts(model,excluded);
+   if(!meshes.length)continue;
+   const type=vehicle.catalogType||model.userData.catalogType;
    const kind=typeof vehicle.type==='string'?vehicle.type:typeof vehicle.kind==='string'?vehicle.kind:model.userData.vehicleType;
-   const actualName=vehicle.label||vehicle.name||model.name;
-   const name=actualName&&!/^Drivable passenger car$/i.test(actualName)?actualName:
-    kind?kind.replace(/(^|[-_ ])([a-z])/g,(_,prefix,c)=>(prefix?' ':'')+c.toUpperCase()):category;
-   rows.set(model.uuid,{id:model.uuid,name,category,model});
+   const original=vehicle.label||vehicle.name||model.name;
+   const name=trafficModels[type]||(original&&!/^Drivable passenger car$/i.test(original)?original:kind?modelLabel(kind):category);
+   // Geometry sizes and paint separate variants even when traffic instances share a name.
+   const appearance=[...new Set(meshes.map(mesh=>{
+    const paint=[mesh.material].flat().map(m=>[m?.color?.getHexString(),m?.map?.uuid]);
+    return JSON.stringify([mesh.geometry.type,mesh.geometry.attributes.position.count,paint]);
+   }))].sort().join('|');
+   const key=type?'traffic:'+type:JSON.stringify([name,kind,appearance]);
+   if(!rows.has(key))rows.set(key,{id:model.uuid,name,category,model,excluded});
+   seen.add(model.uuid);
   }
  }
  return [...rows.values()].sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name));
 }
 
+function isolateVehicle(source,copy,excluded){
+ for(let i=source.children.length-1;i>=0;i--){
+  const original=source.children[i],child=copy.children[i];
+  if(excluded.has(original)||isOccupant(original)||(source.isLOD&&original!==source.levels[0]?.object)){child.removeFromParent();continue;}
+  isolateVehicle(original,child,excluded);
+ }
+ if(copy.isLOD)copy.autoUpdate=false;
+ copy.visible=true;
+}
 export function createVehicleThumbnails(renderer){
  const cache=new WeakMap();
  let queue=Promise.resolve();
- return function thumbnail({model}){
+ return function thumbnail({model,excluded=new Set()}){
   if(cache.has(model))return cache.get(model);
   const task=queue.then(()=>new Promise(resolve=>setTimeout(resolve,30))).then(()=>{
    const vehicle=clone(model);
+   isolateVehicle(model,vehicle,excluded);
    vehicle.position.set(0,0,0);vehicle.quaternion.identity();vehicle.visible=true;
    const studio=new THREE.Scene();studio.background=new THREE.Color('#233e4b');
    studio.add(vehicle,new THREE.HemisphereLight(0xf4faff,0x657388,2.35));
@@ -72,16 +116,16 @@ export function renderAdminVehicles(body,getVehicles,thumbnail){
   observer?.disconnect();previews.clear();list.replaceChildren();
   const query=search.value.trim().toLowerCase();
   const shown=rows.filter(row=>(row.name+' '+row.category).toLowerCase().includes(query));
-  total.textContent=shown.length+' of '+rows.length+' vehicles';
+  total.textContent=shown.length+' of '+rows.length+' vehicle models';
   for(const row of shown){
    const card=el('article',list);card.className='admin-property';card.style.cssText='display:flex;align-items:center;gap:14px;margin-bottom:8px';
-   const picture=el('div',card);picture.style.cssText='width:112px;min-width:112px;height:68px;display:grid;place-items:center;background:#233e4b;border-radius:6px';
+   const picture=el('div',card);picture.style.cssText='width:160px;min-width:160px;height:97px;display:grid;place-items:center;background:#233e4b;border-radius:6px';
    const meta=el('div',card);el('strong',meta,row.name);el('div',meta,row.category);
    const load=async()=>{
     const src=await thumbnail(row);
     if(!picture.isConnected)return;
     if(!src){picture.textContent='No preview';return;}
-    const img=el('img',picture);img.src=src;img.alt=row.name;img.width=112;img.height=68;img.style.borderRadius='6px';
+    const img=el('img',picture);img.src=src;img.alt=row.name;img.width=160;img.height=97;img.style.borderRadius='6px';
    };
    if(observer){previews.set(card,load);observer.observe(card);}else load();
   }
