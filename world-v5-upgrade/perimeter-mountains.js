@@ -1,4 +1,4 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=570';
+import {applyAlpineSurface} from './alpine-surface.js?v=572';
 import {upgradePineMeshes} from './realistic-forest-pines.js?v=20261121-forest-airfield-v193';
 import {treeOverlapsRoad} from './tree-road-clearance.js?v=20261118-clear-roads-v112';
 import * as THREE from 'three';
@@ -17,10 +17,20 @@ function ridgeDistance(x,z) {
  return Math.max(west-x, x-east, north-z);
 }
 
+function ridgeNoise(t){
+ const i=Math.floor(t),f=t-i;
+ const sample=n=>THREE.MathUtils.euclideanModulo(Math.sin(n*79.17)*18979.71,1);
+ return THREE.MathUtils.lerp(sample(i),sample(i+1),f*f*(3-2*f));
+}
+
 export function ridgeHeight(x,z) {
  const d = ridgeDistance(x,z);
  if (z > shore+8 || d < -apron || d > outer) return null;
- const height = 122 + 32*Math.sin(x*.021+z*.017) + 22*Math.cos(x*.039-z*.028);
+ const along=x*.81+z*.57;
+ const massif=ridgeNoise(along/310+2.7);
+ const shoulder=ridgeNoise(along/114+d*.007+11.3);
+ const spurs=ridgeNoise(along/47+d*.019);
+ const height=91+59*massif+22*shoulder+7*spurs;
  const face = smooth(d,-apron,-48)*.13 + smooth(d,-48,-10)*.87;
  const crest = 1-smooth(d,12,outer);
  return .03+height*face*crest;
