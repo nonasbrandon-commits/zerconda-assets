@@ -15,7 +15,17 @@ export function createBrickApartmentsExterior(scene,{walkMaterial,lobbyOpening=f
  // Recessed-looking closed doors and warm canopy; the shell remains inaccessible.
  if(!lobbyOpening){ box(5.2,2.7,.18,0,2.19,10.15,dark);for(const x of[-1.17,1.17]){box(2.22,2.28,.08,x,2.12,10.29,black);add(new THREE.PlaneGeometry(1.86,1.76),panes[0],x,2.25,10.34);box(.05,.55,.08,x+(x<0?.75:-.75),1.85,10.42,metal);}}box(8.2,.35,3.6,0,3.46,11.4,stone);for(const x of[-3.5,3.5])box(.32,2.6,.32,x,2.15,12.62,stone);for(const x of[-2.4,2.4])cyl(.19,.035,x,3.26,11.9,warm);box(7.8,.84,2.4,0,.42,11.4,pave);for(let i=0;i<7;i++){const h=(7-i)*.12;box(7.8,h,.5,0,h/2,12.85+i*.5,pave);}for(const side of[-1,1]){const x=side*3.8;box(.065,.065,2.4,x,1.79,11.4,dark);for(let j=0;j<6;j++)box(.045,.95,.045,x,1.315,10.3+j*.46,dark);const rail=new THREE.BoxGeometry(.065,.065,Math.hypot(3.5,.84));rail.rotateX(Math.atan2(.84,3.5));add(rail,dark,x,1.37,14.35);for(let i=0;i<7;i++){const z=12.85+i*.5,top=(7-i)*.12;box(.045,.95,.045,x,top+.475,z,dark);}}
 
- if(S.id==='brick-north')box(5.8,.035,24.6,0,.018,28.4,pave);
+ if(S.id==='brick-north'){
+  // Follow the diagonal outer edge of the campus sidewalk near the bend.
+  const path=new THREE.BoxGeometry(5.8,.035,1), positions=path.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   const worldZ=S.z-positions.getX(i);
+   const sidewalkEdge=-629.78+(worldZ+530)*.778;
+   positions.setZ(i,positions.getZ(i)<0?16.1:sidewalkEdge-S.x+.4);
+  }
+  path.computeVertexNormals();
+  add(path,pave,0,.018,0);
+ }
 
  // Roof guard, ventilation stacks, aerial and equipment enclosures.
  for(const z of[-9.7,9.7]){for(const y of[42.25,42.8])box(34,.055,.055,0,y,z,dark);for(let x=-16.5;x<17;x+=1.5)box(.045,.85,.045,x,42.4,z,metal);}for(const x of[-16.7,16.7]){for(const y of[42.25,42.8])box(.055,.055,19.4,x,y,0,dark);for(let z=-9.5;z<10;z+=1.5)box(.045,.85,.045,x,42.4,z,metal);}for(const[x,z,h]of[[-11,-5,2.5],[11,4,1.4],[5,-6,2.0]]){cyl(.32,h,x,42+h/2,z);cyl(.40,.13,x,42+h-.10,z,dark);cyl(.42,.12,x,42+h+.13,z);}for(const x of[-9,8])box(2.3,1.0,1.7,x,42.5,2,metal);cyl(.025,3.2,-12,43.6,6,dark);for(let y=42.5;y<45;y+=.65)box(2.6,.025,.025,-12,y,6,dark);
