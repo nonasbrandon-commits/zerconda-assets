@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const ridgeLimits = {west: -1440, east: 1338, north: -2118, shore: 175};
+export const ridgeLimits = {west: -1070, east: 968, north: -1748, shore: 175};
 const wall = {west: -720, east: 618, north: -1398};
 const {west, east, north, shore} = ridgeLimits;
 const apron = 92;
