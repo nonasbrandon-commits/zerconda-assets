@@ -5,7 +5,7 @@ import {createBalloonDarts3D} from './balloon-darts-3d.js?v=20261121-cab-v188';
 import {createRealisticHuman} from './realistic-human.js?v=20261118-ride-attendants-v95';
 import {GROUND_LEVEL} from './ground-level.js?v=20261119-level-ground-v117';
 import {createCarouselSign,createMidwayBench} from './carnival-details.js?v=20261121-cab-v188';
-import {createCarnivalRideModels} from './carnival-ride-models.js?v=583';
+import {createCarnivalRideModels} from './carnival-ride-models.js?v=584';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {registerTownAction} from './town-interactions.js?v=20261117-touch-v75';
@@ -33,6 +33,23 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
  const carouselSign=createCarouselSign();carouselSign.position.set(201.8,.155,160.7);root.add(carouselSign);
  const ferrisSign=models.ferrisGate.root;
  const states={carousel:{mode:'idle',angle:.2,selected:0,elapsed:0},wheel:{mode:'idle',angle:.15,selected:6,elapsed:0}};
+ const carouselMusic=new Audio(new URL('./carousel-organ-v584.mp3',import.meta.url).href);
+ carouselMusic.loop=true;
+ carouselMusic.preload='none';
+ carouselMusic.volume=0;
+ let musicRetry=0,musicPending=false;
+ function updateCarouselMusic(dt){
+  const player=getPlayer(),distance=Math.hypot(player.x-207,player.z-149);
+  const mode=states.carousel.mode;
+  const rolling=mode!=='boarding'&&mode!=='closing';
+  const range=1-THREE.MathUtils.smoothstep(distance,9,39);
+  const gain=rolling&&!document.hidden?range*.19:0;
+  carouselMusic.volume=THREE.MathUtils.damp(carouselMusic.volume,gain,4,dt);
+  if(gain>.005&&carouselMusic.paused&&!musicPending&&time>=musicRetry){
+   musicPending=true;
+   carouselMusic.play().catch(()=>{musicRetry=time+2;}).finally(()=>{musicPending=false;});
+  }else if(gain===0&&carouselMusic.volume<.003&&!carouselMusic.paused)carouselMusic.pause();
+ }
  const notice=document.createElement('div');notice.setAttribute('role','status');notice.style.cssText='position:fixed;left:12px;top:75px;z-index:14000;max-width:min(310px,80vw);padding:12px;border-radius:10px;background:#193a42ed;color:#fff3d7;font:14px system-ui;pointer-events:none;display:none';document.body.appendChild(notice);
  const balloonGame=createBalloonDarts3D({getCamera,getCanvas,onClose:onStop});balloonGame.root.position.set(235,.155,122);root.add(balloonGame.root);
  const gameAttendants=createCarnivalGameAttendants(root,{getPlayer});const dartsPost={x:240.2,z:127.0};
@@ -86,7 +103,7 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
  for(const [m,list]of parts){const o=new THREE.Mesh(mergeGeometries(list),m);o.receiveShadow=true;root.add(o);list.forEach(g=>g.dispose());}
  function pose(){return ride?models.pose(ride.type,states[ride.type].selected):null;}
  function riderY(){return pose()?.y??.16;}
- function update(dt){time+=dt;gameAttendants.update(dt);balloonGame.update(dt);dartsHuman.update(dt,0);const dartsDistance=Math.hypot(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);if(dartsDistance>7&&!balloonGame.active){dartsAsked=false;if(dartsInvitationOpen)closeDartsInvitation();}if(dartsDistance<3.1&&!dartsAsked&&!ride&&canUse()&&!games.active&&!invitationOpen)askDarts();if(dartsDistance<7)dartsAttendant.rotation.y=Math.atan2(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);const operator=models.operators.find(o=>o.type==='carousel'),distance=Math.hypot(getPlayer().x-operator.x,getPlayer().z-operator.z);if(distance>7&&!ride){askedThisVisit=false;if(invitationOpen)closeInvitation();}if(!askedThisVisit&&distance<3.1&&!ride&&canUse()&&!games.active)askRide();if(invitationOpen&&(walkedAway(ridePromptOrigin)||!canUse()))closeInvitation();if(dartsInvitationOpen&&(walkedAway(dartsPromptOrigin)||!canUse()))closeDartsInvitation();games.update(dt);models.update(dt);let message='';for(const type of ['carousel','wheel']){const s=states[type],entry=type==='wheel'?wheelEntry:carouselEntry;if(s.mode==='closing'){
+ function update(dt){time+=dt;updateCarouselMusic(dt);gameAttendants.update(dt);balloonGame.update(dt);dartsHuman.update(dt,0);const dartsDistance=Math.hypot(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);if(dartsDistance>7&&!balloonGame.active){dartsAsked=false;if(dartsInvitationOpen)closeDartsInvitation();}if(dartsDistance<3.1&&!dartsAsked&&!ride&&canUse()&&!games.active&&!invitationOpen)askDarts();if(dartsDistance<7)dartsAttendant.rotation.y=Math.atan2(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);const operator=models.operators.find(o=>o.type==='carousel'),distance=Math.hypot(getPlayer().x-operator.x,getPlayer().z-operator.z);if(distance>7&&!ride){askedThisVisit=false;if(invitationOpen)closeInvitation();}if(!askedThisVisit&&distance<3.1&&!ride&&canUse()&&!games.active)askRide();if(invitationOpen&&(walkedAway(ridePromptOrigin)||!canUse()))closeInvitation();if(dartsInvitationOpen&&(walkedAway(dartsPromptOrigin)||!canUse()))closeDartsInvitation();games.update(dt);models.update(dt);let message='';for(const type of ['carousel','wheel']){const s=states[type],entry=type==='wheel'?wheelEntry:carouselEntry;if(s.mode==='closing'){
   if(!near(entry,3.5))s.mode='boarding';
   else start(type);
  }else if(s.mode==='idle')s.angle=(s.angle+dt*(type==='wheel'?.08:.16))%TAU;else if(s.mode==='boarding'){s.elapsed+=dt;if(s.elapsed>45&&!near(entry,8)){s.mode='idle';s.elapsed=0;}}else{s.elapsed+=dt;const t=Math.min(1,s.elapsed/s.duration);s.angle=s.from+(s.to-s.from)*ease(t);if(t>=1){if(s.mode==='stopping'){s.angle=s.to;s.selected=type==='wheel'?(6-Math.round(s.angle/step)%8+8)%8:(8-Math.round(s.angle/step)%8)%8;s.mode='boarding';s.elapsed=0;onMessage('The ride is stopped. Use Board at the gate when it opens.');}else stop();}}
@@ -95,8 +112,16 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
  if(ride){const p=pose();getPlayer().x=p.x;getPlayer().z=p.z;if(states[ride.type].mode==='returning')message='Returning to the boarding gate. The attendant will open it once the ride stops.';}
  notice.textContent=message;notice.style.display=message?'block':'none';for(const s of sources)s.b.style.display=s.when()?'block':'none';}
  const inArea=(x,z)=>x>=188&&x<=274&&z>=112&&z<=183;
- function blocks(x,z){if(!inArea(x,z))return false;if(ride||models.ferrisGate.blocks(x,z))return true;if(gameAttendants.blocks(x,z)||Math.hypot(x-dartsPost.x,z-dartsPost.z)<.5)return true;if(Math.abs(x-201.8)<2.9&&Math.abs(z-160.7)<.45)return true;if(models.operators.some(o=>Math.hypot(x-o.x,z-o.z)<.5||Math.abs(x-o.x)<.75&&Math.abs(z-(o.z-1))<.65))return true;if([222,234].some(xx=>Math.abs(x-xx)<1.75&&Math.abs(z-167)<.65))return true;if(Math.abs(x-253)<1.95&&z>154&&z<157.95)return true;if(Math.hypot(x-207,z-149)<10.24&&!(states.carousel.mode==='boarding'&&models.carouselGateOpen&&Math.abs(x-207)<.78&&z>158.15))return true;if(Math.abs(x-253)<12&&Math.abs(z-149)<5)return true;if(booths.some(b=>Math.abs(x-b.x)<6.9&&Math.abs(z-b.z)<4.9))return true;if((Math.abs(x-188.5)<.4||Math.abs(x-273.5)<.4)&&z<173&&z>113)return true;return false;}
+ function blocks(x,z){if(!inArea(x,z))return false;if(ride||models.ferrisGate.blocks(x,z))return true;
+ const queue=Math.abs(x-207);
+ if(Math.abs(queue-1.73)<.64&&Math.abs(z-159.38)<.52)return true;
+ if(z>=160.65&&z<=163.45&&Math.abs(queue-(1.48+(z-160.65)*.55/2.8))<.14)return true;if(gameAttendants.blocks(x,z)||Math.hypot(x-dartsPost.x,z-dartsPost.z)<.5)return true;if(Math.abs(x-201.8)<2.9&&Math.abs(z-160.7)<.45)return true;if(models.operators.some(o=>Math.hypot(x-o.x,z-o.z)<.5||Math.abs(x-o.x)<.75&&Math.abs(z-(o.z-1))<.65))return true;if([222,234].some(xx=>Math.abs(x-xx)<1.75&&Math.abs(z-167)<.65))return true;if(Math.abs(x-253)<1.95&&z>154&&z<157.95)return true;if(Math.hypot(x-207,z-149)<10.24&&!(states.carousel.mode==='boarding'&&models.carouselGateOpen&&Math.abs(x-207)<.78&&z>158.15))return true;if(Math.abs(x-253)<12&&Math.abs(z-149)<5)return true;if(booths.some(b=>Math.abs(x-b.x)<6.9&&Math.abs(z-b.z)<4.9))return true;if((Math.abs(x-188.5)<.4||Math.abs(x-273.5)<.4)&&z<173&&z>113)return true;return false;}
  for(const seat of seats)seat.sitHeight+=root.position.y;
- return{root,seats,booths,gameAttendants,dartsPost,models,states,balloonGame,dartsAttendant,askDarts,requestStop,askRide,carouselSign,ferrisSign,carouselEntry,wheelEntry,games,gondolas,horses,update,stop,close(){balloonGame.close();closeDartsInvitation();closeInvitation();for(const state of Object.values(states))if(state.mode==='closing')state.mode='boarding';games.close();stop();notice.style.display='none'},inArea,blocks,heightAt(x,z){if(ride&&Math.hypot(x-getPlayer().x,z-getPlayer().z)<.5)return riderY();if(x>=222&&x<=230&&z>=110&&z<112)return THREE.MathUtils.lerp(GROUND_LEVEL,CARNIVAL_GROUND,(z-110)/2);if(x>=227&&x<=235&&z>=174&&z<=181)return CARNIVAL_GROUND;return x>=188&&x<=274&&z>=112&&z<=174?CARNIVAL_GROUND:null},get riding(){return !!ride},get rideType(){return ride?.type},get invitationOpen(){return invitationOpen||dartsInvitationOpen},get gameOpen(){return games.active||balloonGame.active},get riderY(){return riderY()},nearestSeat(x,z,max=2.5){if(ride||games.active)return null;return seats.find(s=>Math.hypot(x-s.x,z-s.z)<max)||null},updateCamera(camera){if(balloonGame.active){balloonGame.updateCamera(camera);return;}if(ride){const p=pose();camera.position.set(p.x,p.y+1.3,p.z);}}};
+ return{root,seats,booths,gameAttendants,dartsPost,models,states,balloonGame,dartsAttendant,askDarts,requestStop,askRide,carouselSign,ferrisSign,carouselEntry,wheelEntry,games,gondolas,horses,update,stop,close(){balloonGame.close();closeDartsInvitation();closeInvitation();for(const state of Object.values(states))if(state.mode==='closing')state.mode='boarding';games.close();stop();notice.style.display='none'},inArea,blocks,heightAt(x,z){if(ride&&Math.hypot(x-getPlayer().x,z-getPlayer().z)<.5)return riderY();
+ if(Math.abs(x-207)<1.07&&z>=158.24&&z<=159.78){
+  const step=Math.min(3,Math.floor((159.78-z)/.51)+1);
+  return CARNIVAL_GROUND+.17*step;
+ }
+ if(x>=222&&x<=230&&z>=110&&z<112)return THREE.MathUtils.lerp(GROUND_LEVEL,CARNIVAL_GROUND,(z-110)/2);if(x>=227&&x<=235&&z>=174&&z<=181)return CARNIVAL_GROUND;return x>=188&&x<=274&&z>=112&&z<=174?CARNIVAL_GROUND:null},get riding(){return !!ride},get rideType(){return ride?.type},get invitationOpen(){return invitationOpen||dartsInvitationOpen},get gameOpen(){return games.active||balloonGame.active},get riderY(){return riderY()},nearestSeat(x,z,max=2.5){if(ride||games.active)return null;return seats.find(s=>Math.hypot(x-s.x,z-s.z)<max)||null},updateCamera(camera){if(balloonGame.active){balloonGame.updateCamera(camera);return;}if(ride){const p=pose();camera.position.set(p.x,p.y+1.3,p.z);}}};
 }
 

@@ -42,13 +42,57 @@ export function createCarnivalRideModels(){
   beam(rail,railPoint(angle,1.17),railPoint(next,1.17),.041,gold);
   beam(rail,railPoint(angle,.39),railPoint(next,.39),.022,steel);
  }
+ const entrance=new THREE.Group();
+ entrance.name='Carousel illuminated steps and velvet queue';
+ root.add(entrance);
+ const navy=mat(0x172635,.42),brass=mat(0xe3ad48,.47),stone=mat(0x544d44),velvet=mat(0x981e2c);
+ const leaves=[mat(0x355522),mat(0x648232)],flowerPink=[mat(0xcd3376),mat(0xf16bac)];
+ const stepLamp=new THREE.MeshBasicMaterial({color:0xffc671});
+ for(let i=0;i<3;i++){
+  const height=.17*(i+1),z=159.52-i*.51;
+  box(entrance,2.14,height,.53,207,.06+height/2,z,navy);
+  box(entrance,2.17,.035,.07,207,.06+height,z+.22,brass);
+  box(entrance,2.00,.032,.026,207,.055+height,z+.274,stepLamp);
+ }
+ for(const side of [-1,1]){
+  const px=207+side*1.73;
+  box(entrance,1.03,.43,.84,px,.28,159.38,stone);
+  box(entrance,1.09,.08,.91,px,.53,159.38,brass);
+  for(let i=0;i<22;i++){
+   const a=i*2.399,spread=.34*Math.sqrt(i/22);
+   oval(entrance,px+Math.cos(a)*spread,.68+(i%4)*.045,159.38+Math.sin(a)*spread,.115,.13,.10,leaves[i%2]);
+  }
+  for(let i=0;i<14;i++){
+   const a=i*2.399,r=.30*Math.sqrt(i/14);
+   sphere(entrance,.068,px+Math.cos(a)*r,.83+(i%3)*.06,159.38+Math.sin(a)*r,flowerPink[i%2]);
+  }
+  const x=207+side*1.48,outer=207+side*2.03;
+  for(const [xx,z] of [[x,160.65],[outer,163.45]]){
+   cyl(entrance,.17,.085,xx,.11,z,brass);
+   cyl(entrance,.034,.85,xx,.56,z,brass);
+   sphere(entrance,.083,xx,1.015,z,brass);
+  }
+  tube(entrance,[[x,.91,160.65],[(x+outer)/2,.54,162.05],[outer,.91,163.45]],.042,velvet);
+ }
  const gate=new THREE.Group();
  gate.name='Carousel attendant boarding gate';
  gate.position.set(205.92,.16,149+Math.sqrt(100-1.08**2));
  root.add(gate);
- box(gate,2.16,.08,.08,1.08,1.0,0,gold);
+ box(gate,2.16,.07,.075,1.08,.96,0,brass);
+ box(gate,2.16,.055,.065,1.08,.35,0,brass);
+ for(const x of [.035,2.125]){
+  box(gate,.073,1.05,.085,x,.55,0,navy);
+  sphere(gate,.049,x,1.12,0,brass);
+ }
+ for(let i=0;i<10;i++){
+  const x=.22+i*.191,y=.96+Math.sin(Math.PI*i/9)*.13;
+  box(gate,.026,y-.20,.032,x,(y+.20)/2,0,navy);
+  sphere(gate,.029,x,y,0,brass);
+ }
+ const medallion=add(gate,new THREE.TorusGeometry(.16,.023,8,26),brass,1.08,.66,.039);
+ sphere(gate,.054,medallion.position.x,.66,.05,warm);
  box(gate,2.16,.045,.045,1.08,.24,0,steel);
- for(let i=0;i<6;i++)box(gate,.045,.9,.045,.13+i*(2.16-.26)/5,.55,0,steel);
+
  const ferrisGate=createFerrisWheelGate();
  root.add(ferrisGate.root);
  const gates={carousel:gate,wheel:ferrisGate.root};
