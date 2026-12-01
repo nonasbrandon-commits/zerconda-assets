@@ -35,7 +35,6 @@ function profile(points,depth){
  const shape=new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x,y)));
  return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,bevelThickness:.018,bevelSize:.018});
 }
-const coat=profile([[-.048,.25],[-.128,.19],[-.175,.06],[-.163,-.20],[-.105,-.21],[-.096,-.12],[-.094,-.24],[.098,-.24],[.099,-.11],[.112,-.21],[.165,-.20],[.175,.06],[.128,.19],[.048,.25],[0,.205]],.058);
 const strap=new THREE.TorusGeometry(.091,.011,6,14,Math.PI);
 const rod=new THREE.CylinderGeometry(.022,.022,1,10);
 const railY=2.39,railZ=-.53;
@@ -58,6 +57,30 @@ function mount(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1){
  mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;
 }
 
+const rackPhotos=[
+ ['black-leather-jacket',.76],['cream-hoodie',.60],['red-top',.75],
+ ['black-top',.84],['white-hoodie',.71],['red-hoodie',.59],
+];
+const photoLoader=new THREE.TextureLoader();
+const detailedFold=new RoundedBoxGeometry(1,1,1,2,.20);
+const labelMaterial=new THREE.MeshStandardMaterial({color:'#2b2824',roughness:.89});
+const hangingLooks=rackPhotos.map(([name,ratio])=>{
+ const height=.59,width=height*ratio;
+ const geometry=new THREE.PlaneGeometry(width,height,6,8);
+ const vertices=geometry.attributes.position;
+ for(let i=0;i<vertices.count;i++){
+  const across=2*vertices.getX(i)/width;
+  vertices.setZ(i,.021*(1-across*across)+.004*Math.sin(across*8+vertices.getY(i)*6));
+ }
+ geometry.computeVertexNormals();
+ const map=photoLoader.load(new URL('./rack-'+name+'-v607.webp',import.meta.url).href);
+ map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+ const material=new THREE.MeshStandardMaterial({
+  map,alphaTest:.5,side:THREE.DoubleSide,roughness:.91,
+ });
+ return {geometry,material,height};
+});
+
 export function addDisplayStock(bay,trim,fabrics,index){
  const rail=mount(bay,rod,railMaterial,0,railY,railZ,1,trim-.46,1);
  rail.name='Clothing rail';
@@ -68,23 +91,23 @@ export function addDisplayStock(bay,trim,fabrics,index){
   garment.name='Hanging garment';
   garment.position.set(x,garmentY,railZ);garment.rotation.y=.38+i*.11;
   bay.add(garment);
-  const textile=fabrics[(i+index)%fabrics.length];
-  mount(garment,coat,textile,0,0,0);
+  const {geometry,material,height}=hangingLooks[(i+index)%hangingLooks.length];
+  const cloth=mount(garment,geometry,material,0,hangerY-.022-height/2,.027);
+  cloth.name='Textured hanging clothing';
   const hanger=mount(garment,hangerShoulder,hangerMaterial,0,hangerY,-.014);
   hanger.name='Wooden clothes hanger';
   // The hook stays perpendicular to the rail while the hanger swivels below it.
   const hook=mount(bay,clothesHook,hookMaterial,x,railY,railZ);
   hook.name='Clothes hanger hook';
-  const placket=mount(garment,fold,textile,.03,-.01,.066,.021,.42,.02);
-  placket.rotation.z=.06;
  }
  for(const side of [-1,1]){
   for(let i=0;i<3;i++){
    const textile=fabrics[(i+index+(side+1))%fabrics.length];
-   const item=mount(bay,fold,textile,side*.77+i*.014,.62+i*.061,-.58,.46,.069,.30);
+   const item=mount(bay,detailedFold,textile,side*.77+i*.014,.627+i*.069,-.56,.49-i*.021,.077,.33-i*.016);
    item.name='Folded garment';
    item.rotation.y=(i-1)*.047;
-   mount(bay,fold,textile,side*.77+.06,.619+i*.061,-.423,.23,.048,.037);
+   mount(bay,fold,textile,side*.77+i*.014,.616+i*.069,-.395-i*.008,.39-i*.021,.013,.012);
+   mount(bay,fold,labelMaterial,side*.77+i*.014,.635+i*.069,-.391-i*.008,.051,.023,.009);
   }
  }
  const bag=mount(bay,fold,bagMaterial,.47,2.78,-.62,.40,.23,.22);
