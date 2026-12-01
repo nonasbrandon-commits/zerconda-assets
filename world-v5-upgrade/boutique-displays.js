@@ -1,4 +1,5 @@
-import {mountOutfitViews} from './boutique-outfit-views.js?v=601';
+import {addDisplayStock,addMannequinHead} from './boutique-fixtures.js?v=602';
+import {mountOutfitViews} from './boutique-outfit-views.js?v=602';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {WINDOW_OUTFITS,createWindowCap} from './fashion-outfits.js?v=600';
@@ -17,15 +18,6 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
  }
  const box=(g,x,y,z,w,h,d,m)=>shape(g,rounded,m,x,y,z,w,h,d);
  const oval=(g,x,y,z,w,h,d,m)=>shape(g,ball,m,x,y,z,w,h,d);
- function label(g,text,x,y,z,width,height){
-  const c=document.createElement('canvas');c.width=512;c.height=128;
-  const a=c.getContext('2d');a.fillStyle='#101d29';a.fillRect(0,0,512,128);
-  a.strokeStyle='#66aadc';a.lineWidth=4;a.strokeRect(6,6,500,116);
-  a.textAlign='center';a.textBaseline='middle';a.fillStyle='#f4ece1';a.font='bold 42px system-ui';
-  a.fillText(text,256,64,472);
-  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
-  shape(g,new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map}),x,y,z,1,1,1);
- }
  const fabricCanvas=document.createElement('canvas');fabricCanvas.width=fabricCanvas.height=64;
  const fabricCtx=fabricCanvas.getContext('2d'),pixels=fabricCtx.createImageData(64,64);
  for(let i=0;i<64*64;i++){
@@ -61,7 +53,7 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
   if(female)oval(g,0,1.36,0,.26,.25,.16,porcelain);
   shape(g,torso,top,0,torsoBase,0,1,fitted?.68:1,.57);
   oval(g,0,1.89,0,.115,.15,.11,porcelain);
-  oval(g,0,2.10,0,.162,.22,.15,porcelain);
+  addMannequinHead(g,porcelain,{y:2.085,height:.167,width:female?.105:.114,depth:.105});
   const cap=createWindowCap(outfit);
   if(cap){cap.scale.setScalar(1.34);cap.position.set(0,2.205,0);g.add(cap);}
   for(const s of [-1,1]){
@@ -114,6 +106,7 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
    }else box(g,0,1.51,.215,.012,.56,.012,stitch);
   }
  }
+ const stock=['#303037','#425068','#b8a58d','#252529','#873c3d','#878584'].map(color=>{const material=mat(color);material.map=weave;return material;});
  for(let index=0;index<WINDOW_OUTFITS.length;index++){
   const outfit=WINDOW_OUTFITS[index],side=index<3?-1:1,i=index%3;
   const bay=new THREE.Group();bay.name=outfit.name+' storefront outfit';
@@ -126,23 +119,17 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
    box(bay,sign*(trim/2-.075),1.52,-.86,.08,3.05,.16,walnut);
    box(bay,sign*(trim/2-.17),1.55,-.797,.014,2.87,.018,glow);
   }
-  for(const shelf of [.54,1.79,2.64]){
+  for(const shelf of [.54,2.64]){
    box(bay,0,shelf,-.68,trim-.36,.075,.42,walnut);
    box(bay,0,shelf-.049,-.47,trim-.39,.022,.019,glow);
   }
-  for(let j=0;j<5;j++){
-   const x=(j-2)*.39;
-   const garment=mat(WINDOW_OUTFITS[(index+j+1)%6].shirt);
-   box(bay,x,2.19,-.62,.27,.49,.106,garment);
-   box(bay,x,.69,-.56,.31,.10,.23,garment);
-  }
+  addDisplayStock(bay,trim,stock,index);
   box(bay,0,.105,.02,1.28,.18,.83,charcoal);
   box(bay,0,.045,.436,1.25,.025,.022,glow);
   box(bay,0,2.85,-.455,trim-.42,.035,.035,glow);
   box(bay,0,.045,.407,1.1,.045,.027,glow);
   const figure=new THREE.Group();figure.name='Mannequin · '+outfit.name;figure.position.set(0,.19,.02);bay.add(figure);
   mountOutfitViews(figure,outfit,()=>mannequin(figure,outfit));
-  label(bay,outfit.name,0,2.93,-.76,2.05,.28);
   box(bay,0,.27,-.817,trim-.38,.025,.025,blue);
  }
  return root;

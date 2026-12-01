@@ -1,5 +1,5 @@
 import {createBoutiquePaving} from './boutique-paving.js?v=597';
-import {createBoutiqueDisplays} from './boutique-displays.js?v=601';
+import {createBoutiqueDisplays} from './boutique-displays.js?v=602';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {FontLoader} from 'three/addons/loaders/FontLoader.js';
