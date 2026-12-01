@@ -1,4 +1,5 @@
-import {collectOwnedMapHomes} from './owned-home-map.js?v=549';
+import {brickNorthSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=550';
+import {collectOwnedMapHomes} from './owned-home-map.js?v=550';
 import {onStorePaving} from './store-landscaping.js?v=548';
 import {createFountainAmbience} from './fountain-ambience.js?v=539';
 import {createPassingVehicleAudio} from './passing-vehicle-audio.js?v=506';
@@ -41,8 +42,8 @@ import {createCharacterViews} from './character-views.js?v=20261125-views-v418';
 import {createTownCharacterInstall} from './town-character-install.js?v=437';
 import {enhanceMajorSurfaces} from './surface-detail.js?v=20261125-graphics-v410';
 import {createRenderingUpgrade} from './rendering-upgrade.js?v=437';
-import {createStarterApartments} from './starter-apartments.js?v=20261125-entry-v410';
-import {createBrickApartmentsExterior} from './brick-apartments-exterior.js?v=20261125-campus-v404';
+import {createStarterApartments} from './starter-apartments.js?v=550';
+import {createBrickApartmentsExterior} from './brick-apartments-exterior.js?v=550';
 import {createVenueAccessRoads} from './venue-access-roads.js?v=20261125-store-driveway-v419';
 import {createGunsAmmoStore} from './zerconda-guns-ammo.js?v=548';
 import {createWeaponGame} from './weapon-game.js?v=20261125-held-v418';
@@ -196,7 +197,7 @@ import {createUniversalInteriors} from './universal-furnished-interiors.js?v=202
 import {addPremiumPlazaFurniture} from './premium-plaza-furniture.js?v=20261121-entry-fix-v198';
 import {addAirDancers} from './air-dancers.js?v=20261120-facing-v184';
 import {createZercondaBeach} from './zerconda-beach.js?v=20261123-waterfront-v271';
-import {createCityMap} from './top-city-map.js?v=549';
+import {createCityMap} from './top-city-map.js?v=550';
 import {addSignatureArchitecture} from './signature-apartment-buildings.js?v=20261119-performance-v147';
 import {addWaterfrontHomes} from './waterfront-ocean-view-homes.js?v=20261123-town-v282';
 import {createOwnableHomes} from './ownable-suburban-homes.js?v=497';
@@ -1070,7 +1071,7 @@ await yieldStartup();
 
 BOOT('Building the hospital and apartments');
 BOOT('Preparing apartment exteriors');await new Promise(resolve=>setTimeout(resolve,0));
-brickApartments=createBrickApartmentsExterior(scene,{walkMaterial:paving,lobbyOpening:true});venueAccessRoads=createVenueAccessRoads(scene,{asphalt,paving,curb});
+brickApartments=combineBrickExteriors(...[undefined,brickNorthSite].map(site=>createBrickApartmentsExterior(scene,{site,walkMaterial:paving,lobbyOpening:true})));venueAccessRoads=createVenueAccessRoads(scene,{asphalt,paving,curb});
 BOOT('Preparing the tag warehouse');await new Promise(resolve=>setTimeout(resolve,0));
 canopyVenue=createCanopyVenue(scene,{roadMaterial:asphalt,getPlayer:()=>player,onFace:heading=>{yaw=heading;},registerAction:registerTownAction,stopMovement:()=>{keys.clear();movement.vx=0;movement.vz=0;movement.wheelImpulse=0;sittingSeat=null;},canEnter:()=>!activeCar&&!scooters?.riding&&!powersports?.riding&&!marine?.riding});
 await yieldStartup();
@@ -1403,7 +1404,7 @@ const roadMap=createRoadMapGeometry(scene,asphalt);
 await yieldStartup();
 roadMap.scan();
 await yieldStartup();
-let mapFacingHeading=0;const cityMap=createCityMap({player,getHeading:()=>mapFacingHeading,getMarkerOwner:()=>freeApartments?.access.identity()??null,getOwnedHomes:()=>collectOwnedMapHomes({registered:getOwnedHomeMapPoints(),realEstate,apartments:apartmentExteriors,ownedApartment:apartments?.owned,cityview,starter:freeApartments,brickSite:brickApartments?.site}),getHomes:()=>[...collectHomeLocations({starter:ownableHomes,premier,villas,coastal,apartments:apartmentExteriors,apartmentExperience}),...(cityview?.mapLocations?.()||[])],getRoadPolygons:()=>roadMap.polygons,getLots:()=>realEstate.mapLots(),getNavigation:()=>{const cab=zCabs?.activeCab;if(!cab)return null;return{destination:cab.destination,points:[cab.root.position,...cab.path.points.filter((p,i)=>cab.path.lengths[i]>=cab.progress)]};}});
+let mapFacingHeading=0;const cityMap=createCityMap({player,getHeading:()=>mapFacingHeading,getMarkerOwner:()=>freeApartments?.access.identity()??null,getOwnedHomes:()=>collectOwnedMapHomes({registered:getOwnedHomeMapPoints(),realEstate,apartments:apartmentExteriors,ownedApartment:apartments?.owned,cityview,starter:freeApartments}),getHomes:()=>[...collectHomeLocations({starter:ownableHomes,premier,villas,coastal,apartments:apartmentExteriors,apartmentExperience}),...(cityview?.mapLocations?.()||[])],getRoadPolygons:()=>roadMap.polygons,getLots:()=>realEstate.mapLots(),getNavigation:()=>{const cab=zCabs?.activeCab;if(!cab)return null;return{destination:cab.destination,points:[cab.root.position,...cab.path.points.filter((p,i)=>cab.path.lengths[i]>=cab.progress)]};}});
 await yieldStartup();
 
 // Third-person walking avatar: forward-facing, visible from the default camera.
@@ -1970,7 +1971,7 @@ const kateConversation=createKateConversation({getPlayer:()=>player,getKate:()=>
 BOOT('Preparing forest detail');
 BOOT('Preparing forest ground cover');await new Promise(resolve=>setTimeout(resolve,0));
 const forestGroundCover=createForestGroundCover(scene,{getTreePoints:()=>[...mountainTreePoints(),...(northernForest?.trees||[]),...(perimeterForest?.trees||[])],getPlayer:()=>player,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!onStorePaving(x,z,r+.5)&&!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS});
-const forestShrubs=createForestShrubs(scene,{getPlayer:()=>player,canRustle:()=>!document.hidden&&!activeCar&&!marine?.riding&&!scooters?.riding&&!powersports?.riding&&!airfield?.boarded&&!zCabs?.riding&&!freeApartments?.active&&!cityview?.active,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!onStorePaving(x,z,r+.5)&&!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS,inForest:forestGroundCover.inForest,getStructures:()=>{const boxes=forestStructureBounds();for(const g of [brickApartments?.root,gunStore?.root,hospital?.root,canopyVenue?.root])if(g)boxes.push(new THREE.Box3().setFromObject(g));return boxes;}});
+const forestShrubs=createForestShrubs(scene,{getPlayer:()=>player,canRustle:()=>!document.hidden&&!activeCar&&!marine?.riding&&!scooters?.riding&&!powersports?.riding&&!airfield?.boarded&&!zCabs?.riding&&!freeApartments?.active&&!cityview?.active,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!onStorePaving(x,z,r+.5)&&!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS,inForest:forestGroundCover.inForest,getStructures:()=>{const boxes=forestStructureBounds();for(const g of [brickApartments?.root,brickApartments?.northRoot,gunStore?.root,hospital?.root,canopyVenue?.root])if(g)boxes.push(new THREE.Box3().setFromObject(g));return boxes;}});
 await yieldStartup();
 BOOT('Preparing military grounds');await new Promise(resolve=>setTimeout(resolve,0));
 militaryBase=createMilitaryBase(scene,{getPlayer:()=>player,hasClearance:militaryAccess.hasClearance,onAccessRequest:militaryAccess.request,onStop:()=>{keys.clear();townControls.stop();movement.vx=movement.vz=0;},canUseTower:()=>!adminTransport?.active&&!activeCar&&!zCabs?.riding,onTeleport:(x,y,z)=>{player.x=x;player.z=z;keys.clear();townControls.stop();movement.vx=movement.vz=0;yaw=0;pitch=0;avatar.position.set(x,y,z);camera.position.set(x,y+1.68,z);},onMessage:m=>townControls.notify(m),onReject:(x,z)=>{player.x=x;player.z=z;movement.vx=0;movement.vz=0;keys.clear();townControls.stop();}});
@@ -2049,7 +2050,7 @@ cityview=createCityviewApartments(scene,{getPlayer:()=>player,adminAccount,onSto
 playerMenu=createPlayerMenu({onHospitalSound:value=>hospital?.staff?.deskAudio?.setAmbientVolume?.(value),onVehicleSound:value=>passingVehicleAudio.setVolume(value),onBeachSound:value=>beachAmbience?.setVolume(value),onHomes:()=>cityview.openHomes(),onAdmin:()=>adminAccount.open(),onControls:()=>controlsGuide?.button.click(),onViews:()=>characterViews?.open(),travelElement:areaTravel.element,onStop:()=>{keys.clear();townControls.stop();movement.vx=0;movement.vz=0;},getHandItems:()=>[...(gunGame?.getHandItems()||[]),...(tagGame?.getHandItems()||[]),...zStore.getHandItems(),...marine.getHandItems(),...courtGames.getHandItems()],getHeldItem:()=>gunGame?.heldValue||tagGame?.heldValue||courtGames.heldValue||marine.heldValue||zStore.heldValue,onHandChange:v=>{if(gunGame?.chooseHand(v))return;if(tagGame?.chooseHand(v))return;courtGames.chooseHand(v);if(v==='basketball')return;if(v==='fishing-pole')marine.chooseHand(v);else{marine.chooseHand('');zStore.chooseHand(v);}},getAppearance:()=>realisticPlayer.state,onAppearanceChange:v=>realisticPlayer.setAppearance(v),getTattoos:()=>avatarTattoos.records,getAccessories:()=>zStore.getAccessoryOptions(),onAccessoryChange:(id,v)=>zStore.chooseAccessory(id,v),onBrightness:v=>{renderer.toneMappingExposure=v;},initialQuality:LOW_GRAPHICS?'low':null,onQuality:q=>{if(graphicsEngine){graphicsEngine.setQuality(q);renderBudget.setQuality(q);}else{preferredPixelRatio=Math.min(devicePixelRatio,LOW_GRAPHICS?.5:q==='ultra'?1.35:q==='high'?1.1:q==='low'?.6:.85);renderer.setPixelRatio(preferredPixelRatio);}slowRenderFrames=0;}});
 await yieldStartup();
 
-freeApartments=createStarterApartments(scene,{exterior:brickApartments,getPlayer:()=>player,adminAccount,onStop:stopCityview,onMessage:m=>townControls.notify(m),canUse:()=>!activeCar&&!scooters?.riding&&!powersports?.riding&&!marine?.riding&&!freeApartments?.riding&&!playerMenu?.panelOpen&&!cityview?.active,onPrepareVisit:()=>travelToArea({name:'Brick Apartments',x:-632,z:-480}),onTeleport:p=>{stopCityview();player.x=p.x;player.z=p.z;yaw=p.yaw??yaw;pitch=0;avatar.position.set(p.x,p.y,p.z);avatar.rotation.y=yaw;camera.position.set(p.x-Math.sin(yaw)*1.6,p.y+2.05,p.z-Math.cos(yaw)*1.6);cityMap.draw(true);}});
+freeApartments=combineStarterApartments(...brickApartments.buildings.map(exterior=>createStarterApartments(scene,{exterior,getPlayer:()=>player,adminAccount,onStop:stopCityview,onMessage:m=>townControls.notify(m),canUse:()=>!activeCar&&!scooters?.riding&&!powersports?.riding&&!marine?.riding&&!freeApartments?.riding&&!playerMenu?.panelOpen&&!cityview?.active,onPrepareVisit:()=>travelToArea({name:exterior.site.name||'Brick Apartments',...exterior.site.entry}),onTeleport:p=>{stopCityview();player.x=p.x;player.z=p.z;yaw=p.yaw??yaw;pitch=0;avatar.position.set(p.x,p.y,p.z);avatar.rotation.y=yaw;camera.position.set(p.x-Math.sin(yaw)*1.6,p.y+2.05,p.z-Math.cos(yaw)*1.6);cityMap.draw(true);}})));
 tagGame=createPlaywarehouseGame({venue:canopyVenue,canvas:renderer.domElement,canSwing:()=>!movementLocked&&!canopyVenue.riding,getPlayer:()=>player,getName:()=>playerMenu?.state.name||'Resident',getYaw:()=>yaw,getHeight:(x,z)=>groundHeightAt(x,z),getHandPosition:()=>realisticPlayer.handPosition('R'),onStop:stopCityview,onMessage:m=>townControls.notify(m),registerAction:registerTownAction,clearOtherItems:()=>{courtGames.chooseHand('');marine.chooseHand('');zStore.chooseHand('');}});
 await yieldStartup();
 
