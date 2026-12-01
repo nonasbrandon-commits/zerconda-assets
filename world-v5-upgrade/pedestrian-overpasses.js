@@ -1,4 +1,4 @@
-import {addOverpassSign} from './overpass-details.js?v=591';
+import {addOverpassSign} from './overpass-details.js?v=592';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const OVERPASS_LOCATIONS=[{id:'eastside',x:290,z:0,name:'Eastside crossing'},{id:'clubhouse',x:360,z:96,name:'Golf clubhouse crossing'},{id:'north-course',x:290,z:-96,name:'North course crossing'}];
