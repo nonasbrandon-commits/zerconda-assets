@@ -181,7 +181,7 @@ import * as THREE from 'three';
 import {createForestCampground} from './forest-campground.js?v=497';
 import {createPremierHomes} from './premier-homes.js?v=446';
 import {createZercondaNews} from './zerconda-news.js?v=20261125-daily-v421';
-import {createClothingBoutique} from './clothing-boutique.js?v=589';
+import {createClothingBoutique} from './clothing-boutique.js?v=590';
 import {createBowlingAlley} from './bowling-alley.js?v=581';
 import {createScooterRentals} from './electric-scooter-rentals.js?v=20261124-public-doors-v369';
 import {createSeasidePier} from './seaside-pier.js?v=563';
@@ -598,7 +598,6 @@ function authoredGroundHeightAt(x,z){
  for(const b of apartmentExteriors){const y=b.approachHeight(x,z);if(y!==null)return y;}
  if(marine?.riding)return marine.riderY;
  if(bowling?.active)return bowling.heightAt(x,z)??.065;
- if(boutique?.active)return boutique.heightAt(x,z)??0;
  const newsY=news?.heightAt(x,z);if(newsY!==null&&newsY!==undefined)return newsY;
  const shopY=boutique?.heightAt(x,z);if(shopY!==null&&shopY!==undefined)return shopY;
  const bowlY=bowling?.heightAt(x,z);if(bowlY!==null&&bowlY!==undefined)return bowlY;
@@ -611,7 +610,7 @@ function authoredGroundHeightAt(x,z){
  return Number.isFinite(height)?height:GROUND_LEVEL;
 }
 // Exterior modules and sidewalk slabs may overlap at their physical edges.
-function groundHeightAt(x,z){if(boutique?.active)return boutique.heightAt(x,z);if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z), ridgeY=eastForestGround(x,z,wildernessHeight)??ridgeHeight(x,z);if(ridgeY!==null||mountainY!==null)return Math.max(ridgeY??0,mountainY??0);
+function groundHeightAt(x,z){const boutiqueY=boutique?.heightAt(x,z);if(boutiqueY!=null)return boutiqueY;if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z), ridgeY=eastForestGround(x,z,wildernessHeight)??ridgeHeight(x,z);if(ridgeY!==null||mountainY!==null)return Math.max(ridgeY??0,mountainY??0);
  const estateY=realEstate?.heightAt(x,z);if(estateY!==null&&estateY!==undefined)return estateY;
  let height=authoredGroundHeightAt(x,z);
  if(barber?.active||office?.active||apartmentExperience?.active||bowling?.active||boutique?.active||club?.active||ownableHomes?.active||marine?.riding||airfield?.boarded)return height;
@@ -2100,7 +2099,7 @@ addEventListener('keydown',e=>{if(cityview?.panelOpen||cityview?.riding||adminAc
 await yieldStartup();
 
 function walkable(x,z){
- if(boutique?.active)return boutique.contains(x,z);
+ const boutiqueWalk=boutique?.canWalk(x,z);if(boutiqueWalk!=null)return boutiqueWalk;
  if(brickTreeBlocks(x,z)||hospitalGardenBlocks(x,z))return false;
  const outsideWalk=outsidePerimeterWalkable(x,z);if(outsideWalk===false)return false;
  if(woodlandCabin?.blocks(x,z)||abandonedForestCabin?.blocks(x,z)||mountainLake?.blocks(x,z)||forestRockFormations?.blocks(x,z))return false;
@@ -2139,7 +2138,7 @@ function walkable(x,z){
  if(airfield?.blocks(x,z))return false;
  if(camp?.blocks(x,z,!!activeCar||!!scooters?.riding&&!powersports?.riding))return false;
  if(premier?.blocks(x,z,!!activeCar||!!scooters?.riding&&!powersports?.riding))return false;
- if(boutique?.blocks(x,z)||news?.blocks(x,z))return false;
+ if(news?.blocks(x,z))return false;
  if(bowling?.active)return bowling.contains(x,z);
  if(bowling?.blocks(x,z))return false;
  if(marine?.footprint(x,z))return !scooters?.riding&&!powersports?.riding&&!skate?.riding&&!activeCar&&marine.canWalk(x,z);
@@ -2358,7 +2357,6 @@ function animate(){
   barber.clampCamera(camera.position);
   villas.clampCamera(camera.position,player.x,player.z);
   if(news?.contains(player.x,player.z))news.clampCamera(camera.position);
-  if(boutique.active)boutique.clampCamera(camera.position);
   if(bowling.active)bowling.clampCamera(camera.position);
   if(club.active)club.clampCamera(camera.position);
   if(ownableHomes.active)ownableHomes.clampCamera(camera.position);
@@ -2405,7 +2403,6 @@ function animate(){
  // Prevent the driven car body from obstructing the first-person windshield view.
  if(activeCar&&carCameraViews.interior)activeCar.group.visible=false;
  bowling.updateCamera(camera,dt);
- boutique.updateCamera(camera,dt);
  barber.updateCamera(camera,dt);
  camp.updateCamera(camera);
  airfield.updateCamera(camera);
