@@ -172,7 +172,7 @@ import {createLuxuryVillas} from './luxury-villas.js?v=20261125-fence-v381';
 import {createStyleCuts} from './style-cuts.js?v=20261124-public-doors-v369';
 import {createBusinessCentre} from './business-centre.js?v=20261124-public-doors-v369';
 import {createSkatePark} from './skate-park.js?v=20261119-entrance-steering-v118';
-import {createAirfield} from './airfield.js?v=564';
+import {createAirfield} from './airfield.js?v=566';
 import * as THREE from 'three';
 import {createForestCampground} from './forest-campground.js?v=497';
 import {createPremierHomes} from './premier-homes.js?v=446';
@@ -201,7 +201,7 @@ import {createUniversalInteriors} from './universal-furnished-interiors.js?v=202
 import {addPremiumPlazaFurniture} from './premium-plaza-furniture.js?v=20261121-entry-fix-v198';
 import {addAirDancers} from './air-dancers.js?v=20261120-facing-v184';
 import {createZercondaBeach} from './zerconda-beach.js?v=20261123-waterfront-v271';
-import {createCityMap} from './top-city-map.js?v=552';
+import {createCityMap} from './top-city-map.js?v=566';
 import {addSignatureArchitecture} from './signature-apartment-buildings.js?v=20261119-performance-v147';
 import {addWaterfrontHomes} from './waterfront-ocean-view-homes.js?v=20261123-town-v282';
 import {createOwnableHomes} from './ownable-suburban-homes.js?v=497';
