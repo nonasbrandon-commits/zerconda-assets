@@ -1,3 +1,4 @@
+import {collectOwnedMapHomes} from './owned-home-map.js?v=549';
 import {onStorePaving} from './store-landscaping.js?v=548';
 import {createFountainAmbience} from './fountain-ambience.js?v=539';
 import {createPassingVehicleAudio} from './passing-vehicle-audio.js?v=506';
@@ -64,7 +65,7 @@ import {createStyleCutsGrove} from './style-cuts-grove.js?v=442';
 import {applyPowersportsRiderPose} from './powersports-rider-pose.js?v=20261124-driving-v339';
 import {createCityviewDistrict as createCityviewApartments} from './cityview-district.js?v=487';
 import {createAdminAccount} from './admin-account.js?v=20261125-access-v410';
-import {getManagedPrivateHomes,managePrivateHome} from './private-home-locks.js?v=447';
+import {getManagedPrivateHomes,managePrivateHome,getOwnedHomeMapPoints} from './private-home-locks.js?v=447';
 import {collectHomeLocations} from './home-location-names.js?v=447';
 import {createNeighborhoodResidents} from './neighborhood-residents.js?v=437';
 import {installPremiumGameUI} from './premium-game-ui.js?v=20261124-boardwalk-v314';
@@ -195,7 +196,7 @@ import {createUniversalInteriors} from './universal-furnished-interiors.js?v=202
 import {addPremiumPlazaFurniture} from './premium-plaza-furniture.js?v=20261121-entry-fix-v198';
 import {addAirDancers} from './air-dancers.js?v=20261120-facing-v184';
 import {createZercondaBeach} from './zerconda-beach.js?v=20261123-waterfront-v271';
-import {createCityMap} from './top-city-map.js?v=20261125-campus-v404';
+import {createCityMap} from './top-city-map.js?v=549';
 import {addSignatureArchitecture} from './signature-apartment-buildings.js?v=20261119-performance-v147';
 import {addWaterfrontHomes} from './waterfront-ocean-view-homes.js?v=20261123-town-v282';
 import {createOwnableHomes} from './ownable-suburban-homes.js?v=497';
@@ -1402,7 +1403,7 @@ const roadMap=createRoadMapGeometry(scene,asphalt);
 await yieldStartup();
 roadMap.scan();
 await yieldStartup();
-let mapFacingHeading=0;const cityMap=createCityMap({player,getHeading:()=>mapFacingHeading,getMarkerOwner:()=>freeApartments?.access.identity()??null,getHomes:()=>[...collectHomeLocations({starter:ownableHomes,premier,villas,coastal,apartments:apartmentExteriors,apartmentExperience}),...(cityview?.mapLocations?.()||[])],getRoadPolygons:()=>roadMap.polygons,getLots:()=>realEstate.mapLots(),getNavigation:()=>{const cab=zCabs?.activeCab;if(!cab)return null;return{destination:cab.destination,points:[cab.root.position,...cab.path.points.filter((p,i)=>cab.path.lengths[i]>=cab.progress)]};}});
+let mapFacingHeading=0;const cityMap=createCityMap({player,getHeading:()=>mapFacingHeading,getMarkerOwner:()=>freeApartments?.access.identity()??null,getOwnedHomes:()=>collectOwnedMapHomes({registered:getOwnedHomeMapPoints(),realEstate,apartments:apartmentExteriors,ownedApartment:apartments?.owned,cityview,starter:freeApartments,brickSite:brickApartments?.site}),getHomes:()=>[...collectHomeLocations({starter:ownableHomes,premier,villas,coastal,apartments:apartmentExteriors,apartmentExperience}),...(cityview?.mapLocations?.()||[])],getRoadPolygons:()=>roadMap.polygons,getLots:()=>realEstate.mapLots(),getNavigation:()=>{const cab=zCabs?.activeCab;if(!cab)return null;return{destination:cab.destination,points:[cab.root.position,...cab.path.points.filter((p,i)=>cab.path.lengths[i]>=cab.progress)]};}});
 await yieldStartup();
 
 // Third-person walking avatar: forward-facing, visible from the default camera.
