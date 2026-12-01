@@ -57,12 +57,24 @@ export function applyWindowOutfit(mesh,outfit){
   return true;
  }
  const material=base.clone();
+ const outfitCut=WINDOW_OUTFITS.find(item=>item.id===outfit.id).cut;
+ material.roughness=outfitCut==='jacket'?.48:.83;
  const colors=[outfit.shirt,outfit.pants,outfit.shoes].map(color=>new THREE.Color(color));
  const cut=WINDOW_OUTFITS.findIndex(o=>o.id===outfit.id);
  material.onBeforeCompile=shader=>{
   for(const [i,name] of ['storeTop','storeBottom','storeShoes'].entries())shader.uniforms[name]={value:colors[i]};
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 storeClothFrame; varying vec4 storeCloth;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nstoreCloth=storeClothFrame;');
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+storeCloth=storeClothFrame;
+float garmentY=storeClothFrame.y;
+float armMask=smoothstep(.23,.66,storeClothFrame.w);
+float sleeve=armMask*smoothstep(.51,.565,garmentY);
+float waist=smoothstep(.49,.61,garmentY)*(1.-smoothstep(.76,.83,garmentY));
+float leg=smoothstep(.07,.13,garmentY)*(1.-smoothstep(.48,.55,garmentY))*(1.-armMask);
+float cut=${cut}.0;
+float bulk=(cut==2.0||cut==3.0) ? .017 : (cut==0.0||cut==5.0) ? .009 : .003;
+transformed+=normalize(normal)*(bulk*max(waist,sleeve)+leg*(cut==2.0?.010:cut==4.0?.000:.004));
+`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 storeCloth; uniform vec3 storeTop,storeBottom,storeShoes;')
    .replace('#include <map_fragment>',`#include <map_fragment>
 float x=abs(storeCloth.x),y=storeCloth.y,z=storeCloth.z;
@@ -72,22 +84,40 @@ float cut=${cut}.0;
 bool arms=storeCloth.w>.24;
 bool torso=y>.52&&y<.81&&x<.19&&storeCloth.w>-.22;
 vec3 cloth=storeTop;
-if(cut==1.0&&torso&&y<.585)cloth=vec3(.40,.225,.147);
-if((cut==0.0||cut==5.0)&&torso&&z>0.&&x<max(.025,(y-.57)*.37))
- cloth=vec3(.78,.76,.69);
-if((cut==0.0||cut==5.0)&&torso&&z>0.&&abs(x-max(.025,(y-.57)*.37))<.009)
- cloth*=1.38;
-if(cut==2.0&&torso&&z>0.&&abs(x-.033)<.003&&y>.63)cloth*=.51;
-if((cut==3.0||cut==4.0)&&arms&&z>0.06)cloth=vec3(.64,.66,.67);
-if(arms||torso)diffuseColor.rgb=cloth*weave*(.65+.52*original);
-if(y<.53&&y>.070&&x<.20&&storeCloth.w<.24&&storeCloth.w>-.22){
- vec3 denim=storeBottom;
- if(cut<2.0){
-  denim*=.84+.22*sin(9.*y)+.14*cos(210.*storeCloth.x);
-  if(z>0.&&abs(y-.263)<.009&&abs(x-.065)<.050)denim=mix(denim,vec3(.44,.38,.28),.68);
+bool front=z>0.;
+if(torso&&front){
+ if(cut==0.0||cut==5.0){
+  float opening=max(.014,(y-(cut==0.0?.55:.61))*.45);
+  if(x<opening)cloth=vec3(.78,.76,.70);
+  if(abs(x-opening)<.012)cloth=storeTop*1.65+vec3(.025);
+  if(cut==5.0&&abs(y-.675)<.008&&abs(storeCloth.x-.11)<.028)cloth=vec3(.78);
+  if(abs(y-.632)<.003&&abs(x-.112)<.025)cloth=storeTop*1.38;
  }
- if((cut==3.0||cut==4.0)&&x>.092&&x<.106)denim=vec3(.77,.76,.72);
- diffuseColor.rgb=denim*weave*(.67+.47*original);
+ if(cut==1.0||cut==4.0){
+  if(y<(cut==1.0?.60:.584))cloth=vec3(.43,.267,.18);
+  if(cut==1.0&&x<max(.0,(y-.67)*.48))cloth=vec3(.43,.267,.18);
+  if(cut==1.0&&abs(y-.617-x*.27)<.007)cloth=storeTop*.54;
+ }
+ if(cut==2.0||cut==3.0){
+  float zip=abs(storeCloth.x);
+  if(cut==3.0&&zip<.004)cloth=storeTop*.46;
+  if(cut==2.0&&abs(x-.034)<.004&&y>.665&&y<.754)cloth=storeTop*.52;
+  if(cut==2.0&&y>.55&&y<.606&&x<.115&&abs(y-.55-x*.48)<.007)cloth*=.72;
+ }
+}
+if((cut==3.0||cut==4.0)&&arms&&abs(z-.025)<.010)cloth=vec3(.73,.75,.76);
+if(arms||torso)diffuseColor.rgb=cloth*weave*(.80+.30*original);
+if(y<.53&&y>.070&&x<.20&&storeCloth.w<.24&&storeCloth.w>-.22){
+ vec3 trousers=storeBottom;
+ if(cut<2.0){
+  trousers*=.82+.15*sin(9.*y)+.10*cos(210.*storeCloth.x);
+  float knee=length(vec2((x-.066)/.038,(y-.27)/.012));
+  if(front&&knee<1.22)trousers=mix(trousers,knee<.83?vec3(.42,.25,.17):vec3(.55,.58,.54),.78);
+ }
+ if((cut==3.0||cut==4.0)&&x>.093&&x<.106)trousers=vec3(.77,.76,.72);
+ if(cut==2.0&&x>.087&&y>.332&&y<.419)trousers*=1.19;
+ if(cut==5.0&&front&&abs(x-.064)<.003)trousers*=1.25;
+ diffuseColor.rgb=trousers*weave*(.80+.28*original);
 }
 if(y<.072&&x<.23)diffuseColor.rgb=storeShoes*(.63+.53*original);
 `);

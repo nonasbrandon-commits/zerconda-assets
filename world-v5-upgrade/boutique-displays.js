@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {WINDOW_OUTFITS,createWindowCap} from './fashion-outfits.js?v=588';
+import {WINDOW_OUTFITS,createWindowCap} from './fashion-outfits.js?v=593';
 
 export function createBoutiqueDisplays(parent, {interior=false}={}){
  const root=new THREE.Group();
@@ -9,7 +9,7 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
  const mat=(color,roughness=.64,metalness=.04)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
  const charcoal=mat('#232323'),walnut=mat('#5e402e'),brass=mat('#b68850',.35,.6),porcelain=mat('#e7e2d9',.42);
  const glow=new THREE.MeshBasicMaterial({color:'#ffcb88'}),blue=new THREE.MeshBasicMaterial({color:'#5ab4f3'});
- const rounded=new RoundedBoxGeometry(1,1,1,2,.075),ball=new THREE.SphereGeometry(1,16,12);
+ const rounded=new RoundedBoxGeometry(1,1,1,1,.075),ball=new THREE.SphereGeometry(1,16,12);
  function shape(g,geometry,material,x,y,z,sx,sy,sz){
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);
   mesh.receiveShadow=true;g.add(mesh);return mesh;
@@ -28,22 +28,33 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
  function mannequin(g,outfit){
   const top=mat(outfit.shirt,outfit.cut==='jacket'?.38:.76),pants=mat(outfit.pants,.79),shoes=mat(outfit.shoes,.51);
   const light=mat('#eae5d9'),stitch=mat(new THREE.Color(outfit.shirt).multiplyScalar(1.55));
-  const female=outfit.collection==='Women',waist=female?.27:.32;
+  const female=outfit.collection==='Women',waist=female?.24:outfit.cut==='hoodie'?.34:.30;
+  const denim=outfit.cut==='jacket'||outfit.cut==='wrap';
+  const fitted=outfit.cut==='wrap'||outfit.cut==='active';
+  const cuff=outfit.cut==='hoodie'||outfit.cut==='track';
+  const legProfile=new THREE.LatheGeometry([
+   new THREE.Vector2(.085,0),new THREE.Vector2(cuff?.098:.108,.07),new THREE.Vector2(fitted?.095:.113,.30),
+   new THREE.Vector2(fitted?.111:.124,.51),new THREE.Vector2(cuff?.144:.133,.79),
+   new THREE.Vector2(.144,1.00),new THREE.Vector2(.131,1.07),
+  ],16);
+  const belt=mat('#48342c');
+  const torsoBase=fitted?1.43:1.18;
   const torso=new THREE.LatheGeometry([
    new THREE.Vector2(0,0),new THREE.Vector2(waist,.015),new THREE.Vector2(waist*.94,.16),
    new THREE.Vector2(.37,.48),new THREE.Vector2(.35,.59),new THREE.Vector2(.16,.65),new THREE.Vector2(0,.66),
   ],20);
-  oval(g,0,1.12,0,.30,.20,.17,pants);
+  oval(g,0,1.13,0,.275,.157,.154,pants);
   if(female)oval(g,0,1.36,0,.26,.25,.16,porcelain);
-  shape(g,torso,top,0,female?1.40:1.18,0,1,female?.71:1,.57);
+  shape(g,torso,top,0,torsoBase,0,1,fitted?.68:1,.57);
   oval(g,0,1.89,0,.115,.15,.11,porcelain);
   oval(g,0,2.10,0,.162,.22,.15,porcelain);
   const cap=createWindowCap(outfit);
   if(cap){cap.scale.setScalar(1.34);cap.position.set(0,2.205,0);g.add(cap);}
   for(const s of [-1,1]){
-   const arm=oval(g,s*.385,1.52,0,.102,.35,.104,top);arm.rotation.z=s*.16;
+   const arm=oval(g,s*.376,1.53,0,cuff?.117:fitted?.081:.097,.326,.098,top);arm.rotation.z=s*.16;
    oval(g,s*.442,1.17,.012,.067,.12,.051,porcelain);
-   const leg=oval(g,s*.148,.685,0,.142,.57,.15,pants);leg.rotation.z=s*.039;
+   const leg=shape(g,legProfile,pants,s*.148,.14,0,1,1,1.03);leg.rotation.z=s*.039;
+   if(cuff)oval(g,s*.154,.166,.009,.10,.055,.112,pants);
    box(g,s*.155,.106,.066,.237,.14,.34,shoes);
    box(g,s*.155,.033,.066,.241,.039,.357,light);
    if(outfit.cut==='jacket'||outfit.cut==='formal'){
@@ -53,20 +64,31 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
     box(g,s*.469,1.50,.06,.018,.42,.025,light);
     box(g,s*.262,.67,.09,.020,.74,.025,light);
    }
-   if(outfit.cut==='jacket'||outfit.cut==='wrap'){
-    box(g,s*.146,.62,.135,.145,.045,.025,mat('#8a99a0'));
+   if(denim){
+    const fray=oval(g,s*.155,.62,.133,.081,.036,.018,light);
+    fray.rotation.z=s*.09;
+    oval(g,s*.155,.62,.147,.061,.021,.009,porcelain);
    }
+   if(outfit.cut==='hoodie')box(g,s*.209,.89,.091,.089,.171,.099,pants);
   }
   if(outfit.cut==='jacket'||outfit.cut==='formal'){
    box(g,0,1.58,.19,.15,.38,.028,light);
    for(let i=0;i<3;i++)oval(g,.085,1.22+i*.09,.202,.015,.015,.012,brass);
   }
+  if(denim||outfit.cut==='formal'){
+   box(g,0,1.225,.154,.395,.039,.032,belt);
+   box(g,0,1.226,.18,.061,.039,.015,brass);
+  }
+  if(outfit.cut==='formal')box(g,.163,1.64,.204,.085,.022,.010,light);
   if(outfit.cut==='wrap'){
    const knot=oval(g,0,1.44,.202,.071,.045,.03,top);knot.rotation.z=.35;
   }
-  if(outfit.cut==='hoodie'||outfit.cut==='track'){
+  if(cuff){
    oval(g,0,1.83,-.086,.206,.16,.14,top);
-   for(const x of [-.046,.046])box(g,x,1.67,.201,.015,.24,.014,stitch);
+   if(outfit.cut==='hoodie'){
+    oval(g,0,1.36,.16,.155,.081,.044,top);
+    for(const x of [-.046,.046])box(g,x,1.67,.201,.015,.24,.014,stitch);
+   }else box(g,0,1.51,.215,.012,.56,.012,stitch);
   }
  }
  for(let index=0;index<WINDOW_OUTFITS.length;index++){
@@ -91,7 +113,9 @@ export function createBoutiqueDisplays(parent, {interior=false}={}){
    box(bay,x,2.19,-.62,.27,.49,.106,garment);
    box(bay,x,.69,-.56,.31,.10,.23,garment);
   }
-  box(bay,0,.105,.02,1.09,.18,.76,charcoal);
+  box(bay,0,.105,.02,1.28,.18,.83,charcoal);
+  box(bay,0,.045,.436,1.25,.025,.022,glow);
+  box(bay,0,2.85,-.455,trim-.42,.035,.035,glow);
   box(bay,0,.045,.407,1.1,.045,.027,glow);
   const figure=new THREE.Group();figure.name='Mannequin · '+outfit.name;figure.position.set(0,.19,.02);bay.add(figure);
   mannequin(figure,outfit);
