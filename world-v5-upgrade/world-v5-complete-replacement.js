@@ -819,9 +819,18 @@ function wallSegment(x1,z1,x2,z2){
  for(let pos=0;pos<len;pos+=12){
   const w=Math.min(12,len-pos);
   const cut=EAST_PASSAGE.z-z1-pos;
-  if(x1===618&&x2===618&&cut>1.1&&cut<w-1.1){const left=cut-1.1,right=w-cut-1.1;box(left,WALL_HEIGHT,WALL_THICKNESS,pos+left/2,WALL_HEIGHT/2,0,wallStone,group);box(right,WALL_HEIGHT,WALL_THICKNESS,pos+w-right/2,WALL_HEIGHT/2,0,wallStone,group);box(2.2,WALL_HEIGHT-3.2,WALL_THICKNESS,pos+cut,3.2+(WALL_HEIGHT-3.2)/2,0,wallStone,group);}
+  const eastEntrance=x1===618&&x2===618&&cut>1.1&&cut<w-1.1;
+  if(eastEntrance){
+   const left=cut-1.1,right=w-cut-1.1,openingHeight=3.2;
+   const header=box(w,WALL_HEIGHT-openingHeight,WALL_THICKNESS,pos+w/2,(WALL_HEIGHT+openingHeight)/2,0,wallStone,group);
+   header.name='Continuous east passage wall above door';
+   header.userData.startupEssential=true;
+   box(left,openingHeight,WALL_THICKNESS,pos+left/2,openingHeight/2,0,wallStone,group).userData.startupEssential=true;
+   box(right,openingHeight,WALL_THICKNESS,pos+w-right/2,openingHeight/2,0,wallStone,group).userData.startupEssential=true;
+  }
   else if(x1===-720&&x2===-720&&Math.abs(z1+pos+w/2+612)<.01){const side=(w-2.2)/2;box(side,WALL_HEIGHT,WALL_THICKNESS,pos+side/2,WALL_HEIGHT/2,0,wallStone,group);box(side,WALL_HEIGHT,WALL_THICKNESS,pos+w-side/2,WALL_HEIGHT/2,0,wallStone,group);box(2.2,WALL_HEIGHT-3.2,WALL_THICKNESS,pos+w/2,3.2+(WALL_HEIGHT-3.2)/2,0,wallStone,group);}else if(z1===WALL_OPENING.z&&z2===z1&&Math.abs(x1+pos+w/2-WALL_OPENING.x)<.01){const panel=createDamagedWallPanel(w,WALL_HEIGHT,WALL_THICKNESS,wallStone);panel.position.set(pos+w/2,0,0);group.add(panel);}else box(w,WALL_HEIGHT,WALL_THICKNESS,pos+w/2,WALL_HEIGHT/2,0,wallStone,group);
-  box(w+.03,.32,WALL_THICKNESS+.3,pos+w/2,WALL_HEIGHT+.16,0,wallCap,group);
+  const coping=box(w+.03,.32,WALL_THICKNESS+.3,pos+w/2,WALL_HEIGHT+.16,0,wallCap,group);
+  if(eastEntrance)coping.userData.startupEssential=true;
   box(.15,WALL_HEIGHT,.06,pos, WALL_HEIGHT/2,WALL_THICKNESS/2+.03,wallCap,group);
  }
 }
