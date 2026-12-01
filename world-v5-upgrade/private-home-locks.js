@@ -21,7 +21,7 @@ export function registerPrivateHome({id,label='Private home',code,verifyCode,req
  homes.get(id)?.dispose();let privateRecord=null;let guestOpen=false;let authorized=false,entered=false,pending=false,grantUntil=0,wasInside=false,lastPrivate=false,disposed=false;const inside=()=>isInside?isInside():contains(getPlayer().x,getPlayer().z);if(verifyCode){if(id in stored){delete stored[id];save();}}else if(!validHomePIN(stored[id])){stored[id]=validHomePIN(code)?code:newPIN();save();}
  let keypad=null,ctx=null,canvas=null,lastState='';const buttons=[];
  const canControl=()=>canManage()||!!privateRecord;
- const api={id,label,requiresAccess:!!requestAccess,get manageable(){return canManage()},contains,isPrivate,stop:onStop,get code(){return verifyCode?undefined:stored[id]},get owner(){return authorized?privateRecord?.ownerRole:null},get authorized(){return authorized||guestOpen||hasAccess()},get locked(){return isPrivate()&&!api.authorized},get inside(){return inside()},
+ const api={id,label,mapTarget:target,requiresAccess:!!requestAccess,get manageable(){return canManage()},contains,isPrivate,stop:onStop,get code(){return verifyCode?undefined:stored[id]},get owner(){return authorized?privateRecord?.ownerRole:null},get authorized(){return authorized||guestOpen||hasAccess()},get locked(){return isPrivate()&&!api.authorized},get inside(){return inside()},
  tryCode(value){if(!validHomePIN(value))return false;const grant=record=>{if(!record)return false;privateRecord=typeof record==='object'?record:null;authorized=true;pending=false;entered=inside();grantUntil=performance.now()+60000;return true;};if(verifyCode)return Promise.resolve(verifyCode(value)).then(grant,()=>false);return grant(value===stored[id]);},
  setCode(value){if(verifyCode||!validHomePIN(value))return false;stored[id]=value;save();guestOpen=false;authorized=false;pending=true;onMessage(label+' code saved.');return true;},
  request(grant){if(requestAccess){if(hasAccess()){grant?.();return true;}return requestAccess(grant);}if(!isPrivate()||guestOpen||authorized||inside()){grant?.();return true;}showPanel(api,grant);return false;},
@@ -42,3 +42,5 @@ export function updatePrivateHomes(){for(const h of homes.values())h.update();}
 
 export function getManagedPrivateHomes(){return [...homes.values()].filter(h=>h.manageable).map(h=>({id:h.id,label:h.label}));}
 export function managePrivateHome(id){const h=homes.get(id);if(h?.manageable)h.manage();}
+
+export function getOwnedHomeMapPoints(){return [...homes.values()].filter(home=>home.manageable&&home.isPrivate()).flatMap(home=>{const point=home.mapTarget?.();return point?[{...point,id:home.id}]:[];});}
