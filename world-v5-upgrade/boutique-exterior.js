@@ -1,3 +1,4 @@
+import {createBoutiqueDisplays} from './boutique-displays.js?v=588';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {FontLoader} from 'three/addons/loaders/FontLoader.js';
@@ -30,9 +31,9 @@ export function createBoutiqueExterior(parent){
   const cx=side*7.55;box(9.5,.18,.24,cx,.35,.12,frame);box(9.5,.16,.24,cx,4.47,.12,frame);
   for(let k=0;k<3;k++){const x=cx+(k-1)*3.15;box(2.98,3.92,.035,x,2.4,.12,glass);for(const dx of[-1.55,1.55])box(.085,4,.14,x+dx,2.4,.18,frame);}
   box(9.3,3.8,.12,cx,2.4,-2.6,charcoal);box(9.3,.12,2.7,cx,.25,-1.25,wood);box(9.3,.035,.05,cx,4.16,-2.45,warm);
-  // Actual 3D clothing display silhouettes inside each window.
-  for(let k=0;k<3;k++){const x=cx+(k-1)*2.5,cloth=M([0xb6a58f,0x526b65,0xb78374][(k+(side>0?1:0))%3]);const torso=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),cloth);torso.position.set(x,1.7,-1.1);torso.scale.set(.31,.48,.20);root.add(torso);for(const s of[-1,1]){const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.10,.40,4,10),cloth);sleeve.position.set(x+s*.34,1.67,-1.1);sleeve.rotation.z=s*.12;root.add(sleeve);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.10,.64,4,10),frame);leg.position.set(x+s*.15,.87,-1.1);root.add(leg);}const head=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),silver);head.position.set(x,2.29,-1.1);head.scale.y=1.25;root.add(head);box(.9,.10,.75,x,.36,-1.1,stone,true);}
+
  }
+ createBoutiqueDisplays(root);
  for(const x of[-3.0,3.0]){box(.30,4.7,.45,x,2.35,.16,frame);box(.035,2.8,.04,x,2.8,.41,warm);}const doorLeaves=[];let doorGap=0;for(const side of[-1,1]){const group=new THREE.Group();group.name='Automatic boutique door';group.userData.keepDoor=true;group.position.x=side*1.4;root.add(group);const part=(w,h,d,x,y,z,m)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);group.add(mesh)};part(2.78,4.35,.04,0,2.25,.18,glass);for(const x of[-1.39,1.39])part(.055,4.43,.12,x,2.25,.20,frame);for(const y of[.055,4.445])part(2.8,.055,.12,0,y,.20,frame);part(.055,.85,.12,-side*1.15,2.15,.32,gold);doorLeaves.push({group,side});}for(const yy of[.03,4.5])box(5.8,.10,.20,0,yy,.24,frame);
 
  box(14.3,.24,3.6,0,4.95,1.6,frame);box(14.0,.055,3.45,0,4.795,1.6,wood);for(let i=-6;i<=6;i++)box(.025,.01,3.45,i,4.76,1.6,charcoal);box(14.35,.035,.04,0,4.87,3.42,warm);

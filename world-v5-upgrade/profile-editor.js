@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import {CLOTHING_CATALOG} from './clothing-boutique.js?v=20261119-entrance-steering-v118';
+import {CLOTHING_CATALOG} from './clothing-boutique.js?v=588';
 import {HAIR_STYLES,HAIR_COLORS} from './hair-styles.js?v=20261117-style-cuts-v88';
 import {residentProfiles} from './resident-profiles.js?v=20261118-residents-v97';
-import {createRealisticHuman} from './player-human.js?v=20261121-fast-start-v205';
+import {createRealisticHuman} from './player-human.js?v=588';
 export const PROFILE_WARDROBE={allUnlocked:true,starterOutfits:2};
 const palette=['#151515','#ffffff','#9a9d9b','#a88e6d','#2b4566','#0069c5','#b51820'];
 function icon(kind,color='#253d50',accent='#e4e6e1'){
@@ -28,7 +28,7 @@ export function renderProfileEditor(panel,{name,onSaveName,getAppearance,onAppea
  function field(text,e){const l=node('label','',text,left);e.setAttribute('aria-label',text);l.append(e);return e;}
  const nameInput=field('Display Name',document.createElement('input'));nameInput.type='text';nameInput.value=name;nameInput.maxLength=32;
  function select(text,options,value,fn){const e=document.createElement('select');for(const [v,t]of options)e.add(new Option(t,v));e.value=value;e.onchange=()=>fn(e.value);return field(text,e);}
- function looks(){const all=CLOTHING_CATALOG.filter(o=>o.collection===(draft.gender==='female'?'Women':'Men'));return PROFILE_WARDROBE.allUnlocked?all:all.slice(0,PROFILE_WARDROBE.starterOutfits-1);}
+ function looks(){const all=CLOTHING_CATALOG.filter(o=>o.id.startsWith('window-')||o.collection===(draft.gender==='female'?'Women':'Men'));return PROFILE_WARDROBE.allUnlocked?all:all.slice(0,PROFILE_WARDROBE.starterOutfits-1);}
  function nativeOutfit(){const p=residentProfiles.find(p=>'resident-'+p.id===draft.model);draft.outfit={...draft.outfit,native:true,id:'native',name:p?.outfit||'Original Outfit',collection:draft.gender==='female'?'Women':'Men'};if(draft.model==='reference-hero-v180')Object.assign(draft.outfit,{shirt:'#151515',pants:'#f4f4f1',shoes:'#ffffff',shorts:true,tee:true});draft.hair.style='original';}
  select('Gender',[['male','Male'],['female','Female']],draft.gender,v=>{draft.gender=v;draft.model=v==='female'?'resident-0':'reference-hero-v180';nativeOutfit();refreshSelects();loadPreview();renderWardrobe();});
  const modelSelect=select('Character & Outfit',[],draft.model,v=>{draft.model=v;nativeOutfit();refreshSelects();loadPreview();renderWardrobe();});
