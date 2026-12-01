@@ -1,3 +1,4 @@
+import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=551';
 import {brickNorthSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=550';
 import {collectOwnedMapHomes} from './owned-home-map.js?v=550';
 import {onStorePaving} from './store-landscaping.js?v=548';
@@ -197,7 +198,7 @@ import {createUniversalInteriors} from './universal-furnished-interiors.js?v=202
 import {addPremiumPlazaFurniture} from './premium-plaza-furniture.js?v=20261121-entry-fix-v198';
 import {addAirDancers} from './air-dancers.js?v=20261120-facing-v184';
 import {createZercondaBeach} from './zerconda-beach.js?v=20261123-waterfront-v271';
-import {createCityMap} from './top-city-map.js?v=550';
+import {createCityMap} from './top-city-map.js?v=551';
 import {addSignatureArchitecture} from './signature-apartment-buildings.js?v=20261119-performance-v147';
 import {addWaterfrontHomes} from './waterfront-ocean-view-homes.js?v=20261123-town-v282';
 import {createOwnableHomes} from './ownable-suburban-homes.js?v=497';
@@ -603,7 +604,7 @@ function authoredGroundHeightAt(x,z){
  return Number.isFinite(height)?height:GROUND_LEVEL;
 }
 // Exterior modules and sidewalk slabs may overlap at their physical edges.
-function groundHeightAt(x,z){if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z);if(mountainY!==null)return mountainY;
+function groundHeightAt(x,z){if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z), ridgeY=ridgeHeight(x,z);if(ridgeY!==null||mountainY!==null)return Math.max(ridgeY??0,mountainY??0);
  const estateY=realEstate?.heightAt(x,z);if(estateY!==null&&estateY!==undefined)return estateY;
  let height=authoredGroundHeightAt(x,z);
  if(barber?.active||office?.active||apartmentExperience?.active||bowling?.active||boutique?.active||club?.active||ownableHomes?.active||marine?.riding||airfield?.boarded)return height;
@@ -846,7 +847,7 @@ const wilderness=createWildernessLandscape(scene);
 await yieldStartup();
 
 const hiddenForestPassage=createHiddenForestPassage(scene,{wallMaterial:wallStone,getPlayer:()=>player,onStop:()=>{keys.clear();townControls.stop();movement.vx=movement.vz=movement.wheelImpulse=0;}});
-const perimeterForest=createPerimeterForest(scene,{grass});const mountainWilderness=createMountainWilderness(scene);mountainLake=createMountainLake(scene);abandonedForestCabin=createAbandonedForestCabin(scene);woodlandCabin=createAbandonedForestCabin(scene,{site:{x:-686,z:-1120},compact:true,withTruck:false});carvedForestTree=createCarvedForestTree(scene,{forest:perimeterForest});
+const perimeterForest=createPerimeterForest(scene,{grass});const mountainWilderness=createMountainWilderness(scene);createPerimeterMountains(scene,grass);mountainLake=createMountainLake(scene);abandonedForestCabin=createAbandonedForestCabin(scene);woodlandCabin=createAbandonedForestCabin(scene,{site:{x:-686,z:-1120},compact:true,withTruck:false});carvedForestTree=createCarvedForestTree(scene,{forest:perimeterForest});
 await yieldStartup();
 forestGravelRoads=createForestGravelRoads(scene);
 await yieldStartup();
@@ -2062,6 +2063,7 @@ addEventListener('keydown',e=>{if(cityview?.panelOpen||cityview?.riding||adminAc
 await yieldStartup();
 
 function walkable(x,z){
+ const outsideWalk=outsidePerimeterWalkable(x,z);if(outsideWalk===false)return false;
  if(woodlandCabin?.blocks(x,z)||abandonedForestCabin?.blocks(x,z)||mountainLake?.blocks(x,z)||forestRockFormations?.blocks(x,z))return false;
  const servicesWalk=servicesCenter?.canWalk(x,z,!!activeCar||!!scooters?.riding||!!powersports?.riding||!!marine?.riding);if(servicesWalk!==null&&servicesWalk!==undefined)return servicesWalk;if(sanitation?.blocks(x,z))return false;
  if(apartmentGardens?.blocks(x,z))return false;if(forestCheckpoint?.blocks(x-36,z))return false;const starterWalk=freeApartments?.canWalk(x,z,!!activeCar||!!scooters?.riding||!!powersports?.riding||!!marine?.riding);if(starterWalk!==null&&starterWalk!==undefined)return starterWalk;const stairWalk=brickApartments?.canWalk(x,z,!!activeCar||!!scooters?.riding||!!powersports?.riding||!!marine?.riding);if(stairWalk!==null&&stairWalk!==undefined)return stairWalk;const accessWalk=venueAccessRoads?.canWalk(x,z);if(accessWalk)return true;if(beachKate?.blocks(x,z)||brickApartments?.blocks(x,z))return false;const cvWalk=cityview?.canWalk(x,z);if(cvWalk!==null&&cvWalk!==undefined)return cvWalk;const mountainWalk=mountainWalkable(x,z);if(mountainWalk!==null)return !activeCar&&!scooters?.riding&&!powersports?.riding&&mountainWalk;const secretWalk=hiddenForestPassage.canWalk(x,z);if(secretWalk!==null)return !activeCar&&!scooters?.riding&&!powersports?.riding&&secretWalk;if(extraForestBlocks(x,z))return false;const bowlPortal=bowling?.portalWalk(x,z);if(bowlPortal!==null&&bowlPortal!==undefined)return bowlPortal;
@@ -2114,6 +2116,7 @@ function walkable(x,z){
   if(coffeeShop.canWalk(x,z)===false)return false;
   if(coffeeShop.isInside(x,z))return !activeCar&&!powersports?.riding&&!scooters?.riding&&!skate?.riding;
  const mountainWallApproach=x>=-835&&x<=-721.5&&z>=-990&&z<=-270&&!activeCar&&!scooters?.riding&&!powersports?.riding&&!marine?.riding;
+ if(outsideWalk===true)return !activeCar&&!scooters?.riding&&!powersports?.riding&&!skate?.riding&&!marine?.riding;
  if((x< -718.5&&!mountainWallApproach)||x>616.5||z< -1396.5||z>(Math.abs(x)<165?248:242))return false;
  // No movement around the submerged perimeter: shoreline outside the central beach is impassable.
  if(z>234&&Math.abs(x)>260)return false;
