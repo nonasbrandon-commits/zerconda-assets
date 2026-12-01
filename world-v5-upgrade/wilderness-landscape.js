@@ -1,4 +1,4 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=570';
+import {applyAlpineSurface} from './alpine-surface.js?v=572';
 import {mountainHeightAt,MOUNTAIN_BOUNDS} from './mountain-wilderness.js?v=20261124-trails-v307';
 import {installTreeBreeze} from './tree-breeze.js?v=20261121-forest-airfield-v193';
 import {scatterNaturalBoulders} from './forest-natural-details.js?v=20261121-forest-airfield-v193';
@@ -22,13 +22,13 @@ export function wildernessHeight(x,z){
  const warp=(fbm(x*.003,z*.003)-.5)*105;
  let h=0;for(const [px,pz,ph,rx,rz]of peaks){const dx=(x+warp-px)/rx,dz=(z-warp*.48-pz)/rz;const r=Math.sqrt(dx*dx+dz*dz);h=Math.max(h,ph*Math.exp(-r*r*1.1));}
  const ridges=1-Math.abs(fbm(x*.012,z*.012)*2-1);
- const folds=Math.pow(1-Math.abs(Math.sin(x*.025+z*.008+fbm(x*.006,z*.006)*12)),2);
+ const folds=Math.pow(fbm((x+z*.30)*.011,z*.006),2);
  const distantHills=smooth(650,1800,outside)*(18+fbm(x*.0015,z*.0015)*65);
  // A broken summit and stepped granite shoulders replace the rounded western mound.
  const western=smooth(720,900,-x)*(1-smooth(260,470,Math.abs(z+350)));
  let westernRidge=0;
  if(western>0){for(const [px,pz,height,rx,rz]of [[-1080,-390,445,235,240],[-930,-325,275,175,220],[-1200,-510,330,205,190]]){const dx=(x-px)/rx,dz=(z-pz)/rz,r=Math.hypot(dx,dz);const crest=height*Math.exp(-r*r*1.55);westernRidge=Math.max(westernRidge,crest);}const erosion=fbm(x*.018,z*.018),gullies=Math.pow(1-Math.abs(Math.sin(x*.042+z*.018+fbm(x*.01,z*.01)*9)),5);westernRidge*=.88+erosion*.22;westernRidge-=gullies*westernRidge*.13;const band=westernRidge/38,ledge=Math.floor(band)+smooth(.48,.86,band%1);westernRidge=THREE.MathUtils.lerp(westernRidge,ledge*38,.82)*western;}
- const original=rise*(distantHills+Math.max(0,h*(.69+.35*ridges)-folds*h*.16)+(fbm(x*.018,z*.018)-.3)*h*.12+fbm(x*.005,z*.005)*12)-.22;
+ const original=rise*(distantHills+Math.max(0,h*(.69+.35*ridges)-folds*h*.25)+(fbm(x*.018,z*.018)-.3)*h*.12+fbm(x*.005,z*.005)*12)-.22;
  const oldHeight=Math.max(original,rise*westernRidge-.22),b=MOUNTAIN_BOUNDS,cx=THREE.MathUtils.clamp(x,b.x0,b.x1),cz=THREE.MathUtils.clamp(z,b.z0,b.z1),distance=Math.hypot(x-cx,z-cz);
  if(distance<80){const h=mountainHeightAt(cx,cz)-4;return THREE.MathUtils.lerp(h,oldHeight,smooth(0,80,distance));}
  if(x>=-850&&x<=-720&&Math.abs(z+612)<28)return -.22;
