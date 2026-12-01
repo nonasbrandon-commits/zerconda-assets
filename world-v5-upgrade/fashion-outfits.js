@@ -72,8 +72,9 @@ float sleeve=armMask*smoothstep(.51,.565,garmentY);
 float waist=smoothstep(.49,.61,garmentY)*(1.-smoothstep(.76,.83,garmentY));
 float leg=smoothstep(.07,.13,garmentY)*(1.-smoothstep(.48,.55,garmentY))*(1.-armMask);
 float cut=${cut}.0;
-float bulk=(cut==2.0||cut==3.0) ? .017 : (cut==0.0||cut==5.0) ? .009 : .003;
-transformed+=normalize(normal)*(bulk*max(waist,sleeve)+leg*(cut==2.0?.010:cut==4.0?.000:.004));
+float bulk=cut==2.0 ? .027 : cut==3.0 ? .020 : (cut==0.0||cut==5.0) ? .015 : .004;
+float folds=.0018*sin(118.*garmentY+26.*abs(storeClothFrame.x))*max(waist,sleeve);
+transformed+=normalize(normal)*(bulk*max(waist,sleeve)+folds+leg*(cut==2.0?.013:cut==4.0?.001:.007));
 `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 storeCloth; uniform vec3 storeTop,storeBottom,storeShoes;')
    .replace('#include <map_fragment>',`#include <map_fragment>
@@ -103,9 +104,12 @@ if(torso&&front){
   if(cut==3.0&&zip<.004)cloth=storeTop*.46;
   if(cut==2.0&&abs(x-.034)<.004&&y>.665&&y<.754)cloth=storeTop*.52;
   if(cut==2.0&&y>.55&&y<.606&&x<.115&&abs(y-.55-x*.48)<.007)cloth*=.72;
+  if(cut==2.0&&y>.55&&y<.614&&x<.115&&y<.57+x*.34)cloth*=.87;
+  if(y>.528&&y<.549)cloth*=.75+.13*cos(storeCloth.x*780.);
  }
 }
 if((cut==3.0||cut==4.0)&&arms&&abs(z-.025)<.010)cloth=vec3(.73,.75,.76);
+if(arms&&y<.665&&y>.53)cloth*=.93+.09*sin(y*290.+x*47.);
 if(arms||torso)diffuseColor.rgb=cloth*weave*(.80+.30*original);
 if(y<.53&&y>.070&&x<.20&&storeCloth.w<.24&&storeCloth.w>-.22){
  vec3 trousers=storeBottom;
@@ -113,6 +117,8 @@ if(y<.53&&y>.070&&x<.20&&storeCloth.w<.24&&storeCloth.w>-.22){
   trousers*=.82+.15*sin(9.*y)+.10*cos(210.*storeCloth.x);
   float knee=length(vec2((x-.066)/.038,(y-.27)/.012));
   if(front&&knee<1.22)trousers=mix(trousers,knee<.83?vec3(.42,.25,.17):vec3(.55,.58,.54),.78);
+  if(abs(x-.108)<.003)trousers=mix(trousers,vec3(.49,.36,.21),.46);
+  if(front&&y>.413&&y<.476)trousers*=.93+.11*sin(420.*y+42.*x);
  }
  if((cut==3.0||cut==4.0)&&x>.093&&x<.106)trousers=vec3(.77,.76,.72);
  if(cut==2.0&&x>.087&&y>.332&&y<.419)trousers*=1.19;

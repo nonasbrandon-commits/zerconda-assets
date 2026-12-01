@@ -1,4 +1,5 @@
-import {createRealisticHuman} from './player-human.js?v=593';
+import {styleClair} from './clair-uniform.js?v=600';
+import {createRealisticHuman} from './player-human.js?v=600';
 import {registerTownAction} from './town-interactions.js?v=20261117-touch-v75';
 
 const greeting='Welcome to Thread & Coast! Look around and let me know if you have any questions.';
@@ -60,7 +61,7 @@ export function addBoutiqueClair(parent,worldOrigin,onMessage){
  return function update(player,inside,dt){
   const distance=Math.hypot(player.x-position.x,player.z-position.z);
   if(distance<24&&!actor){
-   actor=createRealisticHuman({modelUrl:'./assets/citizen-20-v196.glb',initialOutfit:{native:true}});
+   actor=createRealisticHuman({modelUrl:'./assets/citizen-20-v196.glb',initialOutfit:{native:true},onReady:()=>styleClair(actor.root)});
    actor.root.position.set(-.8,0,-11.12);
    actor.root.userData.npcIdentity='Clair';
    actor.root.userData.cameraPassThrough=true;
