@@ -1,5 +1,6 @@
+import {brickTreeBlocks,createBrickLandscaping} from './brick-landscaping.js?v=554';
 import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable} from './perimeter-mountains.js?v=552';
-import {brickNorthSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=550';
+import {brickNorthSite, brickEastSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=554';
 import {collectOwnedMapHomes} from './owned-home-map.js?v=550';
 import {onStorePaving} from './store-landscaping.js?v=548';
 import {createFountainAmbience} from './fountain-ambience.js?v=539';
@@ -43,8 +44,8 @@ import {createCharacterViews} from './character-views.js?v=20261125-views-v418';
 import {createTownCharacterInstall} from './town-character-install.js?v=437';
 import {enhanceMajorSurfaces} from './surface-detail.js?v=20261125-graphics-v410';
 import {createRenderingUpgrade} from './rendering-upgrade.js?v=437';
-import {createStarterApartments} from './starter-apartments.js?v=550';
-import {createBrickApartmentsExterior} from './brick-apartments-exterior.js?v=553';
+import {createStarterApartments} from './starter-apartments.js?v=554';
+import {createBrickApartmentsExterior} from './brick-apartments-exterior.js?v=554';
 import {createVenueAccessRoads} from './venue-access-roads.js?v=20261125-store-driveway-v419';
 import {createGunsAmmoStore} from './zerconda-guns-ammo.js?v=548';
 import {createWeaponGame} from './weapon-game.js?v=20261125-held-v418';
@@ -1072,7 +1073,7 @@ await yieldStartup();
 
 BOOT('Building the hospital and apartments');
 BOOT('Preparing apartment exteriors');await new Promise(resolve=>setTimeout(resolve,0));
-brickApartments=combineBrickExteriors(...[undefined,brickNorthSite].map(site=>createBrickApartmentsExterior(scene,{site,walkMaterial:paving,lobbyOpening:true})));venueAccessRoads=createVenueAccessRoads(scene,{asphalt,paving,curb});
+brickApartments=combineBrickExteriors(...[undefined,brickNorthSite,brickEastSite].map(site=>createBrickApartmentsExterior(scene,{site,walkMaterial:paving,lobbyOpening:true})));createBrickLandscaping(scene);venueAccessRoads=createVenueAccessRoads(scene,{asphalt,paving,curb});
 BOOT('Preparing the tag warehouse');await new Promise(resolve=>setTimeout(resolve,0));
 canopyVenue=createCanopyVenue(scene,{roadMaterial:asphalt,getPlayer:()=>player,onFace:heading=>{yaw=heading;},registerAction:registerTownAction,stopMovement:()=>{keys.clear();movement.vx=0;movement.vz=0;movement.wheelImpulse=0;sittingSeat=null;},canEnter:()=>!activeCar&&!scooters?.riding&&!powersports?.riding&&!marine?.riding});
 await yieldStartup();
@@ -1972,7 +1973,7 @@ const kateConversation=createKateConversation({getPlayer:()=>player,getKate:()=>
 BOOT('Preparing forest detail');
 BOOT('Preparing forest ground cover');await new Promise(resolve=>setTimeout(resolve,0));
 const forestGroundCover=createForestGroundCover(scene,{getTreePoints:()=>[...mountainTreePoints(),...(northernForest?.trees||[]),...(perimeterForest?.trees||[])],getPlayer:()=>player,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!onStorePaving(x,z,r+.5)&&!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS});
-const forestShrubs=createForestShrubs(scene,{getPlayer:()=>player,canRustle:()=>!document.hidden&&!activeCar&&!marine?.riding&&!scooters?.riding&&!powersports?.riding&&!airfield?.boarded&&!zCabs?.riding&&!freeApartments?.active&&!cityview?.active,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!onStorePaving(x,z,r+.5)&&!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS,inForest:forestGroundCover.inForest,getStructures:()=>{const boxes=forestStructureBounds();for(const g of [brickApartments?.root,brickApartments?.northRoot,gunStore?.root,hospital?.root,canopyVenue?.root])if(g)boxes.push(new THREE.Box3().setFromObject(g));return boxes;}});
+const forestShrubs=createForestShrubs(scene,{getPlayer:()=>player,canRustle:()=>!document.hidden&&!activeCar&&!marine?.riding&&!scooters?.riding&&!powersports?.riding&&!airfield?.boarded&&!zCabs?.riding&&!freeApartments?.active&&!cityview?.active,getRoadPolygons:()=>roadMap.pavedPolygons,getForestSegments:()=>[...(northernForest?.segments||[]),...(camp?.trailSegments||[]).map(([ax,az,bx,bz])=>({ax,az,bx,bz,width:3.2}))],getHeight:(x,z)=>mountainHeightAt(x,z)??.02,canPlace:(x,z,r=0)=>!onStorePaving(x,z,r+.5)&&!woodlandCabin?.blocks(x,z)&&!(Math.abs(x+686)<5&&Math.abs(z+1120)<6)&&!abandonedForestCabin?.blocks(x,z)&&!(Math.abs(x+930)<5&&Math.abs(z+685)<6)&&mountainLakeDistance(x,z)>1.35+r/16&&!nearMountainTrail(x,z,.65+r)&&!forestRockFormations?.blocks(x,z)&&(!cabinCarvedTree||Math.hypot(x-cabinCarvedTree.tree.x,z-cabinCarvedTree.tree.z)>r+3),mobile:MOBILE||LOW_GRAPHICS,inForest:forestGroundCover.inForest,getStructures:()=>{const boxes=forestStructureBounds();for(const g of [brickApartments?.root,brickApartments?.northRoot,brickApartments?.eastRoot,gunStore?.root,hospital?.root,canopyVenue?.root])if(g)boxes.push(new THREE.Box3().setFromObject(g));return boxes;}});
 await yieldStartup();
 BOOT('Preparing military grounds');await new Promise(resolve=>setTimeout(resolve,0));
 militaryBase=createMilitaryBase(scene,{getPlayer:()=>player,hasClearance:militaryAccess.hasClearance,onAccessRequest:militaryAccess.request,onStop:()=>{keys.clear();townControls.stop();movement.vx=movement.vz=0;},canUseTower:()=>!adminTransport?.active&&!activeCar&&!zCabs?.riding,onTeleport:(x,y,z)=>{player.x=x;player.z=z;keys.clear();townControls.stop();movement.vx=movement.vz=0;yaw=0;pitch=0;avatar.position.set(x,y,z);camera.position.set(x,y+1.68,z);},onMessage:m=>townControls.notify(m),onReject:(x,z)=>{player.x=x;player.z=z;movement.vx=0;movement.vz=0;keys.clear();townControls.stop();}});
@@ -2063,6 +2064,7 @@ addEventListener('keydown',e=>{if(cityview?.panelOpen||cityview?.riding||adminAc
 await yieldStartup();
 
 function walkable(x,z){
+ if(brickTreeBlocks(x,z))return false;
  const outsideWalk=outsidePerimeterWalkable(x,z);if(outsideWalk===false)return false;
  if(woodlandCabin?.blocks(x,z)||abandonedForestCabin?.blocks(x,z)||mountainLake?.blocks(x,z)||forestRockFormations?.blocks(x,z))return false;
  const servicesWalk=servicesCenter?.canWalk(x,z,!!activeCar||!!scooters?.riding||!!powersports?.riding||!!marine?.riding);if(servicesWalk!==null&&servicesWalk!==undefined)return servicesWalk;if(sanitation?.blocks(x,z))return false;
