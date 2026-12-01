@@ -27,7 +27,7 @@ export function createStarterHomeAccess({isAdmin, getAuthenticatedAccount = () =
   try { saved = JSON.parse(storage.getItem(key)); } catch {}
   const buildingId = user.provider === 'existing-admin' ? 'brick-south' :
    user.buildingId ?? saved?.buildingId ??
-   (user.provider === 'browser' && parseInt(user.id.slice(-1), 16) % 2 ? 'brick-north' : 'brick-south');
+   (user.provider === 'browser' ? ['brick-south','brick-north','brick-east'][parseInt(user.id.slice(-8),16)%3] || 'brick-south' : 'brick-south');
   if (saved?.ownerId === user.id && saved.buildingId === buildingId) {
    records.set(user.id, saved);
    return saved;

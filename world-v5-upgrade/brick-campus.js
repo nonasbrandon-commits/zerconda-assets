@@ -4,21 +4,32 @@ export const brickNorthSite = {
  entry: { x: -632, z: -526 }
 };
 
-export function combineBrickExteriors(south, north) {
+export const brickEastSite = {
+ id:'brick-east', name:'Brick Apartments East', x:-587, z:-518, width:34, depth:20,
+ height:45.4, facing:-1, entry:{x:-605,z:-518}
+};
+
+export function brickBuildingName(id) {
+ return [brickNorthSite,brickEastSite].find(site=>site.id===id)?.name || 'Brick Apartments';
+}
+
+export function combineBrickExteriors(...buildings) {
+ const [south,north,east]=buildings;
  return {
-  root: south.root, northRoot: north.root, site: south.site, buildings: [south, north],
-  heightAt: (x, z) => south.heightAt(x, z) ?? north.heightAt(x, z),
-  canWalk: (x, z, vehicle) => south.canWalk(x, z, vehicle) ?? north.canWalk(x, z, vehicle),
-  blocks: (x, z) => south.blocks(x, z) || north.blocks(x, z)
+  root:south.root,northRoot:north.root,eastRoot:east.root,site:south.site,buildings,
+  heightAt: (x, z) => buildings.map(b=>b.heightAt(x,z)).find(v=>v!=null) ?? null,
+  canWalk: (x, z, vehicle) => buildings.map(b=>b.canWalk(x,z,vehicle)).find(v=>v!=null) ?? null,
+  blocks: (x, z) => buildings.some(b=>b.blocks(x,z))
  };
 }
 
-export function combineStarterApartments(south, north) {
- const current = () => south.active || south.riding ? south : north.active || north.riding ? north : south;
- const access = south.access;
+export function combineStarterApartments(...buildings) {
+ const current=()=>buildings.find(b=>b.active||b.riding)||buildings[0];
+ const access=buildings[0].access;
+ const assigned=()=>buildings.find(b=>(b.site.id||"brick-south")===access.provision().buildingId)||buildings[0];
  return {
   access,
-  get homeSite() { return access.provision().buildingId === brickNorthSite.id ? brickNorthSite : south.site; },
+  get homeSite() { return assigned().site; },
   get root() { return current().root; },
   get mode() { return current().mode; },
   get active() { return current().active; },
@@ -26,18 +37,18 @@ export function combineStarterApartments(south, north) {
   get homeRecord() { return access.provision(); },
   get ownerLabel() { return current().ownerLabel; },
   visitMine() {
-   const target = access.provision().buildingId === brickNorthSite.id ? north : south;
-   (target === south ? north : south).leave();
+   const target = assigned();
+   for(const building of buildings)if(building!==target&&(building.active||building.riding))building.leave();
    target.visitMine();
   },
   leave(teleport) {
    const active = current();
-   (active === south ? north : south).leave();
+   for(const building of buildings)if(building!==active&&(building.active||building.riding))building.leave();
    active.leave(teleport);
   },
-  update(dt) { south.update(dt); north.update(dt); },
-  canWalk(x, z, vehicle) { return current().mode === 'home' ? current().canWalk(x, z, vehicle) : south.canWalk(x, z, vehicle) ?? north.canWalk(x, z, vehicle); },
-  heightAt(x, z) { return current().mode === 'home' ? current().heightAt(x, z) : south.heightAt(x, z) ?? north.heightAt(x, z); },
+  update(dt) { for(const building of buildings)building.update(dt); },
+  canWalk(x, z, vehicle) { return current().mode === 'home' ? current().canWalk(x, z, vehicle) : buildings.map(b=>b.canWalk(x,z,vehicle)).find(v=>v!=null) ?? null; },
+  heightAt(x, z) { return current().mode === 'home' ? current().heightAt(x, z) : buildings.map(b=>b.heightAt(x,z)).find(v=>v!=null) ?? null; },
   nearestSeat(...args) { return current().nearestSeat(...args); },
   cameraRootAt(...args) { return current().cameraRootAt(...args); },
   resolveCamera(...args) { return current().resolveCamera(...args); },
