@@ -1,5 +1,6 @@
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
+const MAX_FOUNTAIN_GAIN=.009;
 const museumFountain={x:-346,z:-124,radius:4.75},plazaFountain={x:48,z:48,radius:10.95};
 
 export function fountainAmbienceGain(player,sources){
@@ -70,7 +71,7 @@ export function createFountainAmbience({documentRef=globalThis.document,contextF
     const locations=[];
     if(museum)locations.push(museumFountain);
     if(plaza)locations.push(plazaFountain);
-    wanted=fountainAmbienceGain(player,locations)*.078;
+    wanted=fountainAmbienceGain(player,locations)*MAX_FOUNTAIN_GAIN;
    }
    if(!context)return;
    if(wanted>.0001){

@@ -8,7 +8,7 @@ import {createPerimeterMountains, ridgeHeight, outsidePerimeterWalkable, eastFor
 import {brickNorthSite, brickEastSite, combineBrickExteriors, combineStarterApartments} from './brick-campus.js?v=554';
 import {collectOwnedMapHomes} from './owned-home-map.js?v=550';
 import {onStorePaving} from './store-landscaping.js?v=548';
-import {createFountainAmbience} from './fountain-ambience.js?v=539';
+import {createFountainAmbience} from './fountain-ambience.js?v=571';
 import {createPassingVehicleAudio} from './passing-vehicle-audio.js?v=506';
 import {createApartmentCouple} from './apartment-couple.js?v=504';
 import {createBeachAmbience} from './beach-ambience.js?v=469';
