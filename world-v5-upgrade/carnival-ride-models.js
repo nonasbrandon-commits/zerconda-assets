@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createRealisticHuman} from './realistic-human.js?v=20261118-ride-attendants-v95';
+import {createRealisticHuman} from './realistic-human.js?v=582';
 export function createCarnivalRideModels(){
  const root=new THREE.Group();root.name='Detailed staffed seaside rides';const mat=(c,metal=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:metal>.3?.3:.65,metalness:metal});const gold=mat(0xcaa052,.65),cream=mat(0xf4e5c2),red=mat(0x9b3443,.2),teal=mat(0x26636d,.25),steel=mat(0x66818b,.7),wood=mat(0x846044),dark=mat(0x263641),mirror=new THREE.MeshStandardMaterial({color:0xa9c3c2,metalness:.85,roughness:.14}),warm=new THREE.MeshBasicMaterial({color:0xffe2a4}),blue=new THREE.MeshBasicMaterial({color:0x9adce3}),seatMat=mat(0x914653),paint=[cream,mat(0x986f51),mat(0xc6c4b8),mat(0x68564f)],cabinPaint=[red,teal,mat(0xb89345,.2),mat(0x62577e,.2)];
  const add=(g,geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};const box=(g,w,h,d,x,y,z,m)=>add(g,new THREE.BoxGeometry(w,h,d),m,x,y,z);const cyl=(g,r,h,x,y,z,m)=>add(g,new THREE.CylinderGeometry(r,r,h,32),m,x,y,z);const sphere=(g,r,x,y,z,m)=>add(g,new THREE.SphereGeometry(r,12,10),m,x,y,z);
@@ -28,9 +28,33 @@ export function createCarnivalRideModels(){
  // Boarding platforms, queue rails and control podiums are grounded in the midway.
  box(root,3.5,.2,4.0,253,1.55,152.1,cream);for(let i=0;i<5;i++)box(root,3.5,.3*(i+1),.68,253,.16+.15*(i+1),157.5-i*.68,steel);for(const x of [250.8,255.2])beam(root,[x,1.2,158],[x,2.6,152],.045,steel);
  for(const [x,z]of [[210.7,160.6],[257.5,158.4]]){box(root,.9,1.0,.7,x,.66,z-1,teal);const controls=box(root,1.0,.12,.8,x,1.2,z-1,steel);controls.rotation.x=.16;for(let j=0;j<3;j++)sphere(root,.06,x-.25+j*.25,1.3,z-1,j===0?red:gold);}
- const gates={};for(const [type,x,z]of [['carousel',207,159],['wheel',253,156.5]]){const gate=new THREE.Group();gate.position.set(x-.9,.16,z);root.add(gate);box(gate,1.8,.08,.08,.9,1.0,0,gold);for(let i=0;i<6;i++)box(gate,.045,.9,.045,.12+i*.3,.55,0,steel);gates[type]=gate;}
+ const rail=new THREE.Group();rail.name='Carousel perimeter safety railing';root.add(rail);
+ const radius=10,gap=Math.asin(1.08/radius),segments=62;
+ const railPoint=(angle,y)=>[207+Math.sin(angle)*radius,y,149+Math.cos(angle)*radius];
+ for(let i=0;i<=segments;i++){
+  const angle=gap+i*(2*Math.PI-2*gap)/segments;
+  const [x,,z]=railPoint(angle,0);
+  const post=i===0||i===segments;
+  box(rail,post?.105:.056,1.02,post?.105:.056,x,.67,z,steel);
+  if(i===segments)continue;
+  const next=gap+(i+1)*(2*Math.PI-2*gap)/segments;
+  beam(rail,railPoint(angle,1.17),railPoint(next,1.17),.041,gold);
+  beam(rail,railPoint(angle,.39),railPoint(next,.39),.022,steel);
+ }
+ const gates={};for(const [type,x,z]of [['carousel',207,159],['wheel',253,156.5]]){const gate=new THREE.Group();const width=type==='carousel'?2.16:1.8;
+ gate.name=type==='carousel'?'Carousel attendant boarding gate':'Ferris wheel boarding gate';
+ gate.position.set(x-width/2,.16,type==='carousel'?149+Math.sqrt(100-1.08**2):z);
+ root.add(gate);
+ box(gate,width,.08,.08,width/2,1.0,0,gold);
+ box(gate,width,.045,.045,width/2,.24,0,steel);
+ for(let i=0;i<6;i++)box(gate,.045,.9,.045,.13+i*(width-.26)/5,.55,0,steel);gates[type]=gate;}
  batch(root);
- const operators=[];for(const [type,x,z,color]of [['carousel',210.7,160.6,0x975260],['wheel',257.5,158.4,0x397578]]){const wrapper=new THREE.Group();wrapper.position.set(x,.155,z);wrapper.rotation.y=-Math.PI/2;root.add(wrapper);const human=createRealisticHuman({shirt:color,pants:0x39464c});wrapper.add(human.root);operators.push({type,x,z,wrapper,human});}
- function setPose(type,angle,bob=0,open=false,selected=0){if(type==='carousel'){rotor.rotation.y=angle;horses.forEach(({h,a})=>h.position.y=1.85+Math.sin(bob*2+a)*.18);}else{wheelRotor.rotation.z=angle;gondolas.forEach(({g,a,gate},i)=>{g.position.set(Math.cos(a)*10.5,Math.sin(a)*10.5,0);g.rotation.z=-angle;gate.rotation.y=open&&i===selected?-1.55:0;});}gates[type].rotation.y=open?-1.55:0;}
- return{root,carousel,rotor,wheel,wheelRotor,horses,gondolas,operators,setPose,update(dt){operators.forEach(o=>o.human.update(dt,0));},pose(type,index){root.updateMatrixWorld(true);const p=type==='wheel'?new THREE.Vector3(0,-.9,.25):new THREE.Vector3(-.1,.52,0);(type==='wheel'?gondolas[index].g:horses[index].h).localToWorld(p);return p;}};
+ const operators=[];for(const [type,x,z,color]of [['carousel',210.7,160.6,0x975260],['wheel',257.5,158.4,0x397578]]){const wrapper=new THREE.Group();wrapper.position.set(x,.155,z);wrapper.rotation.y=-Math.PI/2;root.add(wrapper);const human=createRealisticHuman({shirt:color,pants:0x39464c,attendantFit:true});wrapper.add(human.root);operators.push({type,x,z,wrapper,human});}
+ let carouselGateTarget=0;
+ function setPose(type,angle,bob=0,open=false,selected=0){if(type==='carousel'){rotor.rotation.y=angle;horses.forEach(({h,a})=>h.position.y=1.85+Math.sin(bob*2+a)*.18);}else{wheelRotor.rotation.z=angle;gondolas.forEach(({g,a,gate},i)=>{g.position.set(Math.cos(a)*10.5,Math.sin(a)*10.5,0);g.rotation.z=-angle;gate.rotation.y=open&&i===selected?-1.55:0;});}if(type==='carousel')carouselGateTarget=open?1.55:0;
+ else gates[type].rotation.y=open?-1.55:0;}
+ return{root,carousel,rotor,wheel,wheelRotor,horses,gondolas,operators,gates,setPose,
+ get carouselGateOpen(){return gates.carousel.rotation.y>1.43;},
+ get carouselGateClosed(){return gates.carousel.rotation.y<.06;},
+ update(dt){gates.carousel.rotation.y=THREE.MathUtils.damp(gates.carousel.rotation.y,carouselGateTarget,12,dt);operators.forEach(o=>o.human.update(dt,0));},pose(type,index){root.updateMatrixWorld(true);const p=type==='wheel'?new THREE.Vector3(0,-.9,.25):new THREE.Vector3(-.1,.52,0);(type==='wheel'?gondolas[index].g:horses[index].h).localToWorld(p);return p;}};
 }
