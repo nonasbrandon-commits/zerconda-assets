@@ -40,7 +40,7 @@ export function addOverpassSign(parent,x,y,z,facing){
  line('Zerconda',69,112);
  line('Pedestrian Overpass',171,72);
  const map=new THREE.CanvasTexture(textureCanvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
- place(new THREE.PlaneGeometry(11.7,.83),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}),0,.08,.231);
+ place(new THREE.PlaneGeometry(11.7,.83),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}),0,.08,.260);
  for(const side of [-1,1])place(new THREE.BoxGeometry(1.61,.026,.028),neon,side*5.31,.127,.233);
  place(new THREE.BoxGeometry(4.15,.019,.026),neon,0,-.303,.233);
  place(new THREE.BoxGeometry(2.17,.020,.024),neon,0,.65,.233);
