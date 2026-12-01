@@ -1,3 +1,4 @@
+import {addMannequinHead} from './boutique-fixtures.js?v=602';
 import * as THREE from 'three';
 
 const views = {
@@ -40,11 +41,9 @@ export function mountOutfitViews(figure, outfit, fallback){
  rig.add(plane);
 
  const porcelain=new THREE.MeshStandardMaterial({color:'#d8d5cf',roughness:.58});
- const head=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),porcelain);
- head.scale.set(.105,.156,.102);head.position.y=2.038;
+ addMannequinHead(rig,porcelain,{y:2.03,height:.157,width:style==='studio'?.095:.109,depth:.108});
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.057,.071,.145,14),porcelain);
- neck.position.y=1.895;
- rig.add(head,neck);
+ neck.position.y=1.895;rig.add(neck);
  if(style!=='formal'){
   const textile=new THREE.MeshStandardMaterial({color:'#212226',roughness:.87});
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.110,18,9,0,Math.PI*2,0,Math.PI/2),textile);
