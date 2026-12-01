@@ -1,7 +1,13 @@
 import {addMannequinHead} from './boutique-fixtures.js?v=603';
 import * as THREE from 'three';
 
+const fullFigureViews={
+ leather:[0,-45,-90,-135,180,90],
+ scarlet:[0,-45,-90,-135,180,90],
+ hoodie:[0,45,90,135,180,-90],
+};
 const views = {
+ ...fullFigureViews,
  track: [0, 45, 90, 135, 180, -90],
  studio: [0, -45, -90, -135, 180, 90],
  formal: [0, 45, 90, 180, 135, -90],
@@ -11,7 +17,8 @@ const atlases = new Map();
 
 function loadAtlas(style){
  if(!atlases.has(style)){
-  const url=new URL('./boutique-'+style+'-views-v601.webp',import.meta.url);
+  const version=Object.hasOwn(fullFigureViews,style)?604:601;
+  const url=new URL('./boutique-'+style+'-views-v'+version+'.webp',import.meta.url);
   atlases.set(style,loader.loadAsync(url.href).then(map=>{
    map.colorSpace=THREE.SRGBColorSpace;
    map.anisotropy=4;
@@ -30,7 +37,8 @@ export function mountOutfitViews(figure, outfit, fallback){
  rig.name=outfit.name+' reference display';
  rig.userData.dynamicBoutiqueDisplay=true;
  figure.add(rig);
- const clothHeight=1.91;
+ const fullFigure=Object.hasOwn(fullFigureViews,style);
+ const clothHeight=fullFigure?2.23:1.91;
  const plane=new THREE.Mesh(
   new THREE.PlaneGeometry(clothHeight*160/352,clothHeight),
   new THREE.MeshStandardMaterial({roughness:.88,alphaTest:.45,side:THREE.DoubleSide}),
@@ -40,16 +48,18 @@ export function mountOutfitViews(figure, outfit, fallback){
  plane.visible=false;
  rig.add(plane);
 
- const porcelain=new THREE.MeshStandardMaterial({color:'#d8d5cf',roughness:.58});
- addMannequinHead(rig,porcelain,{y:2.03,height:.157,width:style==='studio'?.095:.109,depth:.108});
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.057,.071,.145,14),porcelain);
- neck.position.y=1.895;rig.add(neck);
- if(style!=='formal'){
-  const textile=new THREE.MeshStandardMaterial({color:'#212226',roughness:.87});
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.110,18,9,0,Math.PI*2,0,Math.PI/2),textile);
-  cap.position.set(0,2.108,0);cap.scale.y=.82;rig.add(cap);
-  const visor=new THREE.Mesh(new THREE.SphereGeometry(1,14,7),textile);
-  visor.scale.set(.103,.010,.089);visor.position.set(0,2.096,.079);rig.add(visor);
+ if(!fullFigure){
+  const porcelain=new THREE.MeshStandardMaterial({color:'#d8d5cf',roughness:.58});
+  addMannequinHead(rig,porcelain,{y:2.03,height:.157,width:style==='studio'?.095:.109,depth:.108});
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.057,.071,.145,14),porcelain);
+  neck.position.y=1.895;rig.add(neck);
+  if(style!=='formal'){
+   const textile=new THREE.MeshStandardMaterial({color:'#212226',roughness:.87});
+   const cap=new THREE.Mesh(new THREE.SphereGeometry(.110,18,9,0,Math.PI*2,0,Math.PI/2),textile);
+   cap.position.set(0,2.108,0);cap.scale.y=.82;rig.add(cap);
+   const visor=new THREE.Mesh(new THREE.SphereGeometry(1,14,7),textile);
+   visor.scale.set(.103,.010,.089);visor.position.set(0,2.096,.079);rig.add(visor);
+  }
  }
  rig.visible=false;
 

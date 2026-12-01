@@ -1,5 +1,5 @@
 import {addDisplayStock,addMannequinHead} from './boutique-fixtures.js?v=603';
-import {mountOutfitViews} from './boutique-outfit-views.js?v=603';
+import {mountOutfitViews} from './boutique-outfit-views.js?v=604';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {WINDOW_OUTFITS,createWindowCap} from './fashion-outfits.js?v=600';
