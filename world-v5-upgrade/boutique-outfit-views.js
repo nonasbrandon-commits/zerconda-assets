@@ -1,4 +1,4 @@
-import {addMannequinHead} from './boutique-fixtures.js?v=603';
+import {addMannequinHead} from './boutique-fixtures.js?v=607';
 import * as THREE from 'three';
 
 const fullFigureViews={

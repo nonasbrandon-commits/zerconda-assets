@@ -6,7 +6,8 @@ const greeting='Welcome to Thread & Coast! Look around and let me know if you ha
 const recording=new URL('./clair-welcome-v596.mp3',import.meta.url);
 
 export function addBoutiqueClair(parent,worldOrigin,onMessage){
- const position={x:worldOrigin.x-.8,z:worldOrigin.z-11.12};
+ const station={x:-.49,z:-10.96};
+ const position={x:worldOrigin.x+station.x,z:worldOrigin.z+station.z};
  const button=document.createElement('button');
  button.textContent='Hear Clair’s welcome';
  button.style.display='none';
@@ -62,7 +63,7 @@ export function addBoutiqueClair(parent,worldOrigin,onMessage){
   const distance=Math.hypot(player.x-position.x,player.z-position.z);
   if(distance<24&&!actor){
    actor=createRealisticHuman({modelUrl:'./assets/citizen-20-v196.glb',initialOutfit:{native:true},onReady:()=>styleClair(actor.root)});
-   actor.root.position.set(-.8,0,-11.12);
+   actor.root.position.set(station.x,0,station.z);
    actor.root.userData.npcIdentity='Clair';
    actor.root.userData.cameraPassThrough=true;
    parent.add(actor.root);

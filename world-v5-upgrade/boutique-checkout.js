@@ -151,6 +151,7 @@ export function addBoutiqueCheckout(parent,box,batch){
   }
  }
  const counter={x:0,z:-10,w:9.4,d:1.51};
+ const counterStart=root.children.length;
  block(9.16,1.06,1.24,0,.56,counter.z,dark);
  block(9.40,.13,1.51,0,1.15,counter.z,stone);
  block(9.34,.034,.043,0,1.084,counter.z+.668,light);
@@ -198,6 +199,16 @@ export function addBoutiqueCheckout(parent,box,batch){
   block(.18,.045,.29,x,1.237,counter.z-.53,dark);
   block(.145,.004,.245,x,1.262,counter.z-.53,screen);
  }
+ const station=new THREE.Group();
+ station.name='Clair’s checkout counter';
+ for(const piece of root.children.slice(counterStart)){
+  piece.position.z-=counter.z;
+  station.add(piece);
+ }
+ batch(station);
+ station.position.z=counter.z;
+ station.scale.set(.74,.82,.86);
+ root.add(station);
  batch(root);
- return counter;
+ return {...counter,w:counter.w*station.scale.x,d:counter.d*station.scale.z};
 }
