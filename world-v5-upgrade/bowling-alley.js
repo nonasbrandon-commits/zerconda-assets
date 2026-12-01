@@ -2,7 +2,7 @@ import {createBowlingConsoles} from './bowling-console.js?v=20261123-play-v265';
 import {joinTrailSurfaces} from './trail-surfaces.js?v=20261118-area-travel-v110';
 import {addBowlingLaneFinish} from './bowling-lane-finish.js?v=20261123-walkin-v265';
 import {createDisplayBowlingBall} from './bowling-ball-display.js?v=20261123-floor-v261';
-import {createBowlingLounge} from './bowling-lounge.js?v=20261123-walkin-v265';
+import {createBowlingLounge} from './bowling-lounge.js?v=581';
 import {GROUND_LEVEL} from './ground-level.js?v=20261119-level-ground-v117';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
