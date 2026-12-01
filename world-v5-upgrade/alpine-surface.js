@@ -47,6 +47,14 @@ vec3 slate=vec3(.089,.124,.153)*mix(.44,1.66,grain)*(1.0-textureFissure*.44);
 vec3 foothills=vec3(.070,.104,.083)*mix(.68,1.37,grain);
 vec3 snowRock=vec3(.53,.63,.73)*mix(.62,1.13,grain);
 diffuseColor.rgb=mix(mix(slate,foothills,forest),snowRock,snow);
+float sheer=smoothstep(.47,.82,scarp)*(1.0-smoothstep(210.0,295.0,alpinePosition.y));
+vec2 strike=vec2(alpinePosition.x+alpinePosition.y*.19,alpinePosition.z-alpinePosition.y*.27);
+float columns=alpineNoise(vec3(strike*.244,alpinePosition.y*.014));
+float cleavage=alpineNoise(vec3(strike*.78,alpinePosition.y*.038));
+float seams=smoothstep(.65,.88,columns*.73+cleavage*.27);
+vec3 limestone=mix(vec3(.102,.111,.116),vec3(.265,.202,.139),smoothstep(.27,.78,broad));
+limestone*=mix(.52,1.57,grain)*(1.0-seams*.70);
+diffuseColor.rgb=mix(diffuseColor.rgb,limestone,sheer*.90);
 vec2 groundXZ=alpinePosition.xz;
 float eastWoods=smoothstep(650.0,663.0,groundXZ.x)*(1.0-smoothstep(880.0,920.0,groundXZ.x))*
  smoothstep(-1350.0,-1310.0,groundXZ.y)*(1.0-smoothstep(116.0,151.0,groundXZ.y))*
@@ -68,7 +76,7 @@ if(eastWoods>.001){
 #endif
 `);
  };
- material.customProgramCacheKey=()=> 'zerconda-alpine-surface-v577';
+ material.customProgramCacheKey=()=> 'zerconda-alpine-surface-v578';
  material.needsUpdate=true;
  return material;
 }
