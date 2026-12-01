@@ -1,4 +1,6 @@
-import {applyAlpineSurface} from './alpine-surface.js?v=565';
+import {applyAlpineSurface} from './alpine-surface.js?v=570';
+import {upgradePineMeshes} from './realistic-forest-pines.js?v=20261121-forest-airfield-v193';
+import {treeOverlapsRoad} from './tree-road-clearance.js?v=20261118-clear-roads-v112';
 import * as THREE from 'three';
 
 export const ridgeLimits = {west: -1070, east: 968, north: -1748, shore: 175};
@@ -35,7 +37,63 @@ export function outsidePerimeterWalkable(x,z) {
  return Math.hypot(dx,dz)*.5 < .93;
 }
 
-export function createPerimeterMountains(scene, grassMaterial) {
+// The eastern wilderness mesh uses this grid and triangle split. Sample the
+// visible triangles so the player and the trees meet the same ground.
+export function eastForestGround(x,z,wildernessHeight) {
+ if(x<=wall.east+37||x>east||z<wall.north+50||z>=shore)return null;
+ const x0=568.9,z0=-1348.9,dx=(1750-x0)/90,dz=(350-z0)/70;
+ const u=(x-x0)/dx,v=(z-z0)/dz,i=Math.floor(u),j=Math.floor(v);
+ const a=u-i,b=v-j,left=x0+i*dx,top=z0+j*dz;
+ const upperRight=wildernessHeight(left+dx,top),lowerLeft=wildernessHeight(left,top+dz);
+ const ground=a+b<=1
+  ? (1-a-b)*wildernessHeight(left,top)+a*upperRight+b*lowerLeft
+  : (a+b-1)*wildernessHeight(left+dx,top+dz)+(1-b)*upperRight+(1-a)*lowerLeft;
+ return Math.max(.03,ground,ridgeHeight(x,z)??0);
+}
+
+function addEastForest(root,wildernessHeight) {
+ const trees=[];
+ let seed=646;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const spacing=matchMedia('(pointer:coarse)').matches?16:13;
+ for(let row=-1347;row<150;row+=spacing){
+  for(let column=660;column<east-23;column+=spacing){
+   const x=column+(random()-.5)*spacing*.8,z=row+(random()-.5)*spacing*.8;
+   const height=random()<.7?15+random()*15:4+random()*9;
+   if(!outsidePerimeterWalkable(x,z)||treeOverlapsRoad(x,z,height*.22+1))continue;
+   // Keep both the terrace and the eastbound creek corridor clear.
+   if((x<663&&Math.abs(z+657)<15)||Math.abs(z+Math.max(0,x-610)*.075)<18)continue;
+   const y=eastForestGround(x,z,wildernessHeight);
+   if(y===null)continue;
+   const slope=Math.hypot(
+    eastForestGround(x+2,z,wildernessHeight)-eastForestGround(x-2,z,wildernessHeight),
+    eastForestGround(x,z+2,wildernessHeight)-eastForestGround(x,z-2,wildernessHeight)
+   )/4;
+   if(slope>.92||(slope>.58&&random()<.6))continue;
+   trees.push({x,y,z,height,turn:random()*Math.PI*2,shade:.70+random()*.30});
+  }
+ }
+ const crowns=new THREE.InstancedMesh(undefined,undefined,trees.length);
+ const trunks=new THREE.InstancedMesh(undefined,undefined,trees.length);
+ crowns.name='East foothill forest canopy';
+ trunks.name='East foothill forest trunks';
+ const dummy=new THREE.Object3D(),color=new THREE.Color();
+ trees.forEach(({x,y,z,height,turn,shade},i)=>{
+  dummy.position.set(x,y-.12,z);
+  dummy.rotation.y=turn;
+  dummy.scale.set(height,height,height);
+  dummy.updateMatrix();
+  crowns.setMatrixAt(i,dummy.matrix);
+  crowns.setColorAt(i,color.setRGB(shade*.89,shade,shade*.83));
+  dummy.position.y+=height*.5;
+  dummy.updateMatrix();
+  trunks.setMatrixAt(i,dummy.matrix);
+ });
+ upgradePineMeshes(crowns,trunks);
+ root.add(crowns,trunks);
+}
+
+export function createPerimeterMountains(scene, grassMaterial, wildernessHeight) {
  const root = new THREE.Group();
  root.name = 'Perimeter Mountains and foothills';
  scene.add(root);
@@ -69,6 +127,7 @@ export function createPerimeterMountains(scene, grassMaterial) {
  tile(west+apron,east-apron,north+apron,wall.north,false);
  tile(west+apron,wall.west,wall.north,shore,false);
  tile(wall.east,east-apron,wall.north,shore,false);
+ if(wildernessHeight)addEastForest(root,wildernessHeight);
  return root;
 }
 
