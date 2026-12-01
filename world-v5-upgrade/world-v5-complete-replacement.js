@@ -181,7 +181,7 @@ import * as THREE from 'three';
 import {createForestCampground} from './forest-campground.js?v=497';
 import {createPremierHomes} from './premier-homes.js?v=446';
 import {createZercondaNews} from './zerconda-news.js?v=20261125-daily-v421';
-import {createClothingBoutique} from './clothing-boutique.js?v=588';
+import {createClothingBoutique} from './clothing-boutique.js?v=589';
 import {createBowlingAlley} from './bowling-alley.js?v=581';
 import {createScooterRentals} from './electric-scooter-rentals.js?v=20261124-public-doors-v369';
 import {createSeasidePier} from './seaside-pier.js?v=563';
@@ -611,7 +611,7 @@ function authoredGroundHeightAt(x,z){
  return Number.isFinite(height)?height:GROUND_LEVEL;
 }
 // Exterior modules and sidewalk slabs may overlap at their physical edges.
-function groundHeightAt(x,z){if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z), ridgeY=eastForestGround(x,z,wildernessHeight)??ridgeHeight(x,z);if(ridgeY!==null||mountainY!==null)return Math.max(ridgeY??0,mountainY??0);
+function groundHeightAt(x,z){if(boutique?.active)return boutique.heightAt(x,z);if(apartmentExperience?.active){const floorY=apartmentExperience.heightAt(x,z);if(floorY!==null&&floorY!==undefined)return floorY;}const bridgeY=eastsideGolf?.overpasses.heightAt(x,z);if(bridgeY!==null&&bridgeY!==undefined)return bridgeY;const cabinY=woodlandCabin?.heightAt(x,z)??abandonedForestCabin?.heightAt(x,z);if(cabinY!==null&&cabinY!==undefined)return cabinY;const mountainY=mountainHeightAt(x,z), ridgeY=eastForestGround(x,z,wildernessHeight)??ridgeHeight(x,z);if(ridgeY!==null||mountainY!==null)return Math.max(ridgeY??0,mountainY??0);
  const estateY=realEstate?.heightAt(x,z);if(estateY!==null&&estateY!==undefined)return estateY;
  let height=authoredGroundHeightAt(x,z);
  if(barber?.active||office?.active||apartmentExperience?.active||bowling?.active||boutique?.active||club?.active||ownableHomes?.active||marine?.riding||airfield?.boarded)return height;
@@ -2100,6 +2100,7 @@ addEventListener('keydown',e=>{if(cityview?.panelOpen||cityview?.riding||adminAc
 await yieldStartup();
 
 function walkable(x,z){
+ if(boutique?.active)return boutique.contains(x,z);
  if(brickTreeBlocks(x,z)||hospitalGardenBlocks(x,z))return false;
  const outsideWalk=outsidePerimeterWalkable(x,z);if(outsideWalk===false)return false;
  if(woodlandCabin?.blocks(x,z)||abandonedForestCabin?.blocks(x,z)||mountainLake?.blocks(x,z)||forestRockFormations?.blocks(x,z))return false;
@@ -2138,7 +2139,6 @@ function walkable(x,z){
  if(airfield?.blocks(x,z))return false;
  if(camp?.blocks(x,z,!!activeCar||!!scooters?.riding&&!powersports?.riding))return false;
  if(premier?.blocks(x,z,!!activeCar||!!scooters?.riding&&!powersports?.riding))return false;
- if(boutique?.active)return boutique.contains(x,z);
  if(boutique?.blocks(x,z)||news?.blocks(x,z))return false;
  if(bowling?.active)return bowling.contains(x,z);
  if(bowling?.blocks(x,z))return false;
