@@ -32,8 +32,10 @@ export function attachStarterProfileHead(root, replacement) {
   depths[vertex] = depth;
   distances[vertex] = depth - .001 - 1.6*Math.max(0, Math.abs(point.x) - .074);
  }
- const remaining = clipBodyNeck(body.geometry, distances, depths);
+ const Attribute = body.geometry.attributes.position.constructor;
+ const remaining = clipStarterSurface(body.geometry,distances,{starterNeckDepth:new Attribute(depths,1)},1000);
  if (!remaining) return false;
+ remaining.userData.starterNeckClipped=true;
 
  const geometry = part.geometry.clone().applyMatrix4(part.matrixWorld);
  body.geometry = remaining;
@@ -147,7 +149,7 @@ function fitNeckToBody(root,body,geometry,firstSeamVertex,skull) {
  geometry.computeBoundingSphere();
 }
 
-function clipBodyNeck(geometry, distances, depths) {
+export function clipStarterSurface(geometry, distances, extraAttributes, minimumRemoved) {
  const seam = [];
  const kept = [];
  const edges = new Map();
@@ -180,11 +182,10 @@ function clipBodyNeck(geometry, distances, depths) {
   }
   for (let corner = 1; corner + 1 < face.length; corner++) kept.push(face[0],face[corner],face[corner+1]);
  }
- if (removed < 1000 || !seam.length) return null;
+ if (removed < minimumRemoved || !seam.length) return null;
 
  const clipped = geometry.clone();
- const Attribute = geometry.attributes.position.constructor;
- const attributes = {...geometry.attributes, starterNeckDepth: new Attribute(depths, 1)};
+ const attributes = {...geometry.attributes,...extraAttributes};
  const count = originalCount + seam.length;
  for (const [name, original] of Object.entries(attributes)) {
   const size = original.itemSize;
@@ -216,7 +217,6 @@ function clipBodyNeck(geometry, distances, depths) {
   }
  }
  clipped.setIndex(kept);
- clipped.userData.starterNeckClipped=true;
  return clipped;
 }
 
