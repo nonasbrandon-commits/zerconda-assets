@@ -3,8 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v97';
 import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
-import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js';
-import { fitStarterWatch } from './starter-profile-watch.js?v=20261205-anatomy-arm';
+import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js?v=20261205-beard-join';
+import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
 import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-relaxed-reference';
 import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-relaxed-reference';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
@@ -18,6 +18,9 @@ import {
 } from './uploaded-profile-characters.js?v=20261205-clean-scan-style';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
+const wornItemsKey = 'zerconda-worn-items-v1';
+const starterWatchGrantedKey = 'zerconda-starter-watch-v1';
+const starterWatchItem = { id: 'watch', color: '#222930' };
 const heroModel = 'reference-hero-v180';
 const casualAssets = '../realistic-assets/characters/casual-human/';
 const choices = [
@@ -73,6 +76,41 @@ export function readMobileAppearance() {
     }
   } catch { /* A blocked storage API does not prevent opening Profile. */ }
   return defaults;
+}
+
+function readWornItems(value) {
+  try {
+    const items = JSON.parse(value);
+    if (items && typeof items === 'object' && !Array.isArray(items)) return items;
+  } catch { /* A malformed item list can be reopened. */ }
+  return {};
+}
+
+function starterWatchIsEquipped() {
+  try {
+    const worn = readWornItems(localStorage.getItem(wornItemsKey));
+    return worn.watch?.id === 'watch' || localStorage.getItem(starterWatchGrantedKey) !== '1';
+  } catch { return true; }
+}
+
+function saveProfileValues(updates) {
+  const written = [];
+  try {
+    for (const [key, value] of updates) {
+      const before = localStorage.getItem(key);
+      if (before === value) continue;
+      localStorage.setItem(key, value);
+      written.push([key, before]);
+    }
+  } catch (error) {
+    for (const [key, before] of written.reverse()) {
+      try {
+        if (before === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, before);
+      } catch { /* Storage may have become unavailable during the save. */ }
+    }
+    throw error;
+  }
 }
 
 async function loadGlb(path, signal) {
@@ -370,7 +408,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     } else if (portrait && appearance.model === 'profile-4') {
       poseMaleProfileStance({ root }, OPTION_FOUR_STANDING_STANCE);
     }
-    if (watch) fitStarterWatch(root, watch);
+    if (watch && fitStarterWatch(root, watch)) setStarterWatchVisible(root, starterWatchIsEquipped());
     const height = Number(appearance.details.height);
     if (Number.isFinite(height) && height > 0) root.scale.setScalar(THREE.MathUtils.clamp(height, 64, 78) * .0254 / 1.86);
     let active = 'idle';
@@ -440,6 +478,8 @@ let activeProfile;
 export function openMobileProfile({ onAppearanceChange, onClose, renderer: sharedRenderer } = {}) {
   if (activeProfile) return activeProfile;
   const original = readMobileAppearance();
+  const originalWatchEquipped = starterWatchIsEquipped();
+  let watchEquipped = originalWatchEquipped;
   let draft = original, avatar, loading, resize, closed = false, yaw = 0, pointer;
   const dialog = makeElement('dialog', '', document.body);
   dialog.className = 'mobile-plaza-profile';
@@ -466,21 +506,40 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
   for (const [text, angle] of [['Front', 0], ['Side', Math.PI / 2], ['Back', Math.PI]]) {
     viewButton(text, controls, () => { yaw = angle; present(); });
   }
+  const watchButton = viewButton('Remove Watch', dialog, () => {
+    watchEquipped = !watchEquipped;
+    syncWatch();
+    present();
+    syncSave();
+  });
   const scanCredit = makeElement('p', '', dialog);
   scanCredit.className = 'profile-scan-credit';
   const footer = makeElement('footer', '', dialog);
   const save = viewButton('Save changes', footer, () => {
     let saved;
+    const watchChanged = watchEquipped !== originalWatchEquipped;
     try {
       const latest = readMobileAppearance();
-      // Preserve unrelated live profile state if another tab changed it.
-      saved = { ...latest, model: draft.model, gender: draft.gender, outfit: { ...latest.outfit, ...draft.outfit }, hair: { ...latest.hair, ...draft.hair }, details: { ...latest.details, ...draft.details } };
-      if (!uploadedProfileCharacter(draft.model)) delete saved.outfit.scanOverrides;
-      localStorage.setItem(appearanceKey, JSON.stringify(saved));
+      saved = latest;
+      const updates = [];
+      if (draft !== original) {
+        // Preserve unrelated live profile state if another tab changed it.
+        saved = { ...latest, model: draft.model, gender: draft.gender, outfit: { ...latest.outfit, ...draft.outfit }, hair: { ...latest.hair, ...draft.hair }, details: { ...latest.details, ...draft.details } };
+        if (!uploadedProfileCharacter(draft.model)) delete saved.outfit.scanOverrides;
+        updates.push([appearanceKey, JSON.stringify(saved)]);
+      }
+      if (watchChanged) {
+        const worn = readWornItems(localStorage.getItem(wornItemsKey));
+        if (watchEquipped) worn.watch = starterWatchItem;
+        else delete worn.watch;
+        updates.push([wornItemsKey, JSON.stringify(worn)], [starterWatchGrantedKey, '1']);
+      }
+      saveProfileValues(updates);
     } catch {
-      status.textContent = 'The browser could not save this character.';
+      status.textContent = 'The browser could not save your profile.';
       return;
     }
+    if (watchChanged) window.dispatchEvent(new Event('zerconda-inventory-change'));
     dialog.close();
     onAppearanceChange?.(saved);
   });
@@ -503,6 +562,16 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
   const previewPixels = new THREE.Vector4();
   let renderer = sharedRenderer;
   let ownsRenderer = false;
+
+  function syncWatch() {
+    watchButton.hidden = draft.model !== heroModel;
+    watchButton.disabled = !avatar || !setStarterWatchVisible(avatar.root, watchEquipped);
+    watchButton.textContent = watchEquipped ? 'Remove Watch' : 'Equip Starter Watch';
+  }
+
+  function syncSave() {
+    save.disabled = !avatar || (draft === original && watchEquipped === originalWatchEquipped);
+  }
 
   function present() {
     if (!renderer || !avatar || closed) return;
@@ -546,7 +615,6 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
     loading = new AbortController();
     const { signal } = loading;
     viewport.dataset.ready = 'false';
-    save.disabled = true;
     retry.hidden = true;
     status.textContent = 'Loading character…';
     const credit = profileModelAssetCredit(draft.model);
@@ -554,6 +622,8 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
     if (credit) writeUploadedCharacterCredit(scanCredit, credit);
     avatar?.dispose();
     avatar = null;
+    syncWatch();
+    syncSave();
     if (!renderer) {
       status.textContent = 'The browser could not open the 3D preview.';
       return;
@@ -563,9 +633,10 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
       if (signal.aborted || closed) { loaded.dispose(); return; }
       avatar = loaded;
       scene.add(avatar.root);
+      syncWatch();
       present();
       viewport.dataset.ready = 'true';
-      save.disabled = draft === original;
+      syncSave();
       status.textContent = '';
     } catch (error) {
       if (signal.aborted || closed) return;

@@ -10,6 +10,9 @@ export function starterGroomingStyle(style) {
 
 // Fit the cheek line to the sideburns, mouth corners, jaw and underside of this head.
 const groomShape = `
+float starterGroomNeckline(vec3 p) {
+ return 1.542+.034*(1.-smoothstep(.021,.103,p.z))+.010*smoothstep(.042,.073,abs(p.x));
+}
 vec3 groomCoverage(vec3 p) {
  float x=abs(p.x);
  float y=p.y;
@@ -32,7 +35,7 @@ vec3 groomCoverage(vec3 p) {
 
  float contourWave=.0010*sin(p.x*709.+z*930.)+.00055*sin(z*1540.-p.x*1713.);
  float cheekLine=mix(1.640,1.587,smoothstep(.033,.104,z))+contourWave;
- float neckline=1.542+.034*(1.-smoothstep(.021,.103,z))+.010*smoothstep(.042,.073,x);
+ float neckline=starterGroomNeckline(p);
  float earEdge=mix(.018,.036,smoothstep(1.591,1.638,y));
  float earKeep=1.-smoothstep(.074,.080,x)*(1.-smoothstep(.036,.051,z));
  float jaw=smoothstep(neckline-.002,neckline+.005,y)
@@ -168,6 +171,13 @@ float lengthInMeters=starterBeard<3.5?.00075:starterBeard<5.5?.0011:
 float nearChin=(1.-smoothstep(1.557,1.610,groomPosition.y))*smoothstep(.031,.099,groomPosition.z);
 float sideburnHeight=smoothstep(1.612,1.646,groomPosition.y)*(1.-smoothstep(.043,.082,groomPosition.z));
 float jawVolume=(.53+.61*nearChin)*(1.-.69*sideburnHeight);
+// Keep the shell against the skin where the rear beard turns under the jaw.
+if(starterBeard>5.5){
+ float neckline=starterGroomNeckline(groomPosition);
+ float rooted=smoothstep(neckline+.004,neckline+.027,groomPosition.y);
+ float rearJaw=1.-smoothstep(.085,.112,groomPosition.z);
+ jawVolume*=mix(1.,rooted,rearJaw);
+}
 float mustacheLength=mix(lengthInMeters,.0009,groomZones.x*.99);
 float whiskers=.92+.08*sin(groomPosition.x*1791.+groomPosition.y*935.);
 transformed+=normal*starterBeardScale*(.00018+mustacheLength*jawVolume*whiskers*smoothstep(.29,.85,coverage));
@@ -198,7 +208,7 @@ vec3 groomSlope=sign(groomDet)*(dFdx(groomHeight)*groomR1+dFdy(groomHeight)*groo
 normal=normalize(max(abs(groomDet),1e-10)*normal-groomSlope);
 `);
  };
- material.customProgramCacheKey=()=>"starter-textured-beard-v1"+(profile?"-"+profile.id:"");
+ material.customProgramCacheKey=()=>profile?"starter-textured-beard-v1-"+profile.id:"starter-textured-beard-v2";
  const coat=new head.constructor(geometry,material);
  coat.name="Starter fitted facial hair";
  coat.frustumCulled=false;

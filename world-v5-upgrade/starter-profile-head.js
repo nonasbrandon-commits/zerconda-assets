@@ -1,6 +1,6 @@
 import {starterHairMask,starterHairTint} from "./starter-hair-color.js";
 import {starterEyeMaskShader} from "./starter-profile-eyes.js";
-import {starterGroomingStyle,starterGroomingDeclarations,starterGroomingSkin,setStarterGroomingCoat} from "./starter-grooming.js";
+import {starterGroomingStyle,starterGroomingDeclarations,starterGroomingSkin,setStarterGroomingCoat} from "./starter-grooming.js?v=20261205-beard-join";
 
 /**
  * The replacement head is exported in the body scene's rest coordinates.
