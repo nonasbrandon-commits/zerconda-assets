@@ -7,6 +7,7 @@ import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './sta
 import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
 import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-profile-balance';
 import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-shared-stance';
+import { hasOliveShirt, hasDenimPants, oliveShirtCredit, denimPantsCredit } from './profile-clothing-selection.js?v=20261205-source-clothing';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261205-natural-eyes';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261205-natural-eyes';
@@ -55,6 +56,8 @@ function appearanceFor(model, previous = {}) {
     shoes: four ? '#98634b' : five ? '#eeeeef' : '#ffffff',
   };
   delete outfit.scanOverrides;
+  delete outfit.topAsset;
+  delete outfit.bottomAsset;
   const hair = { style: 'original', color: model === 'classic' ? '#4a3224' : '#151515' };
   const details = {
     ...previous.details,
@@ -282,6 +285,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
   const uploaded = uploadedProfileCharacter(appearance.model);
   const assets = [];
   const replaced = [];
+  let disposeClothing;
   const load = async path => {
     const asset = await loadGlb(path, signal);
     if (signal?.aborted) {
@@ -371,6 +375,22 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
       poseMaleProfilePortrait(root, { modelId: appearance.model, stanceBaked: Boolean(portraitBody) });
       if (uploaded) fitUploadedProfileStanding(root, uploaded.id);
     }
+    const olive = hasOliveShirt(appearance.outfit);
+    const denim = hasDenimPants(appearance.outfit);
+    let fittedClothing = null;
+    if (olive || denim) {
+      const fitter = await import('./olive-profile-shirt.js?v=20261205-source-clothing').catch(() => null);
+      if (fitter) {
+        const [shirt, pants] = await Promise.all([
+          olive ? optional(fitter.profileOliveShirtAsset) : null,
+          denim ? optional(fitter.profileDenimPantsAsset) : null,
+        ]);
+        if (shirt || pants) {
+          disposeClothing = () => fitter.disposeProfileScanClothing(root);
+          fittedClothing = fitter.setProfileScanClothing(root, { modelId: appearance.model, ...(shirt && { shirt }), ...(pants && { pants }) });
+        }
+      }
+    }
     if (watch && fitStarterWatch(root, watch)) setStarterWatchVisible(root, starterWatchIsEquipped());
     const height = Number(appearance.details.height);
     if (Number.isFinite(height) && height > 0) root.scale.setScalar(THREE.MathUtils.clamp(height, 64, 78) * .0254 / 1.86);
@@ -378,6 +398,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     let disposed = false;
     return {
       root,
+      fittedClothing,
       update(dt, moving) {
         if (portrait) return;
         const next = moving && actions.walk ? 'walk' : 'idle';
@@ -394,10 +415,12 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
         mixer.stopAllAction();
         mixer.uncacheRoot(model);
         root.removeFromParent();
+        disposeClothing?.();
         disposeScenes([root, ...assets.map(item => item.scene)], replaced);
       },
     };
   } catch (error) {
+    disposeClothing?.();
     disposeScenes(assets.map(item => item.scene), replaced);
     throw error;
   }
@@ -475,7 +498,7 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
     present();
     syncSave();
   });
-  const scanCredit = makeElement('p', '', dialog);
+  const scanCredit = makeElement('div', '', dialog);
   scanCredit.className = 'profile-scan-credit';
   const footer = makeElement('footer', '', dialog);
   const save = viewButton('Save changes', footer, () => {
@@ -489,6 +512,8 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
         // Preserve unrelated live profile state if another tab changed it.
         saved = { ...latest, model: draft.model, gender: draft.gender, outfit: { ...latest.outfit, ...draft.outfit }, hair: { ...latest.hair, ...draft.hair }, details: { ...latest.details, ...draft.details } };
         if (!uploadedProfileCharacter(draft.model)) delete saved.outfit.scanOverrides;
+        if (!draft.outfit.topAsset) delete saved.outfit.topAsset;
+        if (!draft.outfit.bottomAsset) delete saved.outfit.bottomAsset;
         updates.push([appearanceKey, JSON.stringify(saved)]);
       }
       if (watchChanged) {
@@ -573,6 +598,19 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
     }
   }
 
+  function renderCredits(fittedClothing) {
+    const credits = [profileModelAssetCredit(draft.model)];
+    if (fittedClothing?.shirt) credits.push(oliveShirtCredit);
+    if (fittedClothing?.pants) credits.push(denimPantsCredit);
+    const lines = credits.filter(Boolean).map(credit => {
+      const line = makeElement('p');
+      writeUploadedCharacterCredit(line, credit);
+      return line;
+    });
+    scanCredit.replaceChildren(...lines);
+    scanCredit.hidden = !lines.length;
+  }
+
   async function renderSelection() {
     loading?.abort();
     loading = new AbortController();
@@ -580,9 +618,7 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
     viewport.dataset.ready = 'false';
     retry.hidden = true;
     status.textContent = 'Loading character…';
-    const credit = profileModelAssetCredit(draft.model);
-    scanCredit.hidden = !credit;
-    if (credit) writeUploadedCharacterCredit(scanCredit, credit);
+    renderCredits();
     avatar?.dispose();
     avatar = null;
     syncWatch();
@@ -596,6 +632,7 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
       if (signal.aborted || closed) { loaded.dispose(); return; }
       avatar = loaded;
       scene.add(avatar.root);
+      if (avatar.fittedClothing) renderCredits(avatar.fittedClothing);
       syncWatch();
       present();
       viewport.dataset.ready = 'true';
