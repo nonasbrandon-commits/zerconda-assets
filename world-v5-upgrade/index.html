@@ -23,9 +23,10 @@ addEventListener('zerconda-playable',()=>window.zercondaBooting=false,{once:true
 (function(){
  const world=new URLSearchParams(location.search).get('world');
  const phoneOrTablet=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const mobilePlaza=world==='plaza'||(world!=='full'&&phoneOrTablet);
+ const mobilePlaza=world==='plaza';
  document.documentElement.dataset.zercondaMode=mobilePlaza?'plaza':'full';
- if(mobilePlaza)return;
+ document.documentElement.dataset.zercondaMobile=String(phoneOrTablet);
+ if(mobilePlaza||phoneOrTablet)return;
  const shot=document.createElement('link');
  shot.rel='preload';shot.as='image';shot.href='./assets/loading-zerconda-v223.webp';
  shot.setAttribute('fetchpriority','high');document.head.append(shot);
@@ -43,7 +44,7 @@ addEventListener('zerconda-playable',()=>window.zercondaBooting=false,{once:true
 </head><body>
 <div id="boot-status" role="status" aria-live="polite"><div id="mobile-loading-brand">ZERCONDA<span>THE VIRTUAL WORLD</span></div><img id="loading-shot" hidden data-src="./assets/loading-zerconda-v223.webp" alt="Zerconda — The Virtual World" fetchpriority="high" decoding="async"><div class="loading-card"><p id="boot-message">Loading your world…</p><p id="boot-stage" style="font:600 16px/1.4 system-ui;color:#e1f0f2;margin:10px 0">v767 · Starting</p><button id="retry-world" hidden>Retry loading</button><button id="low-graphics" style="margin:8px 4px;padding:10px;border-radius:7px" type="button">Use reduced graphics</button><details id="boot-details" hidden><summary>Loading details</summary><pre id="startup-error-details"></pre></details><div class="loading-bar" aria-hidden="true"></div></div></div>
 <script>
-if(document.documentElement.dataset.zercondaMode==='full'){
+if(document.documentElement.dataset.zercondaMode==='full'&&document.documentElement.dataset.zercondaMobile!=='true'){
  const shot=document.getElementById('loading-shot');
  shot.src=shot.dataset.src;
  shot.hidden=false;
@@ -108,7 +109,7 @@ async function loadTown(){
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261205-mobile-startup');
+ const world=await import('./world-runtime-v767.js?v=20261205-mobile-full-world');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;
