@@ -55,11 +55,11 @@ float groomStyleCoverage(vec3 masks,float style){
 }
 `;
 
-const skin = `
+const skin = protectScanLip => `
 if(starterBeard>.5&&starterPosition.y<1.654&&starterPosition.z>.014){
  vec3 p=starterPosition;
  float coverage=groomStyleCoverage(groomCoverage(p),starterBeard);
- coverage*=1.-.86*max(max(upperLip,lowerLip),lipCrease);
+ ${protectScanLip?"coverage*=1.-.86*max(max(upperLip,lowerLip),lipCrease);":""}
  if(coverage>.0001){
   bool shortStubble=starterBeard<2.5;
   bool croppedGoatee=starterBeard>=3.5&&starterBeard<5.5;
@@ -101,4 +101,5 @@ float chinBlend=smoothstep(1.546,1.581,groomPosition.y);
 diffuseColor.rgb=tone*light*looseTips*mix(.92,1.13,chinBlend);
 `;
 
-export const optionFiveGrooming={id:"option-five",shape,skin,volume,strands};
+export const optionFiveGrooming={id:"option-five",shape,skin:skin(true),volume,strands};
+export const optionFiveReconstructedGrooming={id:"option-five-reconstructed",shape,skin:skin(false),volume,strands};
