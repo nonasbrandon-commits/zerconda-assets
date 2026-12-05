@@ -27,9 +27,10 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const hinge = elbow.getWorldPosition(new Vector3());
   const end = wrist.getWorldPosition(new Vector3());
   const reach = top.distanceTo(hinge) + hinge.distanceTo(end);
-  const hangingReach = new Vector3(sign*reachDirection.lateral,-1,reachDirection.forward).normalize().applyQuaternion(rotation);
+  const lateralReach = reachDirection.sideLateral?.[side] ?? reachDirection.lateral;
+  const hangingReach = new Vector3(sign*lateralReach,-1,reachDirection.forward).normalize().applyQuaternion(rotation);
   const elbowPole = new Vector3(sign*.059,-.45,-.10).multiplyScalar(reach).applyQuaternion(rotation);
-  targets[side] = top.clone().addScaledVector(hangingReach,reach*.998);
+  targets[side] = top.clone().addScaledVector(hangingReach,reach*.994);
   targets[side+"Elbow"] = top.clone().add(elbowPole);
  }
  model.poseBasketball(targets);
@@ -41,13 +42,16 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const forearm = point.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
   // Offset the relaxed finger curl so the fingertips fall nearly below the wrist in profile.
   const along = forearm.addScaledVector(forward,.123).addScaledVector(lateral,sign*.078).normalize();
-  const across = forward.clone().addScaledVector(lateral,-sign*.295);
+  // Let the palms face inward and slightly back as the arms hang.
+  // This exposes the knuckles in the front view without flexing the wrists.
+  const across = forward.clone().addScaledVector(lateral,-sign*.77);
   const before = orientation(fittedAlong,fittedAcross);
   const after = orientation(along,across);
   const parent = wrist.parent.getWorldQuaternion(new Quaternion());
   wrist.quaternion.premultiply(parent.clone().invert().multiply(after.multiply(before.invert())).multiply(parent));
   wrist.updateWorldMatrix(false,true);
-  relaxFingers(side,joint,along,across,lateral.clone().multiplyScalar(-sign));
+  const palmward = along.clone().cross(across).normalize().multiplyScalar(sign);
+  relaxFingers(side,joint,along,across,palmward);
  }
  return true;
 }
@@ -66,7 +70,7 @@ function relaxFingers(side,joint,along,across,palmward) {
  const spreadAxis=new Vector3().crossVectors(along,across).normalize();
  const flexAxis=new Vector3().crossVectors(along,palmward).normalize();
  // Converge gradually in both joints, retaining the knuckle spacing and mild curl.
- for(const [finger,baseAdduction,midAdduction] of [[1,-.109,-.118],[2,-.015,-.028],[3,.036,.028],[4,.153,.128]]) {
+ for(const [finger,baseAdduction,midAdduction] of [[1,-.077,-.083],[2,-.011,-.020],[3,.025,.020],[4,.107,.090]]) {
   turnJoint(digit(finger),spreadAxis,baseAdduction);
   turnJoint(digit(finger,1),spreadAxis,midAdduction);
   turnJoint(digit(finger,1),flexAxis,.075);
