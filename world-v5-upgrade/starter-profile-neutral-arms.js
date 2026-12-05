@@ -1,4 +1,6 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from "three";
+import { fitCreatorStandingArms } from "./starter-profile-sleeves.js?v=20261205-creator-arm";
+import { fitStarterWatch } from "./starter-profile-watch.js?v=20261205-creator-arm";
 
 // The standing profile shows the fitted starter in a low-flexion neutral pose.
 // Gameplay uses its own idle, movement and interaction poses.
@@ -13,7 +15,7 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const middle = joint("Starter_" + side + "_Finger2");
   const little = joint("Starter_" + side + "_Finger4");
   if (!wrist?.parent?.parent || !index || !middle || !little) return null;
-  return {side,sign,wrist,elbow:wrist.parent,shoulder:wrist.parent.parent,index,middle,little,joint};
+  return {side,sign,mesh,wrist,elbow:wrist.parent,shoulder:wrist.parent.parent,index,middle,little,joint};
  });
  if (!arms.every(Boolean)) return false;
 
@@ -29,8 +31,9 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const reach = top.distanceTo(hinge) + hinge.distanceTo(end);
   const lateralReach = reachDirection.sideLateral?.[side] ?? reachDirection.lateral;
   const hangingReach = new Vector3(sign*lateralReach,-1,reachDirection.forward).normalize().applyQuaternion(rotation);
-  const elbowPole = new Vector3(sign*.067,-.45,-.052).multiplyScalar(reach).applyQuaternion(rotation);
-  targets[side] = top.clone().addScaledVector(hangingReach,reach*.991);
+  const elbowPole = new Vector3(sign*(reachDirection.elbowLateral??.067),-.45,reachDirection.elbowDepth??-.052)
+   .multiplyScalar(reach).applyQuaternion(rotation);
+  targets[side] = top.clone().addScaledVector(hangingReach,reach*(reachDirection.reach??.991));
   targets[side+"Elbow"] = top.clone().add(elbowPole);
  }
  model.poseBasketball(targets);
@@ -38,8 +41,8 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
  for (const {side,sign,wrist,elbow,index,middle,little,joint} of arms) {
   const point = wrist.getWorldPosition(new Vector3());
   const forearm = point.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
-  const along = forearm.clone().addScaledVector(forward,wrist.userData.referenceFingers ? .092 : .014).normalize();
-  const across = forward.clone().addScaledVector(lateral,-sign*.07);
+  const along = forearm.clone().addScaledVector(forward,wrist.userData.referenceFingers ? -.103 : .014).normalize();
+  const across = forward.clone().addScaledVector(lateral,-sign*(wrist.userData.referenceFingers ? .72 : .07));
   across.addScaledVector(along,-across.dot(along)).normalize();
   // Distribute the turn into the forearm so the wrist graft doesn't take the whole twist.
   const palmWidth = () => index.getWorldPosition(new Vector3()).sub(little.getWorldPosition(new Vector3()));
@@ -53,7 +56,10 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const after = orientation(along,across);
   turnJointBy(wrist,after.multiply(before.invert()));
   const palmward = along.clone().cross(across).normalize().multiplyScalar(sign);
-  if(!wrist.userData.referenceFingers)relaxFingers(side,joint,along,across,palmward);
+  relaxFingers(side,joint,along,across,palmward,wrist.userData.referenceFingers);
+ }
+ if(arms.every(({wrist})=>wrist.userData.referenceFingers) && fitCreatorStandingArms(arms.map(({mesh})=>mesh))){
+  fitStarterWatch(root);
  }
  return true;
 }
@@ -65,12 +71,17 @@ function orientation(along,across) {
 }
 
 
-function relaxFingers(side,joint,along,across,palmward) {
+function relaxFingers(side,joint,along,across,palmward,reference) {
  const digit=(finger,section=0)=>joint(`Starter_${side}_Finger${finger}${section||""}`);
  const flexAxis=new Vector3().crossVectors(along,palmward).normalize();
  // Aim each knuckle from the same hand frame, so the pose doesn't compound
  // the bends already present in the sculpted rest shape.
- const restingBends=[
+ const restingBends=reference ? [
+  [1,.10,.32,.085,.072,.07],
+  [2,.14,.35,.021,.012,.09],
+  [3,.18,.39,-.028,-.024,.11],
+  [4,.23,.44,-.063,-.049,.12],
+ ] : [
   [1,.08,.23,-.39,-.39,.08],
   [2,.10,.26,-.105,-.11,.09],
   [3,.14,.30,-.020,.043,.10],
@@ -87,12 +98,20 @@ function relaxFingers(side,joint,along,across,palmward) {
  const point=thumb.getWorldPosition(new Vector3());
  const tip=thumbTip.getWorldPosition(new Vector3());
  const targetPoint=indexBase.getWorldPosition(new Vector3())
-  .addScaledVector(across,.018).addScaledVector(along,.005).addScaledVector(palmward,.009);
+  .addScaledVector(across,reference ? .011 : .018).addScaledVector(along,.005).addScaledVector(palmward,.009);
  const current=tip.sub(point).normalize();
  const desired=targetPoint.sub(point).normalize();
  const bend=new Vector3().crossVectors(current,desired).normalize();
  turnJoint(thumb,bend,Math.min(.60,current.angleTo(desired)*.9));
  turnJoint(thumbBend,flexAxis,.10);
+ if(reference){
+  const tipside=indexBase.getWorldPosition(new Vector3()).lerp(digit(1,1).getWorldPosition(new Vector3()),.35)
+   .addScaledVector(across,.012).addScaledVector(palmward,.014);
+  const middle=thumbBend.getWorldPosition(new Vector3());
+  const direction=thumbTip.getWorldPosition(new Vector3()).sub(middle).normalize()
+   .lerp(tipside.sub(middle).normalize(),.52).normalize();
+  aimSegment(thumbBend,thumbTip,direction);
+ }
 }
 
 function aimSegment(joint,next,direction) {

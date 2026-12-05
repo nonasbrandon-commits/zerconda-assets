@@ -6,6 +6,23 @@ const MAXIMUM_TRIM = .022;
 const SKIN_CLEARANCE = .009;
 const FOREARM_LENGTH_SCALE = .925;
 
+// CC0 MakeHuman Original surface, as shaped by the supplied Dionysus URL.
+// Sections store progress, sagittal diameter, outward diameter, and their
+// centers in millimeters. Use the settled pose for the elbow cut, where a
+// bend in the project's bind pose would overlap the adjacent arm section.
+const CREATOR_HEIGHT = 1728.02;
+const CREATOR_UPPER_ARM = [
+ [.25,98.6,93.2,-8.7,44.2], [.3,99,92.3,-7.4,44], [.4,100.4,89.5,-3.1,44.4],
+ [.5,100.7,86.4,.4,45.2], [.6,99.5,84.6,3,45.1], [.7,92.6,83.3,6.6,44.1],
+ [.8,81.3,80,10.6,45.1], [.9,79.9,80,15.1,45.5], [1,81.5,80,20.6,46.4],
+];
+const CREATOR_FOREARM = [
+ [0,82.8,80,21.4,46.7], [.1,78,80.4,18.7,47], [.2,76.5,79,18.4,47],
+ [.3,73.8,75.8,17.8,47], [.4,69.2,70.7,16.6,48], [.5,64.6,65,16.6,49.5],
+ [.6,60.8,59.1,17.1,51.3], [.7,56.3,52,18.7,52.8], [.8,53.6,46.2,20.6,53.8],
+ [.9,51.8,41.8,22.7,55], [1,51,38,23.9,55.1], [1.1,51,38,23.9,55.1],
+];
+
 function armSegment(mesh, side, start, end, fromWorld) {
  const shoulder = mesh.skeleton.getBoneByName("Bip01_" + side + "_" + start);
  const elbow = mesh.skeleton.getBoneByName("Bip01_" + side + "_" + end);
@@ -266,7 +283,133 @@ function taperForearmSurface(mesh, forearm, wrist, fromWorld, origin, direction,
  mesh.geometry.computeBoundingSphere();
 }
 
-export function fitStarterForearmLength(root, body, hands) {
+function measureArmVertices(mesh, side, fromWorld) {
+ const toRoot=fromWorld.clone().multiply(mesh.matrixWorld);
+ const jointIndices=new Set(mesh.skeleton.bones.flatMap((bone,index)=>
+  bone.name.startsWith(`Starter_${side}_Finger`) || ["UpperArm","Forearm","Hand"].some(part=>bone.name===`Bip01_${side}_${part}`) ? [index] : []));
+ const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
+ const used=new Uint8Array(position.count);
+ for(const index of mesh.geometry.index.array)used[index]=1;
+ mesh.skeleton.update();
+ const vertices=[];
+ for(let vertex=0;vertex<position.count;vertex++){
+  if(!used[vertex])continue;
+  let weight=0;
+  for(const component of COMPONENTS){
+   if(jointIndices.has(skinIndex[component](vertex)))weight+=skinWeight[component](vertex);
+  }
+  if(weight>.35){
+   const point=mesh.getVertexPosition(vertex,new Vector3()).applyMatrix4(toRoot);
+   vertices.push({vertex,weight,point});
+  }
+ }
+ return {mesh,vertices,shift:restVertexShift(mesh,toRoot)};
+}
+
+function measureArmSections(segment, reference, surfaces, unitsPerMillimeter, upperSleeve) {
+ const forward=segment.rear.clone().negate();
+ const outward=segment.lateral.clone().multiplyScalar(segment.origin.x>0?1:-1);
+ const relative=new Vector3();
+ const pointAt=point=>{
+  relative.copy(point).sub(segment.origin);
+  return {time:relative.dot(segment.direction)/segment.length,depth:relative.dot(forward),width:relative.dot(outward)};
+ };
+ const points=surfaces.flatMap(surface=>surface.vertices.map(({point})=>pointAt(point)))
+  .filter(({time,depth,width})=>time>=-.05 && time<=1.22 && Math.hypot(depth,width)<.165);
+ const sections=[];
+ for(const [time,depthMm,widthMm,centerDepthMm,centerWidthMm] of reference){
+  const ring=points.filter(point=>Math.abs(point.time-time)<.058);
+  if(ring.length<12)continue;
+  const span=key=>{
+   const coordinates=ring.map(point=>point[key]).sort((a,b)=>a-b);
+   const low=coordinates[Math.floor((coordinates.length-1)*.03)];
+   const high=coordinates[Math.ceil((coordinates.length-1)*.97)];
+   return {center:(low+high)*.5,diameter:high-low};
+  };
+  // A sleeve sits around the measured arm and keeps its seam and folds.
+  const fabric=upperSleeve ? (20-15*smoothstep(time,.50,.75))*unitsPerMillimeter : 0;
+  const depth=span("depth"),width=span("width");
+  if(Math.min(depth.diameter,width.diameter)<.020)continue;
+  sections.push({time,depth,width,centerDepthMm,centerWidthMm,
+   depthRatio:MathUtils.clamp((depthMm*unitsPerMillimeter+fabric)/depth.diameter,.51,1.06),
+   widthRatio:MathUtils.clamp((widthMm*unitsPerMillimeter+fabric)/width.diameter,.51,1.06),
+  });
+ }
+ const anchor=sections.find(section=>section.time>=(upperSleeve ? .5 : .3));
+ return {pointAt,forward,outward,sections,anchor,unitsPerMillimeter,upperSleeve};
+}
+
+function armSectionOffset(fit,{time,depth,width},vector) {
+ const {sections,anchor,forward,outward,unitsPerMillimeter,upperSleeve}=fit;
+ if(sections.length<2 || !anchor)return vector.set(0,0,0);
+ const bound=MathUtils.clamp(time,sections[0].time,sections.at(-1).time);
+ const next=Math.max(1,sections.findIndex(section=>section.time>=bound));
+ const a=sections[next-1], b=sections[next];
+ const blend=(bound-a.time)/(b.time-a.time);
+ const midDepth=MathUtils.lerp(a.depth.center,b.depth.center,blend);
+ const midWidth=MathUtils.lerp(a.width.center,b.width.center,blend);
+ const depthDrift=(MathUtils.lerp(a.centerDepthMm,b.centerDepthMm,blend)-anchor.centerDepthMm)*unitsPerMillimeter;
+ const widthDrift=(MathUtils.lerp(a.centerWidthMm,b.centerWidthMm,blend)-anchor.centerWidthMm)*unitsPerMillimeter;
+ const centerInfluence=upperSleeve ? .22 : .35;
+ const depthOffset=(depth-midDepth)*(MathUtils.lerp(a.depthRatio,b.depthRatio,blend)-1)
+  +(anchor.depth.center+depthDrift-midDepth)*centerInfluence;
+ const widthOffset=(width-midWidth)*(MathUtils.lerp(a.widthRatio,b.widthRatio,blend)-1)
+  +(anchor.width.center+widthDrift-midWidth)*centerInfluence;
+ return vector.copy(forward).multiplyScalar(depthOffset).addScaledVector(outward,widthOffset);
+}
+
+function fitCreatorArmSurface(body, hand, side, fromWorld) {
+ const upper=armSegment(body,side,"UpperArm","Forearm",fromWorld);
+ const lower=armSegment(body,side,"Forearm","Hand",fromWorld);
+ if(!upper || !lower)return;
+ body.geometry.computeBoundingBox();
+ const bodyHeight=body.geometry.boundingBox.clone().applyMatrix4(fromWorld.clone().multiply(body.matrixWorld))
+  .getSize(new Vector3()).y;
+ const unitsPerMillimeter=bodyHeight/CREATOR_HEIGHT;
+ const surfaces=[measureArmVertices(body,side,fromWorld),measureArmVertices(hand,side,fromWorld)];
+ const upperFit=measureArmSections(upper,CREATOR_UPPER_ARM,surfaces,unitsPerMillimeter,true);
+ const lowerFit=measureArmSections(lower,CREATOR_FOREARM,surfaces,unitsPerMillimeter,false);
+ const delta=new Vector3(), elbow=new Vector3();
+ for(const {mesh,vertices,shift} of surfaces){
+  const position=mesh.geometry.attributes.position;
+  const changed=new Set();
+  for(const {vertex,weight,point} of vertices){
+   const start=upperFit.pointAt(point);
+   const end=lowerFit.pointAt(point);
+   if(start.time<.16 || end.time>1.25)continue;
+   const lowerMix=smoothstep(end.time,-.095,.17);
+   const upperMix=(1-lowerMix)*smoothstep(start.time,.16,.46);
+   const wristMix=lowerMix*(1-smoothstep(end.time,1.04,1.25));
+   armSectionOffset(upperFit,start,delta).multiplyScalar(upperMix);
+   delta.addScaledVector(armSectionOffset(lowerFit,end,elbow),wristMix);
+   delta.multiplyScalar(smoothstep(weight,.35,.81));
+   if(delta.lengthSq()>.00020**2 && shift(position,vertex,delta))changed.add(vertex);
+  }
+  if(!changed.size)continue;
+  position.needsUpdate=true;
+  updateNormals(mesh.geometry,changed);
+  mesh.geometry.computeBoundingBox();
+  mesh.geometry.computeBoundingSphere();
+ }
+}
+
+const fittedCreatorArms=new WeakSet();
+
+export function fitCreatorStandingArms(hands) {
+ const root=hands[0]?.parent;
+ if(!root || fittedCreatorArms.has(root))return;
+ const body=root.getObjectByName("Reference_main_character_v181");
+ if(!body?.isSkinnedMesh)return;
+ fittedCreatorArms.add(root);
+ root.updateWorldMatrix(true,true);
+ const fromWorld=root.matrixWorld.clone().invert();
+ // The actual standing arm axes include forearm roll. Fit that skin shape
+ // once and transform its offsets back into the shared animated rest mesh.
+ for(const hand of hands)fitCreatorArmSurface(body,hand,hand.name.at(-1),fromWorld);
+ return true;
+}
+
+export function fitStarterForearmLength(root, body, hands, creatorFit=false) {
  root.updateWorldMatrix(true,true);
  const fromWorld=root.matrixWorld.clone().invert();
  for(const hand of hands){
@@ -282,6 +425,6 @@ export function fitStarterForearmLength(root, body, hands) {
   for(const mesh of [body,hand])shortenForearmSurface(mesh,forearm,wrist,fromWorld,elbow,direction,length);
   wrist.position.multiplyScalar(FOREARM_LENGTH_SCALE);
   wrist.updateWorldMatrix(true,true);
-  for(const mesh of [body,hand])taperForearmSurface(mesh,forearm,wrist,fromWorld,elbow,direction,length*FOREARM_LENGTH_SCALE,side);
+  if(!creatorFit)for(const mesh of [body,hand])taperForearmSurface(mesh,forearm,wrist,fromWorld,elbow,direction,length*FOREARM_LENGTH_SCALE,side);
  }
 }

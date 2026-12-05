@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v97';
-import { attachStarterProfileHands, setStarterHandTone } from './starter-profile-hands.js?v=20261205-reference-hands';
+import { attachStarterProfileHands, setStarterHandTone } from './starter-profile-hands.js?v=20261205-creator-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js';
-import { fitStarterWatch } from './starter-profile-watch.js?v=20261205-reference-hands';
-import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-reference-hands';
-import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-reference-hands';
+import { fitStarterWatch } from './starter-profile-watch.js?v=20261205-creator-arm';
+import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-creator-arm';
+import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-creator-arm';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261204-option-four-profile';
+import {
+  uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips, writeUploadedCharacterCredit,
+} from './uploaded-profile-characters.js?v=20261205-profile-scans';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const heroModel = 'reference-hero-v180';
@@ -20,6 +23,7 @@ const choices = [
   ['resident-10', 'Male Option 3', './assets/male-option-3-v747.glb'],
   ['profile-4', 'Male Option 4', './assets/mobile-male-option-4.glb'],
   ['profile-5', 'Male Option 5', './assets/male-option-5-head-replacement-v769.glb'],
+  ...uploadedProfileCharacters.map(({ id, label, asset }) => [id, label, asset]),
   ...residentProfiles.filter(person => person.id !== 10).map(person => [
     `resident-${person.id}`, person.name, `../realistic-assets/characters/residents/${person.model}`, person.gender,
   ]),
@@ -31,10 +35,11 @@ function appearanceFor(model, previous = {}) {
   const four = model === 'profile-4';
   const five = model === 'profile-5';
   const three = model === 'resident-10';
+  const uploaded = uploadedProfileCharacter(model);
   const outfit = {
     ...previous.outfit,
-    id: 'starter-clothing',
-    name: 'Starter clothing',
+    id: uploaded ? 'uploaded-scan' : 'starter-clothing',
+    name: uploaded ? 'Original outfit' : 'Starter clothing',
     collection: gender === 'female' ? 'Women' : 'Men',
     native: true,
     tee: true,
@@ -253,6 +258,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
   if (!preset) throw new Error('This character is available in the full world.');
   const hero = appearance.model === heroModel;
   const scanned = ['resident-10', 'profile-4', 'profile-5'].includes(appearance.model);
+  const uploaded = uploadedProfileCharacter(appearance.model);
   const assets = [];
   const replaced = [];
   const load = async path => {
@@ -302,7 +308,8 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
 
     const mixer = new THREE.AnimationMixer(model);
     const actions = {};
-    const idle = body.animations.find(clip => /idle|stand/i.test(clip.name));
+    const nativeClips = uploaded ? uploadedPlayerClips(body) : body.animations;
+    const idle = nativeClips.find(clip => /idle|stand/i.test(clip.name));
     if (idle) actions.idle = mixer.clipAction(idle);
     else {
       const animation = await optional(`${casualAssets}idle.glb`);
@@ -313,7 +320,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
       }
     }
     if (!portrait) {
-      const walk = body.animations.find(clip => /walk/i.test(clip.name));
+      const walk = nativeClips.find(clip => /walk/i.test(clip.name));
       if (walk) actions.walk = mixer.clipAction(walk);
       else {
         const animation = await optional(`${casualAssets}walk.glb`);
@@ -380,6 +387,8 @@ const styles = `
 #mobile-profile-preview:not([data-ready=true]) canvas{visibility:hidden}
 .mobile-plaza-profile nav{justify-content:center;margin:.55rem 0}
 .mobile-plaza-profile [role=status]{min-height:1.4em;margin:.4rem 0;color:#d2e1ea}
+.mobile-plaza-profile .profile-scan-credit{font-size:.8rem;color:#d2e1ea}
+.mobile-plaza-profile .profile-scan-credit a{color:#b9e8f5}
 `;
 
 function makeElement(tag, text, parent) {
@@ -427,6 +436,8 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
   for (const [text, angle] of [['Front', 0], ['Side', Math.PI / 2], ['Back', Math.PI]]) {
     viewButton(text, controls, () => { yaw = angle; present(); });
   }
+  const scanCredit = makeElement('p', '', dialog);
+  scanCredit.className = 'profile-scan-credit';
   const footer = makeElement('footer', '', dialog);
   const save = viewButton('Save changes', footer, () => {
     let saved;
@@ -507,6 +518,9 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
     save.disabled = true;
     retry.hidden = true;
     status.textContent = 'Loading character…';
+    const uploaded = uploadedProfileCharacter(draft.model);
+    scanCredit.hidden = !uploaded;
+    if (uploaded) writeUploadedCharacterCredit(scanCredit, uploaded);
     avatar?.dispose();
     avatar = null;
     if (!renderer) {
