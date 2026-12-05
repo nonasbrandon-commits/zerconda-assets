@@ -64,8 +64,10 @@ function relaxFingers(side,joint,along,across,palmward) {
  const digit=(finger,section=0)=>joint(`Starter_${side}_Finger${finger}${section||""}`);
  const spreadAxis=new Vector3().crossVectors(along,across).normalize();
  const flexAxis=new Vector3().crossVectors(along,palmward).normalize();
- for(const [finger,adduction] of [[1,-.049],[2,0],[3,.021],[4,.066]]) {
-  turnJoint(digit(finger),spreadAxis,adduction);
+ // Converge gradually in both joints, retaining the knuckle spacing and mild curl.
+ for(const [finger,baseAdduction,midAdduction] of [[1,-.109,-.118],[2,-.015,-.028],[3,.036,.028],[4,.153,.128]]) {
+  turnJoint(digit(finger),spreadAxis,baseAdduction);
+  turnJoint(digit(finger,1),spreadAxis,midAdduction);
   turnJoint(digit(finger,1),flexAxis,.075);
   turnJoint(digit(finger,2),flexAxis,.032);
  }
@@ -76,7 +78,7 @@ function relaxFingers(side,joint,along,across,palmward) {
  const limb=end.clone().sub(root);
  const towards=neighbor.getWorldPosition(new Vector3()).sub(end);
  const bend=new Vector3().crossVectors(limb,towards).normalize();
- turnJoint(thumb,bend,.137);
+ turnJoint(thumb,bend,.172);
 }
 
 function turnJoint(joint,worldAxis,radians) {
