@@ -3855,7 +3855,7 @@ function moveProfileNeckVertices(mesh,patch){
   position.setXYZ(vertex,rest.x,rest.y,rest.z);
  }
  geometry.setAttribute("position",position);
- const previous=geometry.attributes.normal?.clone();
+ const previous=geometry.attributes.normal;
  geometry.computeVertexNormals();
  const changed=new Set(patch.map(([index])=>index));
  if(previous?.count===original.count){
@@ -4833,13 +4833,6 @@ vec3 bare=mix(scannedColor,skinSample*(cleanShade+grainDetail),nativeFull?0.:cle
 float collarFabric=(1.-smoothstep(1.475,1.518,fittedPosition.y))
  *(1.-smoothstep(.018,.075,scannedColor.r-scannedColor.b));
 bare=mix(bare,skinSample*clamp(.65+sourceLight*.76,.66,.96),collarFabric);
-${fourth?"":`
-float lowerFace=smoothstep(1.443,1.470,fittedPosition.y)
- *(1.-smoothstep(1.514,1.549,fittedPosition.y))*smoothstep(.035,.082,fittedPosition.z);
-float skinShade=smoothstep(.037,.28,sourceLight);
-vec3 neckTone=skinSample*mix(.69,1.04,skinShade);
-bare=mix(bare,neckTone,lowerFace*.52);
-`}
 
 vec3 toned=bare*fittedSkin / (vec3(1.) + max(fittedSkin-vec3(1.),vec3(0.))*bare*.75);
 float eyeX=abs(fittedPosition.x+${fourth?".001":".003"});
@@ -4857,14 +4850,7 @@ irisRing*=smoothstep(.092,.125,fittedPosition.z)*smoothstep(.016,.037,sourceLigh
 float naturalLuminance=dot(fittedIris,vec3(.2126,.7152,.0722));
 vec3 naturalTint=mix(vec3(naturalLuminance),fittedIris,.58)/max(.025,naturalLuminance);
 diffuseColor.rgb=mix(diffuseColor.rgb,naturalTint*max(.046,sourceLight),irisRing*fittedIrisActive*.85);
-`:`
-vec2 irisOffset=vec2(eyeX-.035,eyeY);
-float irisRadius=length(irisOffset/vec2(.008,.006));
-float irisBand=smoothstep(.28,.50,irisRadius)*(1.-smoothstep(.78,1.0,irisRadius));
-float irisLuma=max(.025,dot(fittedIris,vec3(.2126,.7152,.0722)));
-vec3 irisTint=mix(vec3(irisLuma),fittedIris,.58)*sourceLight/irisLuma;
-diffuseColor.rgb=mix(diffuseColor.rgb,irisTint,irisBand*eye*fittedIrisActive*.72);
-`}
+`:`diffuseColor.rgb=mix(diffuseColor.rgb,fittedIris,eye*fittedIrisActive*.66);`}
 `:""}
 ${scan?`
 float jawHair=max(jaw,fittedOval(p,vec2(0.,-.024),vec2(.047,.025)))*(1.-mouth);
@@ -4949,9 +4935,6 @@ float grain=fract(sin(dot(floor(beardPoint*20500.),vec2(12.9898,78.233)))*43758.
 diffuseColor.rgb=mix(diffuseColor.rgb,fittedPigment,hairMask*${fourth?"(fittedBeard>1.5&&fittedBeard<2.5?mix(.89,1.,goateeFibers(beardPoint)):(fittedBeard>2.5&&fittedBeard<3.5?mix(.64,.97,goateeFibers(beardPoint)):1.))":`(${scan?"(fittedBeard>1.5&&fittedBeard<2.5)?.96:":!classic?"fittedBeard>3.5?.94:":""}mix(.58,1.,max(grain*.50,goateeFibers(beardPoint))))`}*${scan?"(nativeFull?0.:max(front,sideDepth*.82)*"+(fourth?".94":"(fittedBeard>1.5&&fittedBeard<2.5?.94:.72)")+")":"front"});
 ${classic?"#endif":""}
 `:""}`);
-     if(scan&&!fourth&&head)shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
-totalEmissiveRadiance+=diffuseColor.rgb*lowerFace*.15;
-`);
     };
     material.customProgramCacheKey=()=>current.customProgramCacheKey()+"-fitted-profile-"+model+(head?"-head":"-hands");
     fittedProfileMaterials.set(mesh,state);
@@ -4971,23 +4954,6 @@ totalEmissiveRadiance+=diffuseColor.rgb*lowerFace*.15;
  });
 }
 
-function softenScanShirtCollar(root){
- const shirt=root.getObjectByName("option742_top_tee");
- if(!shirt?.isSkinnedMesh)return;
- const material=shirt.material;
- material.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
-#ifdef USE_MAP
-// Reduce the contrast of the collar baked into the shirt texture.
-float collarShade=dot(sampledDiffuseColor.rgb,vec3(.2126,.7152,.0722));
-float frontNeck=smoothstep(.485,.525,vMapUv.x)*(1.-smoothstep(.633,.673,vMapUv.x))
- *(1.-smoothstep(.211,.245,vMapUv.y));
-float collarCorrection=frontNeck*smoothstep(.12,.22,collarShade)*(1.-smoothstep(.31,.50,collarShade));
-diffuseColor.rgb*=1.+.97*collarCorrection;
-#endif`);
- };
- material.customProgramCacheKey=()=>"fitted-crew-neck";
-}
 function initializeOptionThreeFace(root){
  root.updateMatrixWorld(true);
  const point=new W();
@@ -5024,7 +4990,6 @@ R.scene.updateMatrixWorld(!0);let z=La(R.scene);
 if(useOpenAvatar){
  initializeOptionThreeScene(z);
  if(r?.endsWith("male-option-5-v762.glb"))fitOptionFiveCollar(z);
- if(/male-option-[45]-v762\.glb$/.test(r||""))softenScanShirtCollar(z);
  initializeOptionThreeFace(z);
  z.traverse(mesh=>{if(["Fitted Scan Face","Profile Studio Face"].includes(mesh.material?.name))i.userData.fittedScan=true});
  z.userData.fittedScan=i.userData.fittedScan;
