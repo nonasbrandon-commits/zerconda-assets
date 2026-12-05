@@ -78,6 +78,7 @@ function fitNeckToBody(root,body,geometry,firstSeamVertex,skull) {
  const scratch = body.matrixWorld.clone();
  const point = root.position.clone();
  const normal = point.clone();
+ const skullPivot = root.worldToLocal(skull.getWorldPosition(point.clone()));
  const fullTurn = Math.PI*2;
  const samples = [];
 
@@ -138,6 +139,7 @@ function fitNeckToBody(root,body,geometry,firstSeamVertex,skull) {
   }
   // Store the unskinned scene coordinates separately for appearance masks.
   restPosition.set(point.toArray(),index*3);
+  fitHeadProportions(point,normal,skullPivot,depth);
   point.applyMatrix4(matrix);
   normal.transformDirection(matrix);
   positions.setXYZ(index,point.x,point.y,point.z);
@@ -151,6 +153,21 @@ function fitNeckToBody(root,body,geometry,firstSeamVertex,skull) {
  geometry.setAttribute("skinIndex",new Attribute(joints,4));
  geometry.setAttribute("skinWeight",new Attribute(weights,4));
  geometry.computeBoundingSphere();
+}
+
+function fitHeadProportions(point,normal,pivot,depth) {
+ // Match the neck seam's angled depth so the lower neck stays seated.
+ const blend=Math.max(0,Math.min(1,(depth-.014)/.067));
+ if(!blend)return;
+ const growth=.045;
+ const scale=1+growth*blend*blend*(3-2*blend);
+ const x=point.x-pivot.x,y=point.y-pivot.y,z=point.z-pivot.z;
+ // Transform the normal through the scale gradient inside the neck transition.
+ const slope=6*growth*blend*(1-blend)/.067;
+ const correction=slope*(normal.x*x+normal.y*y+normal.z*z)/(scale+slope*(y+.46*z));
+ normal.y-=correction;
+ normal.z-=.46*correction;
+ point.set(pivot.x+x*scale,pivot.y+y*scale,pivot.z+z*scale);
 }
 
 export function clipStarterSurface(geometry, distances, extraAttributes, minimumRemoved) {
