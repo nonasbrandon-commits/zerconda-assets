@@ -12,6 +12,13 @@ const BAND_PROFILE=[
  [.0068,.00195],[.00865,.00175],[.0095,.00075],
 ];
 
+export function setStarterWatchVisible(root,visible) {
+ const watch=root.getObjectByName(WATCH_NAME);
+ if(!watch)return false;
+ watch.visible=visible;
+ return true;
+}
+
 function strapSkin() {
  const width=96,height=48;
  const pixels=new Uint8Array(width*height);
