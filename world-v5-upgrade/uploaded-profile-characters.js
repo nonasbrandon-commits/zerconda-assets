@@ -13,6 +13,8 @@ const starterProfileArmCredit = {
  adaptation: " · fitted and rigged for Zerconda",
 };
 
+const refinedFaces = new Set(["beige-tee", "casual-confidence"]);
+
 export const uploadedProfileCharacters = [
  ["gangster", "Gangster Style", "gangster-style-portrait-c850a31353a747d89e7fcbc78aa4b121"],
  ["beige-tee", "Beige T-Shirt", "casual-portrait-of-a-man-in-a-beige-t-shirt-dd932052623843d0bf5de660974d84d3"],
@@ -22,7 +24,7 @@ export const uploadedProfileCharacters = [
  id: `profile-scan-${name}`,
  label,
  option: `Male Option ${index + 6}`,
- asset: `./assets/profile-scan-${name}.glb${name === "gangster" ? "?v=20261205-level-sneakers" : ""}`,
+ asset: `./assets/profile-scan-${name}${refinedFaces.has(name) ? "-refined" : ""}.glb${name === "gangster" ? "?v=20261205-level-sneakers" : ""}`,
  source: `https://sketchfab.com/3d-models/${source}`,
  ...(name === "beige-knit" && {portraitAsset:"./assets/profile-scan-beige-knit-standing.glb?v=20261205-collar"}),
 }));

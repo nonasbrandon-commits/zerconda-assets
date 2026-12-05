@@ -115,7 +115,7 @@ function fitSourceBodyCrewNeck(root,shirt,moveProfileNeckVertices){
   const neckline=MathUtils.smoothstep(point.y,1.391,1.465);
   const scoop=front*center*neckline;
   const shoulder=MathUtils.smoothstep(x,.070,.145)*MathUtils.smoothstep(point.y,1.376,1.442);
-  const drop=.014*scoop+.009*shoulder;
+  const drop=.004*scoop+.003*shoulder;
   // The scan's jersey hangs loosely through the waist. Fade the ease out
   // before the sleeves and hem so their clearance and skin weights stay intact.
   const ease=MathUtils.smoothstep(point.y,.939,1.041)*(1-MathUtils.smoothstep(point.y,1.126,1.263));
@@ -126,6 +126,7 @@ function fitSourceBodyCrewNeck(root,shirt,moveProfileNeckVertices){
   band.set([rib,shoulder],vertex*2);
  }
  if(rows.length)moveProfileNeckVertices(shirt,rows);
+ fitSourceNeckOverlap(root,moveProfileNeckVertices);
  shirt.geometry.setAttribute("sourceCrewBand",new BufferAttribute(band,2));
  const material=shirt.material.clone();
  material.onBeforeCompile=shader=>{
@@ -141,6 +142,24 @@ normal=normalize(mix(normal,nonPerturbedNormal,.48*vSourceCrewBand.y));`);
  };
  material.customProgramCacheKey=()=>"option-four-source-crew-neck";
  shirt.material=material;
+}
+
+// The older fitted collar panels overlap the source head. Ease their upper
+// edge into the head so turning the portrait does not expose its cut lip.
+function fitSourceNeckOverlap(root,moveProfileNeckVertices){
+ const point=new Vector3();
+ root.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh||!mesh.material?.userData.optionFourExactNeck)return;
+  mesh.skeleton.update();
+  const patch=[];
+  for(let vertex=0;vertex<mesh.geometry.attributes.position.count;vertex++){
+   mesh.getVertexPosition(vertex,point).applyMatrix4(mesh.matrixWorld);
+   const overlap=MathUtils.smoothstep(point.y,1.461,1.497);
+   if(overlap<.001)continue;
+   patch.push([vertex,-(point.x-.005)*.073*overlap,0,-(point.z-.025)*.069*overlap]);
+  }
+  if(patch.length)moveProfileNeckVertices(mesh,patch);
+ });
 }
 
 // Continue the source's untucked lower drape in the character's upright bind pose.
