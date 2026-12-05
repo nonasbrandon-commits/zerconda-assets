@@ -1,5 +1,90 @@
-import{getTownActionCatalog}from'./town-interactions.js?v=525';import{ACTIVITY_CATALOG,DEFAULT_OBJECTIVES,activityCategory}from'./objective-catalog.js?v=525';
-export function createAdminObjectives({storage=localStorage}={}){let query='',category='all',source='all',page=0;const size=40;function rows(){let personal=DEFAULT_OBJECTIVES;try{const a=JSON.parse(storage.getItem('zerconda-objectives-v1'));if(Array.isArray(a))personal=a.filter(v=>v&&typeof v.text==='string');}catch{}return[...ACTIVITY_CATALOG,...getTownActionCatalog().map(a=>({...a,category:activityCategory(a.id,a.label),kind:'world',description:'Contextual interaction. Its label and availability may change with player location and activity.'})),...personal.map((a,i)=>({id:'personal-'+(a.id||i),label:a.text,category:'Personal checklist',kind:'personal',done:!!a.done,description:'Saved in this browser; completion is checked by the player.'}))];}
- function render(body){body.replaceChildren();const el=(tag,text,parent=body)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e;};el('h3','All player objectives & activities');el('p','Browse the activity guide, registered world interactions and this browser’s personal checklist. This is a read-only catalog; it does not mark activities completed or activate gameplay. Some location-specific interactions register when their area loads.');const bar=el('div');bar.className='admin-toolbar';const searchLabel=el('label','Search activities',bar);searchLabel.className='admin-field';const search=el('input',undefined,searchLabel);search.type='search';search.value=query;search.setAttribute('aria-label','Search all objectives');const catLabel=el('label','Category',bar);catLabel.className='admin-field';const cats=el('select',undefined,catLabel);cats.setAttribute('aria-label','Objective category');const srcLabel=el('label','Show',bar);srcLabel.className='admin-field';const kinds=el('select',undefined,srcLabel);kinds.setAttribute('aria-label','Objective source');const all=rows();for(const [value,label]of[['all','All categories'],...[...new Set(all.map(a=>a.category))].sort().map(x=>[x,x])]){const o=el('option',label,cats);o.value=value;}cats.value=category;for(const [value,label]of[['all','Everything'],['guide','Activity guide'],['world','World interactions'],['personal','Personal checklist']]){const o=el('option',label,kinds);o.value=value;}kinds.value=source;for(const s of[cats,kinds])s.style.cssText='min-height:40px;padding:7px;border-radius:6px;max-width:100%;font:inherit';const refresh=el('button','Refresh catalog',bar);refresh.type='button';refresh.onclick=()=>render(body);const summary=el('p');summary.setAttribute('role','status');const list=el('div');list.className='admin-objective-list';const nav=el('div');nav.className='admin-toolbar';function draw(){list.replaceChildren();nav.replaceChildren();const text=query.trim().toLowerCase(),filtered=all.filter(a=>(category==='all'||a.category===category)&&(source==='all'||a.kind===source)&&(!text||(a.label+' '+a.category+' '+a.description+' '+a.id).toLowerCase().includes(text)));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);summary.textContent=filtered.length+' of '+all.length+' entries · '+ACTIVITY_CATALOG.length+' activity-guide entries · '+all.filter(a=>a.kind==='world').length+' registered interactions';if(!filtered.length)el('p','No matching activities.',list);for(const a of filtered.slice(page*size,(page+1)*size)){const card=el('article',undefined,list);card.className='admin-property';card.style.cssText='margin:8px 0;padding:12px';el('h3',a.label,card);const status=a.kind==='personal'?(a.done?'Completed (checked by player)':'Not checked'):a.kind==='world'?(a.available?'Ready in current player context':'Contextual interaction'):'Activity guide';el('p',a.category+' · '+status,card);el('p',a.description,card);if(Number.isFinite(a.x)&&Number.isFinite(a.z))el('p','Location: X '+a.x.toFixed(1)+' · Z '+a.z.toFixed(1),card);}for(const [label,delta,disabled]of[['Previous',-1,page===0],['Next',1,page>=pages-1]]){const b=el('button',label,nav);b.type='button';b.disabled=disabled;b.onclick=()=>{page+=delta;draw();list.scrollIntoView({block:'nearest'});};}el('span','Page '+(page+1)+' of '+pages,nav);}
- search.oninput=()=>{query=search.value;page=0;draw();};cats.onchange=()=>{category=cats.value;page=0;draw();};kinds.onchange=()=>{source=kinds.value;page=0;draw();};draw();}
- return{render,rows};}
+import {createObjectiveStore,OBJECTIVE_TEXT_LIMIT} from './objective-store.js?v=20261205-admin-objectives';
+
+export function createAdminObjectives({storage=localStorage,isAdmin=()=>false}={}) {
+ const objectives=createObjectiveStore({storage,isAdmin});
+
+ function rows() {
+  return isAdmin()?objectives.assignments():[];
+ }
+
+ function render(body) {
+  body.replaceChildren();
+  if(!isAdmin())return;
+
+  const el=(tag,text,parent=body)=>{
+   const node=document.createElement(tag);
+   if(text!==undefined)node.textContent=text;
+   parent.append(node);
+   return node;
+  };
+  el('p','Objectives you assign appear in the player’s Objectives panel in this browser.');
+  const form=el('form');
+  form.className='admin-toolbar';
+  form.style.alignItems='end';
+  const label=el('label','New objective',form);
+  label.className='admin-field';
+  label.style.cssText='flex:1 1 240px;min-width:0;margin:0';
+  const input=el('input',undefined,label);
+  input.type='text';
+  input.maxLength=OBJECTIVE_TEXT_LIMIT;
+  input.required=true;
+  const addButton=el('button','Add objective',form);
+  addButton.type='submit';
+
+  const feedback=el('p');
+  feedback.setAttribute('role','status');
+  const empty=el('p','No objectives added.');
+  const list=el('ul');
+  list.className='admin-objective-list';
+  list.setAttribute('aria-label','Assigned objectives');
+  list.style.cssText='list-style:none;margin:0;padding:0';
+
+  function showFeedback(text,isError=false) {
+   feedback.textContent=text;
+   feedback.dataset.error=String(isError);
+  }
+
+  function draw() {
+   const entries=rows();
+   empty.hidden=entries.length>0;
+   list.replaceChildren();
+   for(const assignment of entries) {
+    const item=el('li',undefined,list);
+    item.className='admin-property admin-toolbar';
+    const title=el('span',assignment.text,item);
+    title.style.cssText='flex:1 1 220px;min-width:0;overflow-wrap:anywhere';
+    const removeButton=el('button','Remove',item);
+    removeButton.type='button';
+    removeButton.setAttribute('aria-label','Remove objective '+assignment.text);
+    removeButton.onclick=()=>{
+     if(!isAdmin())return;
+     try {
+      const removed=objectives.remove(assignment.id);
+      showFeedback(removed?'Objective removed.':'This objective was already removed.');
+      draw();
+      input.focus();
+     } catch(error) {
+      showFeedback(error.message,true);
+     }
+    };
+   }
+  }
+
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(!isAdmin())return;
+   try {
+    objectives.add(input.value);
+    input.value='';
+    showFeedback('Objective added.');
+    draw();
+    input.focus();
+   } catch(error) {
+    showFeedback(error.message,true);
+   }
+  };
+  draw();
+ }
+
+ return {render,rows};
+}

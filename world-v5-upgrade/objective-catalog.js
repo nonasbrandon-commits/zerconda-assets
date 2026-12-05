@@ -1,4 +1,4 @@
-export const DEFAULT_OBJECTIVES=[{id:'museum',text:'Watch the history film at the museum',done:false},{id:'plaza',text:'Explore the town plaza',done:false},{id:'tower',text:'Visit the observation tower',done:false}];
+export const DEFAULT_OBJECTIVES=[];
 const groups={
 'Explore & navigate':[
 ['Explore Zerconda','Walk or run through the town and its public spaces.'],['Use the map','Change the map view, find places and add personal markers.'],['Visit the observation tower','Explore the tower and its viewing areas.'],['Read town news','Visit Zerconda News and read the available news.'],['Visit Zerconda Services','Explore the visitor and citizen resource center.']],

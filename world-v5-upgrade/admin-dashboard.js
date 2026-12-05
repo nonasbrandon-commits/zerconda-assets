@@ -2,7 +2,7 @@ import {mountSoundSettings} from './sound-settings-controls.js?v=20261205-admin-
 import {propertyTotals,propertyStatus,watchAdminProperties} from './admin-property-inventory.js?v=568';
 import {renderAdminVehicles} from './admin-vehicles.js?v=563';
 import{createAdminAnalytics}from'./admin-analytics.js?v=525';
-import{createAdminObjectives}from'./admin-objectives.js?v=525';
+import{createAdminObjectives}from'./admin-objectives.js?v=20261205-admin-objectives';
 import {createAdminItems} from './admin-items.js?v=20261125-items-v416';
 const STORE='zerconda-admin-values-v1',METRICS='zerconda-admin-metrics-v1',AUDIT='zerconda-admin-audit-v1';
 const secretKey=/password|secret|verifier|salt|token|credential|^(pin|code|entryCode|homeCode)$/i;
@@ -10,7 +10,7 @@ export function redactAdminData(value){if(Array.isArray(value))return value.map(
 export function createAdminDashboard({isAdmin=()=>false,onStop=()=>{},onSignOut=()=>{},getProperties=()=>[],getPropertyThumbnail=async()=>null,getVehicles=()=>[],getVehicleThumbnail=async()=>null,getCharacters=()=>[],getCharacterThumbnail=async()=>null,onVisitCharacter=()=>{},onDeleteCharacter=()=>false,onRestoreCharacters=()=>{},getDeletedCharacterCount=()=>0,getPlayer=()=>({x:0,z:0}),getPlayerName=()=> 'Resident',getRuntime=()=>({}),world,onVisit=()=>{},soundSettings,storage=localStorage}){
  let confirmation=null,panel=null,body=null,status=null,tab='Overview',characterFilter='',characterGender='all',filter='',lastPlayer={...getPlayer()},elapsed=0,saveTimer=0;const started=Date.now(),read=(k,fallback)=>{try{return JSON.parse(storage.getItem(k)||'null')??fallback}catch{return fallback}};let values=read(STORE,{}),audit=read(AUDIT,[]),metrics=read(METRICS,{visits:0,playSeconds:0,distanceMeters:0});metrics.visits++;const saveMetrics=()=>{try{storage.setItem(METRICS,JSON.stringify(metrics))}catch{}};saveMetrics();addEventListener('pagehide',saveMetrics);
  const authorized=()=>isAdmin();
- const objectiveCatalog=createAdminObjectives({storage});const analytics=createAdminAnalytics({storage});
+ const objectiveCatalog=createAdminObjectives({storage,isAdmin:authorized});const analytics=createAdminAnalytics({storage});
  const itemCatalog=createAdminItems({storage,isAdmin:authorized,onSave:item=>log('Item price updated',{id:item.id,price:item.price})});
  function storageRecords(){const rows=[];for(let i=0;i<storage.length;i++){const key=storage.key(i);if(!/^zerconda[-_]/.test(key))continue;const raw=storage.getItem(key)||'';let value;try{value=JSON.parse(raw)}catch{value=raw}if(/private-home-pins|admin.*credential/i.test(key))value={configured:true,details:'Access codes omitted'};else value=redactAdminData(value);rows.push({key,bytes:new Blob([raw]).size,value});}return rows.sort((a,b)=>a.key.localeCompare(b.key));}
  function users(properties,records){return[{id:'admin',name:'Admin',email:null,properties:properties.filter(p=>p.ownerId==='admin'||(!p.ownerId&&p.owner==='Admin')).map(p=>p.id)}];}
