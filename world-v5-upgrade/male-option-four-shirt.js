@@ -2,6 +2,11 @@ import { BufferAttribute, MathUtils, Raycaster, Vector3 } from "three";
 
 export function fitOptionFourCrewNeck(root,moveProfileNeckVertices){
  const shirt=root.getObjectByName("option742_top_tee");
+ if(shirt?.material?.userData.optionFourSourceGeometry){
+  root.updateMatrixWorld(true);
+  fitSourceTeeDrape(root,shirt,moveProfileNeckVertices);
+  return;
+ }
  if(!shirt?.isSkinnedMesh||shirt.geometry.attributes.position.count!==902||shirt.geometry.hasAttribute("profileCrewRib"))return;
  // The two native collar loops are fitted in bind space to Option 4's scan neck.
  // Displacements are followed by the two angular rib coordinates and band weight.
