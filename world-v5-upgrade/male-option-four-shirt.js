@@ -2,6 +2,7 @@ import { BufferAttribute, MathUtils, Raycaster, Vector3 } from "three";
 
 export function fitOptionFourCrewNeck(root,moveProfileNeckVertices){
  const shirt=root.getObjectByName("option742_top_tee");
+ if(shirt?.material?.userData.optionFourSourceBodyTee)return;
  if(shirt?.material?.userData.optionFourSourceGeometry){
   root.updateMatrixWorld(true);
   fitSourceTeeDrape(root,shirt,moveProfileNeckVertices);
