@@ -8,7 +8,7 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait} from "./male-profile-portrait-pose.js?v=20261205-shared-stance";
+import {poseMaleProfilePortrait} from "./male-profile-portrait-pose.js?v=20261205-profile-balance";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-shared-stance";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";

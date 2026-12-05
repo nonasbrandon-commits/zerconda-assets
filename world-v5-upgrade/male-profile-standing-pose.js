@@ -110,10 +110,24 @@ function solveLeg(leg,target,forward) {
  foot.updateWorldMatrix(false,true);
 }
 
+function balanceKnee(leg,modelHeight) {
+ const hip=leg.thigh.getWorldPosition(new Vector3());
+ const horizontal=Math.hypot(leg.target.x-hip.x,leg.target.z-hip.z);
+ const bend=MathUtils.degToRad(16);
+ const reachSquared=leg.upper**2+leg.lower**2+2*leg.upper*leg.lower*Math.cos(bend);
+ const desiredHeight=leg.target.y+Math.sqrt(Math.max(0,reachSquared-horizontal**2));
+ const limit=modelHeight*.025;
+ // Correct the scan's uneven thigh attachment while keeping both shoes planted.
+ hip.y+=MathUtils.clamp(desiredHeight-hip.y,-limit,limit);
+ leg.thigh.position.copy(leg.thigh.parent.worldToLocal(hip));
+ leg.thigh.updateWorldMatrix(false,true);
+}
+
 
 export function poseMaleProfileStance(model, {
  ankleSpacing=MALE_PROFILE_STANCE.ankleSpacing, toeOut=MALE_PROFILE_STANCE.toeOut,
  stagger=MALE_PROFILE_STANCE.stagger, forwardBias=MALE_PROFILE_STANCE.forwardBias, lateralBias=0, modelHeight=1.86,
+ balanceKnees=false, floorLevel,
 }={}) {
  const root=model.root;
  root.updateWorldMatrix(true,true);
@@ -147,7 +161,7 @@ export function poseMaleProfileStance(model, {
  const feet=sampleFeet(root,legs,modelHeight);
  const soles=legs.map((leg,index)=>groundFoot(leg,feet[index],forward,up,modelHeight));
  const hasSoles=soles.every(({before,after})=>Number.isFinite(before)&&Number.isFinite(after));
- const floor=hasSoles?Math.min(...soles.map(sole=>sole.before)):0;
+ const floor=Number.isFinite(floorLevel)?floorLevel:Math.min(...soles.map(sole=>sole.before));
  let lowering=0;
  for(const [index,leg] of legs.entries()){
   leg.target=center.clone().addScaledVector(lateral,leg.sign*spacing/2)
@@ -167,6 +181,7 @@ export function poseMaleProfileStance(model, {
   pelvis.updateWorldMatrix(false,true);
  }
  for(const [index,leg] of legs.entries()){
+  if(balanceKnees)balanceKnee(leg,modelHeight);
   const direction=leg.toeDirection;
   if(direction.lengthSq()<.0001)direction.copy(forward);
   const desired=forward.clone().applyAxisAngle(up,MathUtils.degToRad(toeOut[index]));
