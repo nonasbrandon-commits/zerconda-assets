@@ -7857,6 +7857,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
 .profile-locked{margin:0;padding:14px;color:#bcd3df;font-size:13px;grid-column:1/-1}
 #z-player-panel.profile-studio .profile-color-row button[hidden],#z-player-panel.profile-studio .profile-scan-credit[hidden]{display:none!important}
 #z-player-panel.profile-studio .profile-color-row button{display:flex;align-items:center;justify-content:center;gap:4px}
+#z-player-panel.profile-studio .profile-hair-colors button:not(.profile-original-swatch){max-width:32px}
 #z-player-panel.profile-studio .profile-color-row .profile-original-swatch{--swatch:#244254;width:auto;min-width:64px;padding:0 4px;font-size:10px;color:#e2f0f6}
 #z-player-panel.profile-studio .profile-appearance-choice[aria-pressed=true]{outline:2px solid #8af3ff;outline-offset:1px}
 .profile-selected-mark{display:none}
@@ -7911,7 +7912,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  options(gender,[["male","Male"],["female","Female"]],draft.gender);
  const character=field("Character","select");
  const swatches=[];
- let customHairSwatch;
+ const savedHairColor=draft.hair.color||"";
+ let savedHairSwatch,customHairSwatch;
  function appearanceChoice(label,row,action){
   const item=button(label,row,action,"profile-appearance-choice");
   node("span","profile-selected-mark","✓",item).setAttribute("aria-hidden","true");
@@ -7920,7 +7922,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  function swatchGroup(label,name,entries){
   const group=node("fieldset","profile-personal",null,controls);
   node("legend","",label,group);
-  const row=node("div","profile-color-row",null,group);
+  const row=node("div",name==="hair"?"profile-color-row profile-hair-colors":"profile-color-row",null,group);
   function addSwatch(value,choiceLabel){
    const swatch={name,value};
    const item=appearanceChoice(value===""?"Original":"",row,()=>{
@@ -7937,7 +7939,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    return swatch;
   }
   addSwatch("","Original "+label.toLowerCase());
-  if(name==="hair")customHairSwatch=addSwatch(null,"Current hair color");
+  if(name==="hair"){
+   if(savedHairColor&&!df.some(([value])=>value===savedHairColor))
+    savedHairSwatch=addSwatch(savedHairColor,"Saved hair color");
+   customHairSwatch=addSwatch(null,"Current hair color");
+  }
   for(const [value,choiceLabel] of entries)addSwatch(value,choiceLabel);
  }
  swatchGroup("Hair Color","hair",df);
@@ -7960,7 +7966,13 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  function syncAppearance(){
   const fittedMale=draft.gender==="male"&&maleProfileModels.has(draft.model);
   const selectedHair=draft.hair.color||"";
-  const hasCustomHair=!!selectedHair&&!df.some(([value])=>value===selectedHair);
+  const savedHairSelected=selectedHair===savedHairSwatch?.value;
+  if(savedHairSwatch){
+   const label=savedHairSelected?"Current hair color":"Saved hair color";
+   savedHairSwatch.item.setAttribute("aria-label",label);
+   savedHairSwatch.item.title=label;
+  }
+  const hasCustomHair=!!selectedHair&&!savedHairSelected&&!df.some(([value])=>value===selectedHair);
   customHairSwatch.value=selectedHair;
   customHairSwatch.item.hidden=!hasCustomHair;
   if(hasCustomHair)customHairSwatch.item.style.setProperty("--swatch",selectedHair);
