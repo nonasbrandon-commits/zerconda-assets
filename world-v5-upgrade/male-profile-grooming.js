@@ -5,9 +5,9 @@ import {
 } from "./starter-grooming.js";
 import {maleProfileEyeDeclarations,maleProfileEyeColor} from "./male-profile-eyes.js";
 import {maleHairMaskGLSL,maleHairTintGLSL,applyMaleModularBrows} from "./male-profile-hair.js";
-import {optionTwoGrooming,optionTwoFaceColor,optionTwoFaceNormal} from "./male-option-two-grooming.js?v=20261204-hands-beard";
-import {makeOptionFourSourceFace} from "./male-option-four-source-face.js";
-import {optionFourGrooming} from "./male-option-four-grooming.js";
+import {optionTwoGrooming,optionTwoFaceColor,optionTwoFaceNormal} from "./male-option-two-grooming.js?v=20261204-option-four-profile";
+import {makeOptionFourSourceFace} from "./male-option-four-source-face.js?v=20261204-option-four-profile";
+import {optionFourGrooming} from "./male-option-four-grooming.js?v=20261204-option-four-profile";
 import {optionFourFaceColor,optionFourFaceNormal,optionFourEyeColor} from "./male-option-four-face.js";
 import {optionFiveGrooming} from "./male-option-five-grooming.js";
 import {optionFiveScanSurface,optionFiveScanNormal,optionFiveIris,optionFiveJawLight} from "./male-option-five-face.js";

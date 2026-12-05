@@ -1,7 +1,12 @@
 // Landmarks from the rest-pose face and both views of its lip and jawline.
 const shape = `
 float optionTwoFullCheekHeight(float z){
- return mix(1.645,1.602,smoothstep(.027,.113,z));
+ float height=mix(1.645,1.602,smoothstep(.027,.113,z));
+ if(starterBeard>=6.5){
+  float cheek=smoothstep(.036,.062,z)*(1.-smoothstep(.078,.107,z));
+  height-=.0041*cheek;
+ }
+ return height;
 }
 
 float optionTwoBeardAttachment(vec3 p){
@@ -18,6 +23,11 @@ float optionTwoBeardAttachment(vec3 p){
  // wider base fans into the beard next to the ear before the contour tapers.
  float burnCenter=mix(.041,.028,smoothstep(1.599,1.662,y));
  float burnWidth=mix(.022,.011,smoothstep(1.617,1.668,y));
+ if(starterBeard>=6.5){
+  float temple=smoothstep(1.633,1.666,y);
+  burnCenter-=.0022*temple;
+  burnWidth*=mix(1.,.74,temple);
+ }
  float burnDepth=1.-smoothstep(burnWidth-.005,burnWidth+.006,abs(z-burnCenter));
  float burn=burnDepth*smoothstep(.047,.067,x)*smoothstep(1.585,1.616,y)
   *(1.-smoothstep(1.662,1.674,y))*keepEar;
@@ -61,6 +71,12 @@ vec3 groomCoverage(vec3 p) {
   *smoothstep(1.570,1.584,y)*(1.-smoothstep(1.607,1.611,y))*front;
  float faceRoot=starterBeard>=5.5?optionTwoBeardAttachment(p):0.;
  float beard=max(max(jaw,sideburn),max(goatee,connector));
+ if(starterBeard>=6.5){
+  float belowLip=smoothstep(1.573,1.580,y)*(1.-smoothstep(lower-.0048,lower-.0013,y));
+  float soulRoot=1.-smoothstep(.006,.013,x);
+  float innerBeard=belowLip*(1.-smoothstep(.019,.032,x))*front*mix(.76,.98,soulRoot);
+  beard=max(beard,innerBeard);
+ }
  return vec3(mustache,goatee,max(mustache,max(beard,faceRoot)*(1.-lipMask)));
 }
 float groomStyleCoverage(vec3 masks,float style) {
@@ -85,6 +101,11 @@ if(starterBeard>.5 && starterPosition.y<(starterBeard>=5.5?1.675:1.667) && start
    // the strand mesh, including across the lowest-density tip pixels.
    float attachment=optionTwoBeardAttachment(starterPosition);
    density=max(density,(.39+.32*fibers.x)*smoothstep(.07,.69,attachment));
+   if(starterBeard>=6.5){
+    float beneathLip=smoothstep(1.575,1.584,starterPosition.y)
+     *(1.-smoothstep(1.595,1.601,starterPosition.y))*smoothstep(.091,.112,starterPosition.z);
+    density=max(density,beneathLip*(.37+.40*fibers.x));
+   }
   }
   vec3 tone=groomPigment(starterHair,starterHairActive)*mix(.78,1.28,fibers.y);
   diffuseColor.rgb=mix(diffuseColor.rgb,tone,density*coverage);
@@ -108,6 +129,10 @@ if(starterBeard>=5.5){
  float attachment=max(edgeRoot,sideburnRoot)*(1.-.83*groomZones.x);
  growth*=mix(1.,.12,attachment);
  growth=mix(growth,min(growth,.00022),mouthRoot);
+ if(starterBeard>=6.5){
+  float underJaw=(1.-smoothstep(1.542,1.566,groomPosition.y))*smoothstep(.047,.092,groomPosition.z);
+  growth*=1.-.20*underJaw;
+ }
 }
 transformed+=normal*starterBeardScale*(.00015+growth*smoothstep(.24,.88,coverage));
 `;
@@ -119,6 +144,12 @@ float edge=.23+.41*fibers.y+.20*(1.-fibers.x);
 if(coverage<edge)discard;
 vec3 tone=groomPigment(starterHair,starterHairActive);
 float gloss=.48+.88*fibers.x+.40*fibers.y+.30*fibers.z;
+if(starterBeard>=6.5){
+ float angle=atan(groomPosition.x,groomPosition.z+.029);
+ float clump=sin(125.*angle+groomPosition.y*147.)*sin(groomPosition.y*337.-29.*angle);
+ gloss*=.96+.12*fibers.z+.08*clump;
+ tone*=mix(vec3(1.11,1.025,.95),vec3(1.),starterHairActive);
+}
 diffuseColor.rgb=tone*gloss*mix(1.33,1.,smoothstep(.44,.95,coverage));
 `;
 
