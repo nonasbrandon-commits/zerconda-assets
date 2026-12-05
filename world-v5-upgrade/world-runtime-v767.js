@@ -7855,8 +7855,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
 .profile-stage::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#11294110,transparent 60%,#08162065);pointer-events:none}
 .profile-stage .profile-preview-note{z-index:1}
 .profile-locked{margin:0;padding:14px;color:#bcd3df;font-size:13px;grid-column:1/-1}
-#z-player-panel.profile-studio .profile-original-swatch[hidden],#z-player-panel.profile-studio .profile-scan-credit[hidden]{display:none!important}
-#z-player-panel.profile-studio .profile-color-row .profile-original-swatch{width:auto;min-width:50px;padding:0 4px;font-size:10px;color:#e2f0f6;background:#244254}
+#z-player-panel.profile-studio .profile-color-row button[hidden],#z-player-panel.profile-studio .profile-scan-credit[hidden]{display:none!important}
+#z-player-panel.profile-studio .profile-color-row button{display:flex;align-items:center;justify-content:center;gap:4px}
+#z-player-panel.profile-studio .profile-color-row .profile-original-swatch{--swatch:#244254;width:auto;min-width:64px;padding:0 4px;font-size:10px;color:#e2f0f6}
+#z-player-panel.profile-studio .profile-appearance-choice[aria-pressed=true]{outline:2px solid #8af3ff;outline-offset:1px}
+.profile-selected-mark{display:none}
+#z-player-panel.profile-studio .profile-appearance-choice[aria-pressed=true] .profile-selected-mark{display:inline-grid;place-items:center;flex:0 0 auto;width:15px;height:15px;border-radius:50%;background:#09263b;color:#fff;box-shadow:0 0 0 1px #fff;font:bold 11px system-ui;line-height:1}
+#z-player-panel.profile-studio .profile-facial-row .profile-appearance-choice{position:relative}
+#z-player-panel.profile-studio .profile-facial-row .profile-appearance-choice[aria-pressed=true]{background:linear-gradient(#0d719d,#0b3e62)!important;padding-right:18px;font-weight:700}
+#z-player-panel.profile-studio .profile-facial-row .profile-appearance-choice[aria-pressed=true] .profile-selected-mark{position:absolute;right:3px;top:3px;width:12px;height:12px;font-size:9px}
 .profile-scan-credit a{color:#b9e8f5}
 @media(max-width:760px){.profile-body{grid-template-columns:1fr 1fr;overflow:auto;align-content:start}.profile-preview{grid-column:1/-1;grid-row:1}.profile-stage{min-height:clamp(310px,52dvh,520px)}.profile-controls,.profile-wardrobe{overflow:visible}.profile-current .profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
@@ -7904,33 +7911,36 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  options(gender,[["male","Male"],["female","Female"]],draft.gender);
  const character=field("Character","select");
  const swatches=[];
- const initialHairColor=draft.hair.color||"#211c1a";
- const hairPresets=df.some(([color])=>color===initialHairColor)?df:[[initialHairColor,"Current color"],...df];
- function activeHairPreset(){
-  if(hairPresets.some(([value])=>value===draft.hair.color))return draft.hair.color;
-  const rgb=color=>[1,3,5].map(index=>parseInt(color.slice(index,index+2),16));
-  const saved=rgb(draft.hair.color||"#151515");
-  const distance=value=>rgb(value).reduce((sum,channel,index)=>sum+(channel-saved[index])**2,0);
-  return hairPresets.reduce((closest,[value])=>distance(value)<distance(closest)?value:closest,hairPresets[0][0]);
+ let customHairSwatch;
+ function appearanceChoice(label,row,action){
+  const item=button(label,row,action,"profile-appearance-choice");
+  node("span","profile-selected-mark","✓",item).setAttribute("aria-hidden","true");
+  return item;
  }
  function swatchGroup(label,name,entries){
   const group=node("fieldset","profile-personal",null,controls);
   node("legend","",label,group);
   const row=node("div","profile-color-row",null,group);
-  for(const [value,choiceLabel] of [["","Original " + label.toLowerCase()],...entries]){
-   const item=button(value?"":"Original",row,()=>{
-    if(name==="hair")draft.hair.color=value;
-    else draft.details[name]=value;
+  function addSwatch(value,choiceLabel){
+   const swatch={name,value};
+   const item=appearanceChoice(value===""?"Original":"",row,()=>{
+    if(name==="hair")draft.hair.color=swatch.value;
+    else draft.details[name]=swatch.value;
     changed();
    });
    if(value)item.style.setProperty("--swatch",value);
-   else item.classList.add("profile-original-swatch");
+   if(value==="")item.classList.add("profile-original-swatch");
    item.setAttribute("aria-label",choiceLabel);
    item.title=choiceLabel;
-   swatches.push({name,value,item});
+   swatch.item=item;
+   swatches.push(swatch);
+   return swatch;
   }
+  addSwatch("","Original "+label.toLowerCase());
+  if(name==="hair")customHairSwatch=addSwatch(null,"Current hair color");
+  for(const [value,choiceLabel] of entries)addSwatch(value,choiceLabel);
  }
- swatchGroup("Hair Color","hair",hairPresets);
+ swatchGroup("Hair Color","hair",df);
  swatchGroup("Eye Color","eyes",profileEyeColors.map((value,index)=>[value,["Brown","Slate blue","Blue","Green","Hazel"][index]]));
  swatchGroup("Skin Tone","skin",profileSkinColors.map((value,index)=>[value,["Fair","Light","Medium","Tan","Brown","Deep"][index]]));
  const facialGroup=node("fieldset","profile-personal",null,controls);
@@ -7943,19 +7953,21 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   facialRow.classList.toggle("profile-expanded-grooming",expanded);
   facialRow.replaceChildren();
   facialButtons=styles.map(([value,label])=>[
-   value,button(label,facialRow,()=>{draft.details.facialHair=value;changed()}),
+   value,appearanceChoice(label,facialRow,()=>{draft.details.facialHair=value;changed()}),
   ]);
  }
  renderFacialHair();
  function syncAppearance(){
-  const scannedLook=!!uploadedProfileCharacter(draft.model);
   const fittedMale=draft.gender==="male"&&maleProfileModels.has(draft.model);
-  const selectedHair=scannedLook?draft.hair.color:activeHairPreset();
+  const selectedHair=draft.hair.color||"";
+  const hasCustomHair=!!selectedHair&&!df.some(([value])=>value===selectedHair);
+  customHairSwatch.value=selectedHair;
+  customHairSwatch.item.hidden=!hasCustomHair;
+  if(hasCustomHair)customHairSwatch.item.style.setProperty("--swatch",selectedHair);
   for(const {name,value,item} of swatches){
-   item.hidden=!value&&!scannedLook;
    item.disabled=name==="eyes"&&!fittedMale;
-   const selected=name==="hair"?selectedHair:draft.details[name];
-   item.setAttribute("aria-pressed",String(!item.disabled&&selected===value));
+   const selected=name==="hair"?selectedHair:draft.details[name]??"";
+   item.setAttribute("aria-pressed",String(!item.disabled&&!item.hidden&&selected===value));
   }
   for(const [value,item] of facialButtons){
    item.disabled=!fittedMale;
