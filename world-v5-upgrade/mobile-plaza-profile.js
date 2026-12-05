@@ -5,8 +5,8 @@ import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v9
 import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js?v=20261205-beard-join';
 import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
-import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-relaxed-reference';
-import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-relaxed-reference';
+import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-shared-stance';
+import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-shared-stance';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261204-option-four-profile';
@@ -15,7 +15,7 @@ import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, 
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
   profileModelAssetCredit, starterProfileArmAsset, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261205-clean-scan-style';
+} from './uploaded-profile-characters.js?v=20261205-shared-stance';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const wornItemsKey = 'zerconda-worn-items-v1';
@@ -252,41 +252,6 @@ function tint(material, color, gain) {
   if (material?.color && /^#[\da-f]{6}$/i.test(color || '')) material.color.set(color).multiplyScalar(gain);
 }
 
-function rotateBoneToward(bone, child, target) {
-  const head = bone.getWorldPosition(new THREE.Vector3());
-  const current = child.getWorldPosition(new THREE.Vector3()).sub(head).normalize();
-  const next = target.clone().sub(head).normalize();
-  const turn = new THREE.Quaternion().setFromUnitVectors(current, next);
-  const parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
-  bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
-  bone.updateWorldMatrix(false, true);
-}
-
-function poseArms(root, bones, targets) {
-  root.updateMatrixWorld(true);
-  for (const side of ['L', 'R']) {
-    if (!targets[side]) continue;
-    const findBone = name => bones.find(bone => bone.name.endsWith(`${side}_${name}`) || bone.name.endsWith(`${side} ${name}`));
-    const upper = findBone('UpperArm'), forearm = findBone('Forearm'), hand = findBone('Hand');
-    if (!upper || !forearm || !hand) continue;
-    const shoulder = upper.getWorldPosition(new THREE.Vector3());
-    const elbow = forearm.getWorldPosition(new THREE.Vector3());
-    const wrist = hand.getWorldPosition(new THREE.Vector3());
-    const upperLength = shoulder.distanceTo(elbow), lowerLength = elbow.distanceTo(wrist);
-    const axis = targets[side].clone().sub(shoulder);
-    const distance = THREE.MathUtils.clamp(axis.length(), Math.abs(upperLength - lowerLength) + .002, upperLength + lowerLength - .002);
-    axis.normalize();
-    const pole = (targets[`${side}Elbow`] || elbow).clone().sub(shoulder);
-    pole.addScaledVector(axis, -pole.dot(axis));
-    if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(axis, -axis.z);
-    pole.normalize();
-    const depth = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
-    const bend = Math.sqrt(Math.max(0, upperLength ** 2 - depth ** 2));
-    rotateBoneToward(upper, forearm, shoulder.clone().addScaledVector(axis, depth).addScaledVector(pole, bend));
-    rotateBoneToward(forearm, hand, targets[side]);
-  }
-}
-
 function disposeScenes(scenes, explicitResources = []) {
   const resources = new Set(explicitResources);
   const images = new Set();
@@ -331,7 +296,8 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     return null;
   });
   try {
-    const body = await load(preset[2]);
+    const portraitBody = portrait && uploaded?.portraitAsset ? await optional(uploaded.portraitAsset) : null;
+    const body = portraitBody ?? await load(preset[2]);
     const model = body.scene;
     const root = new THREE.Group();
     const bones = [];
@@ -401,12 +367,9 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     }
     actions.idle?.play();
     mixer.update(.2);
-    if (portrait && hero) {
-      const actor = { root, poseBasketball: targets => poseArms(root, bones, targets) };
-      poseMaleProfileStance(actor, STARTER_RELAXED_STANCE);
-      poseStarterProfileArms(actor, STARTER_RELAXED_REACH);
-    } else if (portrait && appearance.model === 'profile-4') {
-      poseMaleProfileStance({ root }, OPTION_FOUR_STANDING_STANCE);
+    if (portrait && preset[3] !== 'woman') {
+      poseMaleProfilePortrait(root, { modelId: appearance.model, stanceBaked: Boolean(portraitBody) });
+      if (uploaded) fitUploadedProfileStanding(root, uploaded.id);
     }
     if (watch && fitStarterWatch(root, watch)) setStarterWatchVisible(root, starterWatchIsEquipped());
     const height = Number(appearance.details.height);

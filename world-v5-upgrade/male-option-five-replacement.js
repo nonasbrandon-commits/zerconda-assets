@@ -29,7 +29,7 @@ function hasNativeRig(asset) {
  return head && neck;
 }
 
-const uploadedAvatarPath = /\/assets\/profile-scan-(gangster|beige-tee|beige-knit|casual-confidence)\.glb$/;
+const uploadedAvatarPath = /\/assets\/profile-scan-(gangster|beige-tee|beige-knit|casual-confidence)(?:-standing)?\.glb$/;
 const starterPortraitPath = /\/assets\/starter-profile-(anatomy-arms|head)\.glb$/;
 const authoredTextureFields = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'];
 
