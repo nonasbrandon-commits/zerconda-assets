@@ -104,12 +104,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261205-olive-collar');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261205-wardrobe-fitting');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261205-admin-objectives');
+ const world=await import('./world-runtime-v767.js?v=20261205-wardrobe-fitting');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

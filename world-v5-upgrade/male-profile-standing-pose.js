@@ -43,8 +43,17 @@ function sampleFeet(root,legs,modelHeight) {
   const joints=legs.map(leg=>new Set(mesh.skeleton.bones.flatMap((bone,index)=>
    bone.name===leg.foot.name||bone.name===leg.toe?.name?[index]:[])));
   if(!joints.some(set=>set.size))return;
+  const {index:triangles,drawRange}=mesh.geometry;
+  let visibleVertices;
+  if(triangles){
+   // Wardrobe cuts can leave unused shoe or foot positions in the attributes.
+   visibleVertices=new Uint8Array(position.count);
+   const end=Math.min(triangles.count,drawRange.start+drawRange.count);
+   for(let face=drawRange.start;face<end;face++)visibleVertices[triangles.getX(face)]=1;
+  }
   mesh.skeleton.update();
   for(let index=0;index<position.count;index++) {
+   if(visibleVertices&&!visibleVertices[index])continue;
    let left=0,right=0;
    for(const channel of channels) {
     const bone=skinIndex[channel](index), weight=skinWeight[channel](index);
@@ -66,27 +75,64 @@ function lowerSurface(heights, fraction) {
  return heights[Math.floor(heights.length*fraction)];
 }
 
-function groundFoot(leg,points,forward,up,modelHeight) {
+function soleRoll(points,sagittal,rear,length,axis,up,modelHeight) {
+ const across=new Vector3().crossVectors(up,axis);
+ const band=points.filter((_,index)=>sagittal[index]>=rear+length*.56&&sagittal[index]<=rear+length*.77);
+ if(band.length<20)return 0;
+ const lateral=band.map(point=>point.dot(across));
+ const edge=Math.min(...lateral),width=Math.max(...lateral)-edge;
+ if(width<modelHeight*.03)return 0;
+ const heights=(low,high)=>band.filter((_,i)=>lateral[i]>=edge+width*low&&lateral[i]<=edge+width*high).map(p=>p.y);
+ const inside=heights(.12,.38),outside=heights(.62,.88);
+ if(inside.length<8||outside.length<8)return 0;
+ const rise=lowerSurface(outside,.05)-lowerSurface(inside,.05);
+ return Math.abs(rise)>modelHeight*.00375?MathUtils.clamp(Math.atan2(-rise,width*.5),-.18,.18):0;
+}
+
+function soleYaw(points,sagittal,rear,length,axis,up,modelHeight) {
+ const across=new Vector3().crossVectors(up,axis);
+ const underside=lowerSurface(points.map(point=>point.y),.015)+modelHeight*.031;
+ const center=(low,high)=>{
+  const band=points.filter((point,index)=>point.y<underside&&sagittal[index]>=rear+length*low&&sagittal[index]<=rear+length*high);
+  if(band.length<12)return;
+  return [lowerSurface(band.map(point=>point.dot(axis)),.5),lowerSurface(band.map(point=>point.dot(across)),.5)];
+ };
+ const heel=center(.07,.30),forefoot=center(.73,.95);
+ if(!heel||!forefoot)return 0;
+ const angle=Math.atan2(forefoot[1]-heel[1],forefoot[0]-heel[0]);
+ return Math.abs(angle)>MathUtils.degToRad(12)?MathUtils.clamp(angle,-.56,.56):0;
+}
+
+function groundFoot(leg,points,forward,up,modelHeight,levelSoleRoll,alignSoleYaw) {
  const toe=leg.toe?.getWorldPosition(new Vector3()).sub(leg.ankle)??forward.clone();
  const axis=toe.clone().setY(0).normalize();
- const sagittal=points.map(point=>point.dot(axis));
- const rear=Math.min(...sagittal),length=Math.max(...sagittal)-rear;
+ let sagittal=points.map(point=>point.dot(axis));
+ let rear=Math.min(...sagittal),length=Math.max(...sagittal)-rear;
+ if(alignSoleYaw&&length>modelHeight*.06){
+  const angle=soleYaw(points,sagittal,rear,length,axis,up,modelHeight);
+  if(angle){
+   toe.applyAxisAngle(up,angle);axis.applyAxisAngle(up,angle);
+   sagittal=points.map(point=>point.dot(axis));
+   rear=Math.min(...sagittal);length=Math.max(...sagittal)-rear;
+  }
+ }
  const shell=new Quaternion();
+ const point=new Vector3();
  if(length>modelHeight*.06) {
+  if(levelSoleRoll) shell.setFromAxisAngle(axis,soleRoll(points,sagittal,rear,length,axis,up,modelHeight));
   const floorBand=(low,high)=>points.filter((_,index)=>{
    const section=(sagittal[index]-rear)/length;
    return section>=low&&section<=high;
-  }).map(point=>point.y);
+  }).map(p=>point.copy(p).sub(leg.ankle).applyQuaternion(shell).y+leg.ankle.y);
   const heel=floorBand(.17,.35), ball=floorBand(.61,.79);
   const rise=lowerSurface(ball,.05)-lowerSurface(heel,.05);
   if(Math.abs(rise)>modelHeight*.0032) {
    const pitch=MathUtils.clamp(Math.atan2(rise,length*.44),-.12,.12);
-   shell.setFromAxisAngle(new Vector3().crossVectors(up,axis).normalize(),pitch);
+   shell.premultiply(new Quaternion().setFromAxisAngle(new Vector3().crossVectors(up,axis).normalize(),pitch));
   }
  }
  leg.footRotation.premultiply(shell);
  leg.toeDirection=toe.applyQuaternion(shell).setY(0);
- const point=new Vector3();
  const floor=points.map(p=>point.copy(p).sub(leg.ankle).applyQuaternion(shell).y+leg.ankle.y);
  // A small contact patch is more stable than a single scanned vertex.
  return {before:lowerSurface(points.map(p=>p.y),.015),after:lowerSurface(floor,.015)};
@@ -127,7 +173,7 @@ function balanceKnee(leg,modelHeight) {
 export function poseMaleProfileStance(model, {
  ankleSpacing=MALE_PROFILE_STANCE.ankleSpacing, toeOut=MALE_PROFILE_STANCE.toeOut,
  stagger=MALE_PROFILE_STANCE.stagger, forwardBias=MALE_PROFILE_STANCE.forwardBias, lateralBias=0, modelHeight=1.86,
- balanceKnees=false, floorLevel,
+ balanceKnees=false, floorLevel, levelSoleRoll=false, alignSoleYaw=false,
 }={}) {
  const root=model.root;
  root.updateWorldMatrix(true,true);
@@ -159,7 +205,7 @@ export function poseMaleProfileStance(model, {
  const spacing=modelHeight*ankleSpacing;
  const footDepth=modelHeight*stagger*.5;
  const feet=sampleFeet(root,legs,modelHeight);
- const soles=legs.map((leg,index)=>groundFoot(leg,feet[index],forward,up,modelHeight));
+ const soles=legs.map((leg,index)=>groundFoot(leg,feet[index],forward,up,modelHeight,levelSoleRoll,alignSoleYaw));
  const hasSoles=soles.every(({before,after})=>Number.isFinite(before)&&Number.isFinite(after));
  const floor=Number.isFinite(floorLevel)?floorLevel:Math.min(...soles.map(sole=>sole.before));
  let lowering=0;
