@@ -31,7 +31,7 @@ for(const kind of ['localStorage','sessionStorage']){try{const storage=window[ki
  const low=document.getElementById('low-graphics'),isReduced=()=>/^reduced/.test(mode);
  const refresh=()=>{low.disabled=isReduced();low.textContent=isReduced()?'Reduced graphics enabled':'Use reduced graphics';low.title=isReduced()?'Reduced graphics are already enabled.':'';stage.textContent='v767 · '+mode+' graphics · '+phase+' · '+Math.round((performance.now()-started)/1000)+'s';};
  window.zercondaBootGraphics=text=>{mode=text;refresh();};window.zercondaBootStage=text=>{if(text!==phase){lastProgress=performance.now();if(slow&&!failed){slow=false;retry.hidden=true;message.textContent='Loading your world…';}}phase=text;refresh();};
- const timer=setInterval(()=>{refresh();if(!painted&&!failed&&!slow&&performance.now()-lastProgress>=180000){slow=true;retry.hidden=false;message.textContent=isReduced()?'Still loading. This stage has not changed. You can retry loading.':'Still loading. If this stage stays unchanged, you can retry or use reduced graphics.';}},1000);refresh();
+ const timer=setInterval(()=>{refresh();if(!painted&&!failed&&!slow&&performance.now()-lastProgress>=45000){slow=true;retry.hidden=false;message.textContent=isReduced()?'Still loading. This stage has not changed. You can retry loading.':'Still loading. If this stage stays unchanged, you can retry or use reduced graphics.';}},1000);refresh();
  for(const type of ['keydown','keyup','pointerdown','pointerup','pointermove','wheel','touchstart','touchmove'])addEventListener(type,e=>{if(!panel.hidden&&!panel.contains(e.target)){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}else if(!panel.hidden&&['keydown','keyup'].includes(type)&&e.key!=='Tab'&&e.key!=='Enter'){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}},{capture:true,passive:false});
  const reload=()=>{if(isReduced())return;const url=new URL(location.href);url.searchParams.set('graphics','low');url.searchParams.set('reconnect',Date.now().toString());location.replace(url.href);};
  retry.onclick=()=>{const url=new URL(location.href);url.searchParams.set('reconnect',Date.now().toString());location.replace(url.href);};document.getElementById('low-graphics').onclick=reload;
@@ -73,7 +73,7 @@ for(const kind of ['localStorage','sessionStorage']){try{const storage=window[ki
 <script type="module">
 async function loadTown(){
  window.zercondaBootStage('Loading game and graphics modules');
- return import('./world-runtime-v767.js?v=20261204-option-one-arm-fit');
+ return import('./world-runtime-v767.js?v=20261205-mobile-startup');
 }
 loadTown().then(async world=>{world.startWorld();document.getElementById('boot-message').textContent='Preparing your character…';await world.initialReady;window.zercondaBootStage('Preparing the first view');document.getElementById('boot-message').textContent='Preparing the first view…';window.dispatchEvent(new Event('zerconda-ready'));})
  .catch(e=>{console.error('Zerconda startup failed',e);window.dispatchEvent(new CustomEvent('zerconda-load-failed',{detail:e.message||String(e)}));});
