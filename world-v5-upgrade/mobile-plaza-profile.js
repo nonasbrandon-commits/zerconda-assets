@@ -10,9 +10,11 @@ import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, O
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261204-option-four-profile';
+import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-male-option-looks';
+import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-male-option-looks';
 import {
-  uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261205-profile-scans';
+  initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips, writeUploadedCharacterCredit,
+} from './uploaded-profile-characters.js?v=20261205-male-option-looks';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const heroModel = 'reference-hero-v180';
@@ -23,7 +25,7 @@ const choices = [
   ['resident-10', 'Male Option 3', './assets/male-option-3-v747.glb'],
   ['profile-4', 'Male Option 4', './assets/mobile-male-option-4.glb'],
   ['profile-5', 'Male Option 5', './assets/male-option-5-head-replacement-v769.glb'],
-  ...uploadedProfileCharacters.map(({ id, label, asset }) => [id, label, asset]),
+  ...uploadedProfileCharacters.map(({ id, option, asset }) => [id, option, asset]),
   ...residentProfiles.filter(person => person.id !== 10).map(person => [
     `resident-${person.id}`, person.name, `../realistic-assets/characters/residents/${person.model}`, person.gender,
   ]),
@@ -43,11 +45,12 @@ function appearanceFor(model, previous = {}) {
     collection: gender === 'female' ? 'Women' : 'Men',
     native: true,
     tee: true,
-    shorts: !(three || four || five),
+    shorts: !(three || four || five || uploaded),
     shirt: four ? '#204454' : five ? '#aaa5a1' : three ? '#171717' : '#15191e',
     pants: four ? '#19191b' : five ? '#182536' : three ? '#172e49' : '#f4f4f1',
     shoes: four ? '#98634b' : five ? '#eeeeef' : '#ffffff',
   };
+  delete outfit.scanOverrides;
   const hair = { style: 'original', color: model === 'classic' ? '#4a3224' : '#151515' };
   const details = {
     ...previous.details,
@@ -55,7 +58,7 @@ function appearanceFor(model, previous = {}) {
     skin: four ? '#784a32' : five ? '#b88363' : '',
     facialHair: four ? 'mustache' : three ? 'none' : 'full',
   };
-  return { ...previous, model, gender, outfit, hair, details };
+  return initializeUploadedLook({ ...previous, model, gender, outfit, hair, details });
 }
 
 export function readMobileAppearance() {
@@ -63,8 +66,9 @@ export function readMobileAppearance() {
   try {
     const saved = JSON.parse(localStorage.getItem(appearanceKey) || 'null');
     if (saved && typeof saved === 'object' && typeof saved.model === 'string') {
-      const fitted = appearanceFor(saved.model, saved);
-      return { ...fitted, ...saved, outfit: { ...fitted.outfit, ...saved.outfit }, hair: { ...fitted.hair, ...saved.hair }, details: { ...fitted.details, ...saved.details } };
+      const normalized = initializeUploadedLook(saved);
+      const fitted = appearanceFor(normalized.model, normalized);
+      return { ...fitted, ...normalized, outfit: { ...fitted.outfit, ...normalized.outfit }, hair: { ...fitted.hair, ...normalized.hair }, details: { ...fitted.details, ...normalized.details } };
     }
   } catch { /* A blocked storage API does not prevent opening Profile. */ }
   return defaults;
@@ -77,6 +81,16 @@ async function loadGlb(path, signal) {
   const buffer = await response.arrayBuffer();
   if (signal?.aborted) throw new DOMException('Character loading cancelled', 'AbortError');
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, new URL('.', url).href);
+}
+
+let wardrobeSource;
+
+function loadMobileWardrobe() {
+  wardrobeSource ??= loadGlb(uploadedWardrobeAsset).catch(error => {
+    wardrobeSource = undefined;
+    throw error;
+  });
+  return wardrobeSource;
 }
 
 function placeModel(model) {
@@ -237,11 +251,13 @@ function poseArms(root, bones, targets) {
 function disposeScenes(scenes, explicitResources = []) {
   const resources = new Set(explicitResources);
   const images = new Set();
+  for (const scene of scenes) disposeUploadedWardrobe(scene);
   for (const scene of scenes) scene?.traverse(object => {
     if (object.geometry) resources.add(object.geometry);
     if (object.skeleton) resources.add(object.skeleton);
     for (const material of [].concat(object.material || [])) {
       resources.add(material);
+      if (object.userData.uploadedWardrobeSharedTextures) continue;
       for (const value of Object.values(material)) {
         if (!value?.isTexture) continue;
         resources.add(value);
@@ -254,6 +270,7 @@ function disposeScenes(scenes, explicitResources = []) {
 }
 
 export async function loadMobileAvatar(appearance = readMobileAppearance(), { portrait = false, signal } = {}) {
+  appearance = initializeUploadedLook(appearance);
   const preset = choices.find(([model]) => model === appearance.model);
   if (!preset) throw new Error('This character is available in the full world.');
   const hero = appearance.model === heroModel;
@@ -283,6 +300,17 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     if (scanned) fitScannedOutfit(model, appearance);
     placeModel(model);
     model.traverse(object => { if (object.isBone) bones.push(object); });
+    if (uploaded) {
+      const { top, bottom, shoes } = appearance.outfit.scanOverrides;
+      if (top || bottom || shoes) {
+        const donor = await loadMobileWardrobe();
+        if (signal?.aborted) throw new DOMException('Character loading cancelled', 'AbortError');
+        if (!prepareUploadedWardrobe(model, donor, uploaded.id) || !setUploadedWardrobe(model, appearance.outfit, appearance.details)) {
+          throw new Error('The clothing could not be fitted to this character.');
+        }
+      }
+      setUploadedProfileFace(model, uploaded.id, appearance.details, appearance.hair);
+    }
 
     let watch;
     if (hero) {
@@ -445,6 +473,7 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
       const latest = readMobileAppearance();
       // Preserve unrelated live profile state if another tab changed it.
       saved = { ...latest, model: draft.model, gender: draft.gender, outfit: { ...latest.outfit, ...draft.outfit }, hair: { ...latest.hair, ...draft.hair }, details: { ...latest.details, ...draft.details } };
+      if (!uploadedProfileCharacter(draft.model)) delete saved.outfit.scanOverrides;
       localStorage.setItem(appearanceKey, JSON.stringify(saved));
     } catch {
       status.textContent = 'The browser could not save this character.';
