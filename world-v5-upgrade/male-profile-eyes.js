@@ -2,9 +2,9 @@
 // eyelids in unscaled scene coordinates so the iris color follows the scan.
 const scannedEyes = {
  "profile-4": [
-  {opening:[-.0321,1.6116], halfWidth:.0133, lids:[.0049,.0054], tilt:-.0006,
+  {opening:[-.0322,1.6128], halfWidth:.0138, lids:[.00445,.00465], tilt:-.0009,
    iris:[-.0328,1.6124], radius:[.0063,.00585]},
-  {opening:[.0410,1.6098], halfWidth:.0129, lids:[.0055,.0066], tilt:.00025,
+  {opening:[.0400,1.6127], halfWidth:.0137, lids:[.0044,.00488], tilt:.00115,
    iris:[.0421,1.6099], radius:[.0065,.0059]},
  ],
  "profile-5": [
