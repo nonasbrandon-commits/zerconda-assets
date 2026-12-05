@@ -24,7 +24,7 @@ export const uploadedProfileCharacters = [
  option: `Male Option ${index + 6}`,
  asset: `./assets/profile-scan-${name}.glb${name === "gangster" ? "?v=20261205-level-sneakers" : ""}`,
  source: `https://sketchfab.com/3d-models/${source}`,
- ...(name === "beige-knit" && {portraitAsset:"./assets/profile-scan-beige-knit-standing.glb"}),
+ ...(name === "beige-knit" && {portraitAsset:"./assets/profile-scan-beige-knit-standing.glb?v=20261205-collar"}),
 }));
 
 export function uploadedProfileCharacter(id) {
