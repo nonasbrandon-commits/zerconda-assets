@@ -1,3 +1,7 @@
+import {starterHairMask,starterHairTint} from "./starter-hair-color.js";
+import {starterEyeMaskShader} from "./starter-profile-eyes.js";
+import {starterGroomingStyle,starterGroomingDeclarations,starterGroomingSkin,setStarterGroomingCoat} from "./starter-grooming.js";
+
 /**
  * The replacement head is exported in the body scene's rest coordinates.
  * Bind its neck and skull separately so it follows the existing player rig.
@@ -221,7 +225,6 @@ export function clipStarterSurface(geometry, distances, extraAttributes, minimum
 }
 
 const appearanceByHead = new WeakMap();
-const beardStyles = ["none", "stubble", "goatee", "full", "mustache"];
 
 export function setStarterProfileHeadAppearance(root, {skin, eyes, facialHair, hair}) {
  const head = root.getObjectByName("Fitted starter profile head");
@@ -256,16 +259,18 @@ uniform vec3 starterIris;
 uniform vec3 starterHair;
 uniform float starterIrisActive;
 uniform float starterHairActive;
-uniform float starterBeard;`).replace("#include <color_fragment>", `#include <color_fragment>
+uniform float starterBeard;
+${starterGroomingDeclarations}
+${starterEyeMaskShader}`).replace("#include <color_fragment>", `#include <color_fragment>
 vec3 headColor=diffuseColor.rgb;
 float shade=dot(headColor,vec3(.2126,.7152,.0722));
 float headX=abs(starterPosition.x);
 float headY=starterPosition.y;
 float headZ=starterPosition.z;
 float neckDepth=headY+.46*(headZ+.018)-1.555;
-float scalp=max(smoothstep(1.694,1.758,headY),smoothstep(1.598,1.679,headY)*(1.-smoothstep(-.050,.017,headZ)));
-float hairMask=scalp*(1.-smoothstep(.040,.160,shade));
-float skinMask=smoothstep(.014,.115,headColor.r-headColor.b)*(1.-hairMask);
+${starterHairMask}
+vec2 eyeMasks=fittedEyeMasks(starterPosition,shade);
+float skinMask=smoothstep(.014,.115,headColor.r-headColor.b)*(1.-hairMask)*(1.-eyeMasks.x);
 vec3 skinColor=headColor*starterSkin/(1.+max(starterSkin-1.,vec3(0.))*headColor*.40);
 float seamBlend=1.-smoothstep(.018,.047,neckDepth);
 vec3 seamSkin=vec3(.495,.254,.145)*starterSkin;
@@ -273,36 +278,17 @@ float skinGrain=fract(sin(dot(floor(starterPosition.xy*9800.),vec2(32.41,61.82))
 float neckContour=1.-.11*smoothstep(.018,.075,headX)+.024*skinGrain;
 skinColor=mix(skinColor,seamSkin*neckContour,seamBlend);
 diffuseColor.rgb=mix(headColor,skinColor,max(skinMask,seamBlend));
-diffuseColor.rgb=mix(diffuseColor.rgb,starterHair*mix(.22,.88,smoothstep(.008,.09,shade)),hairMask*starterHairActive*.90);
+${starterHairTint}
 
-float ring=length(vec2((headX-.033)/.0065,(headY-1.670)/.0065));
-float irisMask=smoothstep(.26,.45,ring)*(1.-smoothstep(.75,1.04,ring))*smoothstep(.069,.105,headZ)
- *(1.-smoothstep(.14,.25,shade))*smoothstep(.008,.022,shade);
 vec3 irisTint=starterIris*shade/max(.03,dot(starterIris,vec3(.2126,.7152,.0722)));
-diffuseColor.rgb=mix(diffuseColor.rgb,irisTint,irisMask*starterIrisActive*.75);
+diffuseColor.rgb=mix(diffuseColor.rgb,irisTint,eyeMasks.y*starterIrisActive*.85);
 
-float lipY=headY-1.603;
-float front=smoothstep(.025,.078,headZ);
-float mustacheArch=.013-5.2*headX*headX;
-float mustache=(1.-smoothstep(.0021,.0061,abs(lipY-mustacheArch)))
- *smoothstep(.001,.006,headX)*(1.-smoothstep(.019,.034,headX))*front;
-float lips=1.-smoothstep(.74,1.10,length(vec2(headX/.034,lipY/.008)));
-float chin=(1.-smoothstep(.66,1.13,length(vec2(headX/.037,(lipY+.030)/.020))))*front;
-float cheek=smoothstep(-.053,-.027,lipY)*(1.-smoothstep(-.019+10.*headX*headX,-.008+12.*headX*headX,lipY))
- *(1.-smoothstep(.063,.092,headX))*smoothstep(-.014,.038,headZ);
-float fibers=fract(sin(dot(floor(vec2(starterPosition.x+lipY*.35,lipY)*vec2(6320.,3340.)),vec2(32.14,89.26)))*43758.55);
-float pigment=0.;
-if(starterBeard>.5&&starterBeard<1.5)pigment=max(max(mustache,chin),cheek)*(.10+.29*step(.54,fibers));
-if(starterBeard>1.5&&starterBeard<2.5)pigment=max(mustache,chin)*(.68+.27*fibers);
-if(starterBeard>2.5&&starterBeard<3.5)pigment=max(max(mustache,chin),cheek)*(.70+.27*fibers);
-if(starterBeard>3.5)pigment=mustache*(.67+.30*fibers);
-vec3 beard=mix(vec3(.030,.021,.016),starterHair*.28,starterHairActive*.5);
-diffuseColor.rgb=mix(diffuseColor.rgb,beard,pigment*(1.-lips)*skinMask);
+${starterGroomingSkin}
 `).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 normal=normalize(mix(normal,nonPerturbedNormal,seamBlend));
 `);
   };
-  material.customProgramCacheKey = () => "starter-profile-reconstructed-v1";
+  material.customProgramCacheKey = () => "starter-profile-groomed-v1";
   material.needsUpdate = true;
   appearanceByHead.set(head, appearance);
  }
@@ -315,5 +301,6 @@ normal=normalize(mix(normal,nonPerturbedNormal,seamBlend));
  appearance.hair.value.set(hair || "#151515");
  appearance.irisActive.value = Number(Boolean(eyes));
  appearance.hairActive.value = Number(Boolean(hair && hair !== "#151515"));
- appearance.style.value = beardStyles.indexOf(facialHair);
+ appearance.style.value = starterGroomingStyle(facialHair);
+ setStarterGroomingCoat(head,appearance);
 }
