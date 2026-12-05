@@ -1,4 +1,4 @@
-import {fitStarterRearSleeves} from "./starter-profile-sleeves.js";
+import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js";
 import {clipStarterSurface} from "./starter-profile-head.js";
 
 export const STARTER_LEFT_HAND = "Fitted starter hand L";
@@ -78,6 +78,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
   palm.userData.softFingerDigits=digits;
  }
 
+ const hands=[];
  for(const [index,side] of sides.entries()){
   const part=parts[index];
   const forearm=originals.get("Bip01_"+side+"_Forearm");
@@ -109,7 +110,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandCo
   replacement.updateMatrixWorld(true);
   replacement.bind(skeleton);
   handBaseColor.set(replacement,baseColor);
+  hands.push(replacement);
  }
+ fitStarterForearmLength(root,body,hands);
  return true;
 }
 function skinAtlasSampler(material) {
