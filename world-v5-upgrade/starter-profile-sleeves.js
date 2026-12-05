@@ -4,10 +4,11 @@ const { smoothstep } = MathUtils;
 const COMPONENTS = ["getX","getY","getZ","getW"];
 const MAXIMUM_TRIM = .022;
 const SKIN_CLEARANCE = .009;
+const FOREARM_LENGTH_SCALE = .895;
 
-function localArm(mesh, side, fromWorld) {
- const shoulder = mesh.skeleton.getBoneByName("Bip01_" + side + "_UpperArm");
- const elbow = mesh.skeleton.getBoneByName("Bip01_" + side + "_Forearm");
+function armSegment(mesh, side, start, end, fromWorld) {
+ const shoulder = mesh.skeleton.getBoneByName("Bip01_" + side + "_" + start);
+ const elbow = mesh.skeleton.getBoneByName("Bip01_" + side + "_" + end);
  if (!shoulder || !elbow) return null;
 
  const origin = shoulder.getWorldPosition(new Vector3()).applyMatrix4(fromWorld);
@@ -69,12 +70,22 @@ function sleeveTrim(sample, arm) {
  return Math.min(Math.max(0, sample.rear-limit), MAXIMUM_TRIM*longitudinal*posterior*weighted*edge);
 }
 
-function softenTriceps(sample) {
- // Take a small amount off the muscle belly and fade before the elbow.
- const belly=smoothstep(sample.along,.42,.63)*(1-smoothstep(sample.along,.75,.90));
- const rear=smoothstep(sample.rear,.034,.084);
- const weight=smoothstep(sample.weight,.38,.73);
- return .007*belly*rear*weight;
+function shapeArmContour(sample, arm, forearm, delta) {
+ if(sample.cloth){
+  return delta.copy(arm.rear).multiplyScalar(forearm ? 0 : -sleeveTrim(sample,arm));
+ }
+
+ // Shape the muscle bellies along the actual bone axes. Preserve the elbow
+ // landmarks, the lower forearm, and the fitted wrist where it meets the hand.
+ const along=sample.along;
+ const volume=forearm
+  ? smoothstep(along,.09,.26)*(1-smoothstep(along,.49,.69))
+  : smoothstep(along,.37,.61)*(1-smoothstep(along,.76,.94));
+ const weight=smoothstep(sample.weight,.35,.73);
+ const depth=forearm ? (sample.rear>=0?.21:.18) : (sample.rear>=0?.19:.115);
+ const breadth=forearm?.11:.075;
+ return delta.copy(arm.rear).multiplyScalar(-sample.rear*depth*volume*weight)
+  .addScaledVector(arm.lateral,-sample.lateral*breadth*volume*weight);
 }
 
 function updateNormals(geometry, changed) {
@@ -100,6 +111,24 @@ function updateNormals(geometry, changed) {
  normals.needsUpdate = true;
 }
 
+function restVertexShift(mesh, toRoot) {
+ const rest=new Vector3(), origin=new Vector3();
+ const x=new Vector3(), y=new Vector3(), z=new Vector3();
+ const basis=new Matrix3();
+ return (position,vertex,delta)=>{
+  rest.fromBufferAttribute(position,vertex);
+  mesh.applyBoneTransform(vertex,origin.copy(rest)).applyMatrix4(toRoot);
+  mesh.applyBoneTransform(vertex,x.copy(rest).setX(rest.x+1)).applyMatrix4(toRoot).sub(origin);
+  mesh.applyBoneTransform(vertex,y.copy(rest).setY(rest.y+1)).applyMatrix4(toRoot).sub(origin);
+  mesh.applyBoneTransform(vertex,z.copy(rest).setZ(rest.z+1)).applyMatrix4(toRoot).sub(origin);
+  basis.set(x.x,y.x,z.x,x.y,y.y,z.y,x.z,y.z,z.z);
+  if(Math.abs(basis.determinant())<1e-12)return false;
+  rest.add(delta.applyMatrix3(basis.invert()));
+  position.setXYZ(vertex,rest.x,rest.y,rest.z);
+  return true;
+ };
+}
+
 export function fitStarterRearSleeves(root, mesh, isCloth) {
  if (!mesh?.isSkinnedMesh || !mesh.userData.clothingFit?.sleeves || mesh.userData.starterRearSleeves) return;
  const source = mesh.geometry;
@@ -109,33 +138,25 @@ export function fitStarterRearSleeves(root, mesh, isCloth) {
  mesh.skeleton.update();
  const fromWorld = root.matrixWorld.clone().invert();
  const toRoot = fromWorld.clone().multiply(mesh.matrixWorld);
- const arms = ["L","R"].map(side => localArm(mesh, side, fromWorld)).filter(Boolean);
+ const sides=["L","R"];
+ const upperArms=sides.map(side=>armSegment(mesh,side,"UpperArm","Forearm",fromWorld)).filter(Boolean);
+ const forearms=sides.map(side=>armSegment(mesh,side,"Forearm","Hand",fromWorld)).filter(Boolean);
+ const allSegments=[...upperArms,...forearms];
  const uv = source.attributes.uv;
- gatherSamples(mesh, arms, source, toRoot, vertex => isCloth(uv.getX(vertex), uv.getY(vertex)));
+ gatherSamples(mesh, allSegments, source, toRoot, vertex => isCloth(uv.getX(vertex), uv.getY(vertex)));
 
  const geometry = source.clone();
  const position = geometry.attributes.position;
  const transformed = new Set();
- const rest = new Vector3(), origin = new Vector3();
- const x = new Vector3(), y = new Vector3(), z = new Vector3(), delta = new Vector3();
- const skinBasis = new Matrix3();
- for (const arm of arms) {
+ const delta=new Vector3();
+ const shiftVertex=restVertexShift(mesh,toRoot);
+ for (const arm of allSegments) {
+  const forearm=forearms.includes(arm);
   for (const sample of [...arm.cloth,...arm.skin]) {
-   const trim=sample.cloth?sleeveTrim(sample,arm):softenTriceps(sample);
-   if (trim < .00025) continue;
-   const vertex = sample.vertex;
+   shapeArmContour(sample,arm,forearm,delta);
+   if (delta.lengthSq() < .00025**2) continue;
    // Transform the desired posed correction back into the vertex's skinned rest space.
-   rest.fromBufferAttribute(position, vertex);
-   mesh.applyBoneTransform(vertex,origin.copy(rest)).applyMatrix4(toRoot);
-   mesh.applyBoneTransform(vertex,x.copy(rest).setX(rest.x+1)).applyMatrix4(toRoot).sub(origin);
-   mesh.applyBoneTransform(vertex,y.copy(rest).setY(rest.y+1)).applyMatrix4(toRoot).sub(origin);
-   mesh.applyBoneTransform(vertex,z.copy(rest).setZ(rest.z+1)).applyMatrix4(toRoot).sub(origin);
-   skinBasis.set(x.x,y.x,z.x,x.y,y.y,z.y,x.z,y.z,z.z);
-   if (Math.abs(skinBasis.determinant()) < 1e-12) continue;
-   delta.copy(arm.rear).multiplyScalar(-trim).applyMatrix3(skinBasis.invert());
-   rest.add(delta);
-   position.setXYZ(vertex,rest.x,rest.y,rest.z);
-   transformed.add(vertex);
+   if(shiftVertex(position,sample.vertex,delta))transformed.add(sample.vertex);
   }
  }
 
@@ -149,4 +170,63 @@ export function fitStarterRearSleeves(root, mesh, isCloth) {
  geometry.computeBoundingSphere();
  mesh.geometry = geometry;
  mesh.userData.starterRearSleeves = true;
+}
+
+function shortenForearmSurface(mesh, forearm, wrist, fromWorld, origin, direction, length) {
+ const toRoot=fromWorld.clone().multiply(mesh.matrixWorld);
+ const shiftVertex=restVertexShift(mesh,toRoot);
+ const forearmIndex=mesh.skeleton.bones.indexOf(forearm);
+ const wristIndices=new Set();
+ wrist.traverse(bone=>{
+  const index=mesh.skeleton.bones.indexOf(bone);
+  if(index>=0)wristIndices.add(index);
+ });
+ const geometry=mesh.geometry;
+ const {position,skinIndex,skinWeight}=geometry.attributes;
+ const point=new Vector3(), delta=new Vector3();
+ const changed=new Set();
+ const reduction=length*(1-FOREARM_LENGTH_SCALE);
+ mesh.skeleton.update();
+ for(let vertex=0;vertex<position.count;vertex++){
+  let forearmWeight=0, wristWeight=0;
+  for(const component of COMPONENTS){
+   const index=skinIndex[component](vertex);
+   const weight=skinWeight[component](vertex);
+   if(index===forearmIndex)forearmWeight+=weight;
+   if(wristIndices.has(index))wristWeight+=weight;
+  }
+  if(forearmWeight<.001 && wristWeight<.001)continue;
+  mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot).sub(origin);
+  // The wrist and graft move together below the last part of the taper.
+  const progress=MathUtils.clamp(point.dot(direction)/(length*.91),0,1);
+  const coverage=smoothstep(forearmWeight+wristWeight,.12,.89);
+  const restShift=progress*coverage-wristWeight;
+  if(Math.abs(restShift)<.001)continue;
+  delta.copy(direction).multiplyScalar(-reduction*restShift);
+  if(shiftVertex(position,vertex,delta))changed.add(vertex);
+ }
+ if(!changed.size)return;
+ position.needsUpdate=true;
+ updateNormals(geometry,changed);
+ geometry.computeBoundingBox();
+ geometry.computeBoundingSphere();
+}
+
+export function fitStarterForearmLength(root, body, hands) {
+ root.updateWorldMatrix(true,true);
+ const fromWorld=root.matrixWorld.clone().invert();
+ for(const hand of hands){
+  const side=hand.name.at(-1);
+  const forearm=body.skeleton.getBoneByName(`Bip01_${side}_Forearm`);
+  const wrist=body.skeleton.getBoneByName(`Bip01_${side}_Hand`);
+  if(!forearm || wrist?.parent!==forearm)continue;
+  const elbow=forearm.getWorldPosition(new Vector3()).applyMatrix4(fromWorld);
+  const direction=wrist.getWorldPosition(new Vector3()).applyMatrix4(fromWorld).sub(elbow);
+  const length=direction.length();
+  if(length<.1)continue;
+  direction.divideScalar(length);
+  for(const mesh of [body,hand])shortenForearmSurface(mesh,forearm,wrist,fromWorld,elbow,direction,length);
+  wrist.position.multiplyScalar(FOREARM_LENGTH_SCALE);
+  wrist.updateWorldMatrix(true,true);
+ }
 }
