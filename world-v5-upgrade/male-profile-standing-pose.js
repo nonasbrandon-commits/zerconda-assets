@@ -5,6 +5,10 @@ import {MathUtils, Quaternion, Vector3} from "three";
 export const MALE_STANDING_REACH = {lateral:.146, forward:.015};
 const ANKLE_SPACING=.226;
 const TOE_OUT=[26,-19];
+export const STARTER_RELAXED_STANCE = {
+ ankleSpacing:.087, toeOut:[5,-4], stagger:.004,
+};
+export const STARTER_RELAXED_REACH = {lateral:.065,forward:.130,sideLateral:{L:.104}};
 export const OPTION_FOUR_STANDING_STANCE = {
  ankleSpacing:.113, toeOut:[9,-7], stagger:.012,
 };
