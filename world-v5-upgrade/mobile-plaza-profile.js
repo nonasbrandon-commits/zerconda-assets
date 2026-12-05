@@ -8,14 +8,14 @@ import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch
 import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-profile-balance';
 import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-shared-stance';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
-import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
-import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261204-option-four-profile';
-import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-clean-scan-style';
+import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261205-natural-eyes';
+import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261205-natural-eyes';
+import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-refined-faces';
 import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-male-option-looks';
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
   profileModelAssetCredit, starterProfileArmAsset, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261205-shared-stance';
+} from './uploaded-profile-characters.js?v=20261205-refined-faces';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const wornItemsKey = 'zerconda-worn-items-v1';
@@ -60,7 +60,7 @@ function appearanceFor(model, previous = {}) {
     ...previous.details,
     eyes: '',
     skin: four ? '#784a32' : five ? '#b88363' : '',
-    facialHair: four ? 'mustache' : three ? 'none' : 'full',
+    facialHair: four || three ? 'none' : 'full',
   };
   return initializeUploadedLook({ ...previous, model, gender, outfit, hair, details });
 }

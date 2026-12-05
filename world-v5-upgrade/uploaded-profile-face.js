@@ -8,16 +8,16 @@ const scanFaces = {
     scalp: [-.018, 1.868, .157], neck: 1.618, bindNeckY: 1.594706915, skin: '#bc8a72', sleeves: 'short',
   },
   'profile-scan-beige-tee': {
-    mouth: [-.078, 1.679, .179], chin: 1.608, eyeL: [-.118, 1.751, .160], eyeR: [-.043, 1.756, .161],
-    scalp: [-.075, 1.841, .106], neck: 1.588, skin: '#bf8c78', sleeves: 'short', nativeBeard: true,
+    mouth: [-.078, 1.679, .177], chin: 1.608, eyeL: [-.1144, 1.7535, .1621], eyeR: [-.0460, 1.7535, .1642],
+    scalp: [-.075, 1.841, .106], neck: 1.588, skin: '#bf8c78', sleeves: 'short',
   },
   'profile-scan-beige-knit': {
     mouth: [.075, 1.676, .249], chin: 1.629, eyeL: [.041, 1.750, .239], eyeR: [.109, 1.750, .229],
     scalp: [.067, 1.807, .208], neck: 1.596, skin: '#a47760', sleeves: 'long',
   },
   'profile-scan-casual-confidence': {
-    mouth: [-.055, 1.683, .185], chin: 1.617, eyeL: [-.105, 1.751, .159], eyeR: [-.028, 1.761, .148],
-    scalp: [-.074, 1.838, .112], neck: 1.592, skin: '#bd8a78', sleeves: 'short',
+    mouth: [-.0597, 1.6763, .1829], chin: 1.617, eyeL: [-.1052, 1.749, .161], eyeR: [-.0278, 1.753, .1502],
+    scalp: [-.0668, 1.8343, .1184], neck: 1.592, skin: '#bd8a78', sleeves: 'short',
   },
 };
 
@@ -217,9 +217,8 @@ vec3 uploadedProfileColor(vec3 nativeColor, float emissivePass) {
  float mustache=moustacheWidth*smoothstep(moustacheBottom-.002,moustacheBottom+.003,mouth.y)*
   (1.-smoothstep(moustacheTop-.004,moustacheTop+.003,mouth.y))*noseExclusion;
  mustache*=mix(.74,1.,smoothstep(.001,.008,moustacheWing));
- float goateeWidth=mix(.020,.032,smoothstep(.015,.044,-mouth.y));
- float goatee=(1.-smoothstep(goateeWidth*.68,goateeWidth,abs(mouth.x)))*
-  smoothstep(-.073,-.059,mouth.y)*(1.-smoothstep(-.020,-.011,mouth.y));
+ float goateeWidth=mix(.016,.032,smoothstep(.014,.046,-mouth.y));
+ float goatee=uploadedOval(mouth,vec2(0.,-.043),vec2(goateeWidth,.032));
  float jaw=uploadedOval(mouth,vec2(0.,-.028),vec2(.068,.052));
  float sideburn=uploadedOval(vec2(abs(mouth.x)-max(mouth.y+.017,0.)*.36,mouth.y),vec2(.054,.022),vec2(.017,.043));
  float beardArea=max(jaw,sideburn);

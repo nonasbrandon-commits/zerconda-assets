@@ -5,7 +5,7 @@ export function makeOptionFourSourceFace(base) {
   ...base,
   sourceMustache:true,
   normalStrength:1,
-  eyeRoughness:.74,
+  eyeRoughness:.86,
   eyes:[
    {opening:[-.03179,1.61237],halfWidth:.01174,lids:[.00415,.00463],tilt:-.00150,
     iris:[-.03120,1.61210],radius:[.00618,.00592],depth:.13665},
@@ -13,10 +13,27 @@ export function makeOptionFourSourceFace(base) {
     iris:[.03905,1.60898],radius:[.00698,.00596],depth:.13289},
   ],
   normal:`
-normal=normalize(mix(normal,nonPerturbedNormal,optionFourCoreEye*.72));
+float neckNormal=1.-smoothstep(1.482,1.517,fittedPosition.y);
+normal=normalize(mix(normal,nonPerturbedNormal,max(maleEyeMask*.88,neckNormal*.82)));
 `,
   color:`
 vec3 bare=faceBase;
+// Match the fitted collar panel to the scan's own continuous upper-neck skin.
+float collarSkin=1.-smoothstep(1.476,1.510,fittedPosition.y);
+if(collarSkin>.001){
+ vec2 around=normalize(fittedPosition.xz-vec2(.005,.025)+vec2(.00001,0.));
+ float textureHeight=clamp((fittedPosition.y-1.468)/.043,0.,1.);
+ vec2 grain=vec2(around.x*.0023+around.y*.0015,textureHeight*.004);
+ vec3 front=texture2D(map,vec2(.2931,.9640)+grain).rgb;
+ vec3 right=texture2D(map,vec2(.6551,.4521)+grain).rgb;
+ vec3 back=texture2D(map,vec2(.6993,.2217)+grain).rgb;
+ vec3 left=texture2D(map,vec2(.7848,.1759)+grain).rgb;
+ vec2 blend=around*around;
+ vec3 scanNeck=blend.x*mix(left,right,smoothstep(-.07,.07,around.x))
+  +blend.y*mix(back,front,smoothstep(-.07,.07,around.y));
+ float light=mix(.93,1.02,textureHeight);
+ bare=mix(faceBase,scanNeck*light,collarSkin*.95);
+}
 if(keepSourceMustache<.5) {
  float x=abs(fittedPosition.x-.0018);
  float y=fittedPosition.y;
@@ -44,34 +61,46 @@ if(keepSourceMustache<.5) {
   eye:`
 vec2 scanEye=maleScanEyeOptics(fittedPosition);
 float maleEyeMask=scanEye.x;
-float optionFourCoreEye=0.;
 {
-// Keep the scanned eyelids, sclera and eye spacing. Rebuild the iris pigment
-// so the uneven gray reflections baked into the scan share a single light.
-bool leftScanEye=fittedPosition.x<0.;
-vec2 opticalCenter=leftScanEye?vec2(-.03120,1.61215):vec2(.03905,1.60943);
-vec2 irisSize=leftScanEye?vec2(.00635,.00598):vec2(.00688,.00608);
-vec2 irisUv=(fittedPosition.xy-opticalCenter)/irisSize;
-float irisRadius=length(irisUv);
-float irisDisk=1.-smoothstep(.93,1.09,irisRadius);
-optionFourCoreEye=irisDisk*smoothstep(.54,.94,maleEyeMask);
-float pupil=1.-smoothstep(.32,.44,irisRadius);
-float angle=atan(irisUv.y,irisUv.x+.000001);
-float fibers=1.+.096*sin(angle*39.+irisRadius*13.)+.053*sin(angle*67.-irisRadius*19.);
-float pigmentRadius=smoothstep(.36,.62,irisRadius)*(1.-smoothstep(.72,.97,irisRadius));
-vec3 swatch=mix(vec3(.122,.064,.037),fittedIris,fittedIrisActive);
-float swatchLight=max(.018,maleEyeLuminance(swatch));
-float coolSwatch=smoothstep(.045,.16,swatch.b-swatch.r);
-vec3 pigment=mix(vec3(1.),swatch/swatchLight,.92-.34*coolSwatch);
-float irisLight=clamp(.060+.32*swatchLight,.077,mix(.140,.102,coolSwatch));
-vec3 irisColor=pigment*irisLight*(.52+.54*pigmentRadius)*fibers;
-vec3 limbalColor=vec3(.015,.011,.008);
-irisColor=mix(irisColor,limbalColor,smoothstep(.77,1.03,irisRadius)*.92);
-irisColor=mix(irisColor,vec3(.0085,.0065,.0055),pupil);
-float catchlight=1.-smoothstep(.075,.158,length((irisUv-vec2(-.23,.28))*vec2(1.13,1.)));
-irisColor=mix(irisColor,vec3(.57,.59,.57),catchlight*.72);
-vec3 nativeEye=mix(faceBase,irisColor,optionFourCoreEye);
-diffuseColor.rgb=mix(tonedSkin,nativeEye,maleEyeMask);
+ bool leftEye=fittedPosition.x<0.;
+ vec2 eyeCenter=leftEye?vec2(-.03179,1.61237):vec2(.03864,1.60954);
+ float horizontal=(fittedPosition.x-eyeCenter.x)/(leftEye?.01174:.01080);
+ float arch=max(0.,1.-horizontal*horizontal);
+ float lidCenter=eyeCenter.y+(leftEye?-.00150:.00057)*horizontal;
+ float lower=lidCenter-(leftEye?.00463:.00612)*arch;
+ float upper=lidCenter+(leftEye?.00415:.00386)*arch;
+ float edgeDepth=smoothstep(leftEye?.11365:.10989,leftEye?.12665:.12289,fittedPosition.z);
+ float underLid=(1.-smoothstep(.73,1.04,abs(horizontal)))
+  *smoothstep(lower-.0044,lower-.0017,fittedPosition.y)
+  *(1.-smoothstep(lower-.0007,lower+.0015,fittedPosition.y))*edgeDepth;
+ float lidShadow=1.-smoothstep(.033,.17,maleEyeLuminance(tonedSkin));
+ vec3 relaxedLid=tonedSkin*(1.+.36*lidShadow*underLid);
+ float relaxedOpening=smoothstep(lower+.00047,lower+.00140,fittedPosition.y)
+  *(1.-smoothstep(upper-.00077,upper+.00008,fittedPosition.y));
+ vec2 opticalCenter=leftEye?vec2(-.03113,1.61216):vec2(.03886,1.60958);
+ vec2 irisSize=leftEye?vec2(.00617,.00577):vec2(.00642,.00582);
+ vec2 irisUv=(fittedPosition.xy-opticalCenter)/irisSize;
+ float irisRadius=length(irisUv);
+ float irisDisk=(1.-smoothstep(.89,1.05,irisRadius))*smoothstep(.49,.92,maleEyeMask);
+ float pupil=1.-smoothstep(.35,.45,irisRadius);
+ float angle=atan(irisUv.y,irisUv.x+.000001);
+ float fibers=1.+.074*sin(angle*39.+irisRadius*13.)+.046*sin(angle*67.-irisRadius*19.);
+ float ring=smoothstep(.38,.66,irisRadius)*(1.-smoothstep(.74,.98,irisRadius));
+ vec3 swatch=mix(vec3(.111,.086,.042),fittedIris,fittedIrisActive);
+ float swatchLight=max(.018,maleEyeLuminance(swatch));
+ float cool=smoothstep(.044,.16,swatch.b-swatch.r);
+ vec3 pigment=mix(vec3(1.),swatch/swatchLight,.87-.32*cool);
+ float light=clamp(.040+.31*swatchLight,.065,mix(.132,.106,cool));
+ vec3 iris=pigment*light*(.60+.39*ring)*fibers;
+ iris=mix(iris,vec3(.017,.013,.010),smoothstep(.77,1.02,irisRadius)*.86);
+ iris=mix(iris,vec3(.010,.008,.007),pupil);
+ float catchlight=1.-smoothstep(.057,.143,length((irisUv-vec2(-.22,.27))*vec2(1.14,1.)));
+ iris=mix(iris,vec3(.45,.44,.40),catchlight*.39);
+ float bright=smoothstep(.095,.49,maleEyeLuminance(faceBase));
+ vec3 sclera=faceBase*mix(vec3(.89,.86,.84),vec3(.69,.65,.63),bright);
+ vec3 eye=mix(sclera,iris,irisDisk);
+ vec3 softLid=mix(relaxedLid,mix(relaxedLid,vec3(.195,.086,.062)*fittedSkin,.52),(1.-smoothstep(.85,1.,relaxedOpening))*.55);
+ diffuseColor.rgb=mix(relaxedLid,mix(softLid,eye,relaxedOpening),maleEyeMask);
 }
 `,
  };

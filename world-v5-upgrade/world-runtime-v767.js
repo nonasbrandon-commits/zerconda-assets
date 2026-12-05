@@ -1,7 +1,7 @@
 import {
  uploadedProfileCharacters,uploadedProfileCharacter,initializeUploadedLook,uploadedPlayerClips,profileModelAssetCredit,starterProfileArmAsset,writeUploadedCharacterCredit,
-} from "./uploaded-profile-characters.js?v=20261205-shared-stance";
-import {setUploadedProfileFace} from "./uploaded-profile-face.js?v=20261205-clean-scan-style";
+} from "./uploaded-profile-characters.js?v=20261205-refined-faces";
+import {setUploadedProfileFace} from "./uploaded-profile-face.js?v=20261205-refined-faces";
 import {uploadedWardrobeAsset,prepareUploadedWardrobe,setUploadedWardrobe,disposeUploadedWardrobe} from "./uploaded-profile-wardrobe.js?v=20261205-male-option-looks";
 import {createCharacterViews} from "./character-views.js?v=20261205-first-person";
 import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?v=20261205-admin-volume";
@@ -21,9 +21,9 @@ import {createNorthWoodsAmbience} from "https://nonasbrandon-commits.github.io/z
 import {addWestWoodsFloor} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/west-woods-floor-v725.js";
 import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-snags-v724.js";
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
-import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261204-option-four-crew-fit";
-import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset} from "./male-option-five-replacement.js?v=20261205-shared-stance";
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261204-option-four-profile";
+import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
+import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset} from "./male-option-five-replacement.js?v=20261205-refined-faces";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261205-natural-eyes";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";
@@ -7197,7 +7197,7 @@ function profileDetails(details,model){
   height:Number.isFinite(inches)?Math.round(Ve.clamp(inches,64,78)):73,
   eyes:profileEyeColors.includes(eyes)?eyes:"",
   skin:profileSkinColors.includes(skin)?skin:"",
-  facialHair:uploadedProfileCharacter(model)&&(facialHair==="original"||!facialHair)?"none":
+  facialHair:(model==="profile-4"||uploadedProfileCharacter(model))&&(facialHair==="original"||!facialHair)?"none":
    expandedGrooming&&maleProfileFacialHair.some(([value])=>value===facialHair)?facialHair:
    profileFacialHair.includes(style)?style:"full",
  };
