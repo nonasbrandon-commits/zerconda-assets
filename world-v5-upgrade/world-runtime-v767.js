@@ -23,7 +23,7 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileOliveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261205-source-clothing";
+import {profileOliveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261205-olive-collar";
 import {hasOliveShirt,hasDenimPants,oliveShirtCredit,denimPantsCredit} from "./profile-clothing-selection.js?v=20261205-source-clothing";
 import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261205-natural-eyes";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";

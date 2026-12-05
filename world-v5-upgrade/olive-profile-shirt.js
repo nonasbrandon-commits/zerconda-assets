@@ -148,7 +148,7 @@ function segmentWidths(mesh,rig,segments) {
  return new Map([...samples].map(([segment,value])=>[segment,[percentile(value.depth,.96),percentile(value.width,.96)]]));
 }
 
-function fittedGarment(body,asset,slot,target) {
+function fittedGarment(body,asset,slot,target,modelId) {
  let donor;
  asset?.scene?.traverse(mesh=>{if(!donor&&mesh.isSkinnedMesh&&mesh.geometry.index)donor=mesh});
  if(!donor)return;
@@ -211,6 +211,7 @@ function fittedGarment(body,asset,slot,target) {
   const y=framePoint(target,sum,local).y;
   if(bodyBlend>.64){hem=Math.min(hem,y);waist=Math.max(waist,y);}
  }
+ if(slot==="shirt"&&modelId==="profile-4")fitOptionFourOliveCollar(vertices,target);
  const cuffs=slot==="shirt" ? alignCuffs(body,vertices,indices,weights,target,targetSegments) : null;
  const geometry=donor.geometry.clone();
  geometry.setAttribute("position",new BufferAttribute(vertices,3));
@@ -229,6 +230,29 @@ function fittedGarment(body,asset,slot,target) {
  body.parent.add(mesh);
  mesh.bind(body.skeleton,body.bindMatrix);
  return {mesh,asset,hem,waist,geometry,cuffs};
+}
+
+function fitOptionFourOliveCollar(vertices,rig) {
+ const joint=rig.points.get("neck");
+ if(!joint)return;
+ const neck=framePoint(rig,joint,new Vector3());
+ const point=new Vector3(), local=new Vector3();
+ for(let vertex=0;vertex<vertices.length/3;vertex++){
+  point.fromArray(vertices,vertex*3);
+  framePoint(rig,point,local);
+  const x=local.x-neck.x,z=local.z-neck.z;
+  const radius=Math.hypot(x,z);
+  if(radius>.218)continue;
+  const front=MathUtils.smoothstep(z/Math.max(radius,.001),-.10,.98);
+  const edge=neck.y+.029-.084*front;
+  const width=.080+.048*front;
+  const blend=MathUtils.smoothstep(local.y,edge-.110,edge-.003)*(1-MathUtils.smoothstep(radius,width,width+.069));
+  if(blend<.001)continue;
+  point.addScaledVector(rig.up,(.009+.039*front)*blend)
+   .addScaledVector(rig.forward,.014*front*blend)
+   .addScaledVector(rig.width,-x*.087*blend);
+  point.toArray(vertices,vertex*3);
+ }
 }
 
 function wristCenter(body,rig,segment,side) {
@@ -343,12 +367,13 @@ function tuckDenim(state,hem,pants) {
  pants.mesh.geometry=pants.tucked??pants.geometry;
 }
 
-function maskOriginalBody(state,shirt,pants) {
+function maskOriginalBody(state,shirt,pants,modelId) {
  const {body,rig}=state;
  resetMask(state);
  if(!shirt&&!pants)return;
  const original=body.geometry;
- const {position,skinIndex,skinWeight}=original.attributes;
+ const {position,skinIndex,skinWeight,profileRestFace}=original.attributes;
+ const separateNeck=shirt&&modelId==="profile-4"&&profileRestFace;
  const point=new Vector3(), local=new Vector3(), relative=new Vector3();
  const neck=rig.points.get("neck")??rig.points.get("spine2");
  const collar=framePoint(rig,neck,new Vector3());
@@ -387,8 +412,11 @@ function maskOriginalBody(state,shirt,pants) {
   const neckClearance=Math.max(collar.y-local.y-(fittedNeck ? .018 : .050),neckRadius-(fittedNeck ? .089 : .129)*rig.height);
   const torsoCut=Math.min(local.y-(shirt?.hem??-.050)+.005,collar.y-local.y+.054,neckClearance,
    .47*rig.height-Math.abs(local.x));
+  // The separately fitted scan already supplies the neck. Hide the old body
+  // rim exposed by the wider Olive collar and leave all head meshes intact.
+  const neckline=separateNeck?Math.min(profileRestFace.getY(vertex)-1.373,.142-Math.abs(profileRestFace.getX(vertex))):-.10;
   const hand=handWeight>.28 || beyondCuff&&arm>.40;
-  const shirtCut=shirt&&!hand?Math.max(armCut,upperCut,torsoCut):-.10;
+  const shirtCut=shirt&&!hand?Math.max(armCut,upperCut,torsoCut,neckline):-.10;
   const pantsCut=pants&&!hand&&arm<.48 ? Math.min((pants.waist??.06)-.015-local.y,local.y-footHeight-.018) : -.10;
   distances[vertex]=Math.max(shirtCut,pantsCut);
  }
@@ -448,7 +476,7 @@ export function setProfileScanClothing(root,{shirt,pants,modelId}={}) {
   if(asset===undefined)continue;
   let piece=state.pieces[slot];
   if(asset && piece?.asset!==asset){
-   const next=fittedGarment(state.body,asset,slot,state.rig);
+   const next=fittedGarment(state.body,asset,slot,state.rig,modelId);
    if(next){
     if(piece){piece.mesh.removeFromParent();piece.geometry.dispose();piece.tucked?.dispose();piece.mesh.material.dispose();}
     state.pieces[slot]=piece=next;
@@ -461,7 +489,7 @@ export function setProfileScanClothing(root,{shirt,pants,modelId}={}) {
  if(resolvedPants)tuckDenim(state,resolvedShirt?.hem??nativeSweaterHem(root,state,modelId),resolvedPants);
  // Uploaded scans already run the proven wardrobe transition cut, including
  // their fused hands. Native rigs need a mask under the real garment shell.
- if(!modelId?.startsWith("profile-scan-"))maskOriginalBody(state,resolvedShirt,resolvedPants);
+ if(!modelId?.startsWith("profile-scan-"))maskOriginalBody(state,resolvedShirt,resolvedPants,modelId);
  root.traverse(mesh=>{
   if(resolvedShirt && oldShirts.test(mesh.name) || resolvedPants && oldPants.test(mesh.name))mesh.visible=false;
  });
