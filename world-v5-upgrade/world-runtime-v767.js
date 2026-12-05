@@ -1,6 +1,6 @@
-import {poseMaleProfileStance,MALE_STANDING_REACH,STARTER_RELAXED_STANCE,STARTER_RELAXED_REACH,OPTION_FOUR_STANDING_STANCE,OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261204-option-one-hand-view";
+import {poseMaleProfileStance,MALE_STANDING_REACH,OPTION_FOUR_STANDING_STANCE,OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261204-option-four-body";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
-import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261204-option-one-hand-view";
+import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261204-hands-beard";
 import {fitStarterWatch} from "./starter-profile-watch.js";
 import {attachStarterProfileHands,setStarterHandTone,STARTER_LEFT_HAND} from "./starter-profile-hands.js";
 import {attachStarterProfileHead,setStarterProfileHeadAppearance} from "./starter-profile-head.js";
@@ -8093,15 +8093,14 @@ const productPhotos={
   const classic=draft.model==="classic";
   if(!hero&&!modular&&!classic)return;
   const optionFour=draft.model==="profile-4";
-  const stance=hero?STARTER_RELAXED_STANCE:optionFour?OPTION_FOUR_STANDING_STANCE:undefined;
-  poseMaleProfileStance(model,stance);
-  const armTarget=hero?STARTER_RELAXED_REACH:optionFour?OPTION_FOUR_STANDING_REACH:MALE_STANDING_REACH;
+  poseMaleProfileStance(model,optionFour?OPTION_FOUR_STANDING_STANCE:undefined);
+  const armTarget=optionFour?OPTION_FOUR_STANDING_REACH:MALE_STANDING_REACH;
   const root=model.root,bones=new Map();
   root.traverse(bone=>{if(bone.isBone)bones.set(bone.name,bone)});
   const bone=(side,part)=>[...bones.values()].find(joint=>
    joint.name.endsWith(side+"_"+part)||joint.name.endsWith(side+" "+part));
   root.updateMatrixWorld(true);
-  const fittedPose=hero&&poseStarterProfileArms(model,armTarget);
+  const fittedPose=hero&&poseStarterProfileArms(model,MALE_STANDING_REACH);
   if(!fittedPose)for(const [side,sign] of [["L",1],["R",-1]]){
    const shoulder=bone(side,"UpperArm"),elbow=bone(side,"Forearm"),hand=bone(side,"Hand");
    if(!shoulder||!elbow||!hand)continue;
