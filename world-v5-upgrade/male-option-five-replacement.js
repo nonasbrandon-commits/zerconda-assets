@@ -30,6 +30,7 @@ function hasNativeRig(asset) {
 }
 
 const uploadedAvatarPath = /\/assets\/profile-scan-(gangster|beige-tee|beige-knit|casual-confidence)\.glb$/;
+const starterPortraitPath = /\/assets\/starter-profile-(anatomy-arms|head)\.glb$/;
 const authoredTextureFields = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'];
 
 function loadAvatarImageElement(blob, limit) {
@@ -58,7 +59,7 @@ function loadAvatarImageElement(blob, limit) {
  }).finally(() => URL.revokeObjectURL(address));
 }
 
-function avatarBitmapLoader(parser, atlasLimit) {
+function avatarBitmapLoader(parser, atlasLimit, supportLimit = 1024) {
  const loadImageSource = parser.loadImageSource;
  if (typeof loadImageSource !== 'function') return;
  const textureIndex = texture => parser.json.textures?.[texture?.index]?.source;
@@ -71,7 +72,7 @@ function avatarBitmapLoader(parser, atlasLimit) {
  parser.loadImageSource = function (sourceIndex, source) {
   if (!source) return loadImageSource.call(this, sourceIndex, source);
   const canUseBitmap = source.isImageBitmapLoader && typeof createImageBitmap === 'function';
-  const limit = albedo.has(sourceIndex) ? atlasLimit : emissive.has(sourceIndex) ? 256 : 1024;
+  const limit = albedo.has(sourceIndex) ? atlasLimit : emissive.has(sourceIndex) ? 256 : supportLimit;
   const scoped = Object.create(source);
   scoped.isImageBitmapLoader = true; // Let GLTFLoader create the texture after the image is exempted.
   scoped.load = function (url, onLoad, _onProgress, onError) {
@@ -126,6 +127,19 @@ function keepAuthoredAtlases(scene) {
    }
   }
  });
+}
+
+/** Load only the chosen starter portrait pieces with a larger mobile texture budget. */
+export function loadStarterProfilePortraitAsset(loader, url) {
+ const mobile = globalThis.document?.documentElement.dataset.zercondaMobile === 'true' ||
+  (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches);
+ if (mobile && starterPortraitPath.test(url.pathname)) {
+  loader.register(parser => {
+   avatarBitmapLoader(parser, 1024, 512);
+   return {name:'ZercondaStarterPortraitAtlases', afterRoot:asset => keepAuthoredAtlases(asset.scene)};
+  });
+ }
+ return loader.loadAsync(url.href);
 }
 
 export async function loadProfileAvatarModel(loader, url, runtimeUrl, {profilePortrait = false} = {}) {
