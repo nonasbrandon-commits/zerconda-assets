@@ -1,6 +1,6 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { fitCreatorStandingArms } from "./starter-profile-sleeves.js?v=20261205-creator-arm";
-import { fitStarterWatch } from "./starter-profile-watch.js?v=20261205-creator-arm";
+import { fitStarterWatch } from "./starter-profile-watch.js?v=20261205-anatomy-arm";
 
 // The standing profile shows the fitted starter in a low-flexion neutral pose.
 // Gameplay uses its own idle, movement and interaction poses.
@@ -19,6 +19,10 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
  });
  if (!arms.every(Boolean)) return false;
 
+ const uploaded=arms.every(({wrist})=>wrist.userData.uploadedArm);
+ // The authored palm is wider at the thumb. Clear the cargo pocket by
+ // moving the resting wrists a little forward, preserving the uploaded fingers.
+ if(uploaded)reachDirection={...reachDirection,lateral:.148,forward:.224};
  root.updateWorldMatrix(true, true);
  const rotation = root.getWorldQuaternion(new Quaternion());
  const forward = new Vector3(0,0,1).applyQuaternion(rotation);
@@ -56,9 +60,9 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const after = orientation(along,across);
   turnJointBy(wrist,after.multiply(before.invert()));
   const palmward = along.clone().cross(across).normalize().multiplyScalar(sign);
-  relaxFingers(side,joint,along,across,palmward,wrist.userData.referenceFingers);
+  if(!wrist.userData.uploadedArm)relaxFingers(side,joint,along,across,palmward,wrist.userData.referenceFingers);
  }
- if(arms.every(({wrist})=>wrist.userData.referenceFingers) && fitCreatorStandingArms(arms.map(({mesh})=>mesh))){
+ if(arms.every(({wrist})=>wrist.userData.referenceFingers && !wrist.userData.uploadedArm) && fitCreatorStandingArms(arms.map(({mesh})=>mesh))){
   fitStarterWatch(root);
  }
  return true;

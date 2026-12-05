@@ -4,6 +4,15 @@ export const uploadedCharacterCredit = {
  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
 };
 
+export const starterProfileArmAsset = "./assets/starter-profile-anatomy-arms.glb";
+
+const starterProfileArmCredit = {
+ label: "Anatomy – Male Arm",
+ source: "https://sketchfab.com/3d-models/anatomy-male-arm-af9a4101fa2c483cab363cf0a629762f",
+ credit: { ...uploadedCharacterCredit, author: "3dmaven" },
+ adaptation: " · fitted and rigged for Zerconda",
+};
+
 export const uploadedProfileCharacters = [
  ["gangster", "Gangster Style", "gangster-style-portrait-c850a31353a747d89e7fcbc78aa4b121"],
  ["beige-tee", "Beige T-Shirt", "casual-portrait-of-a-man-in-a-beige-t-shirt-dd932052623843d0bf5de660974d84d3"],
@@ -19,6 +28,10 @@ export const uploadedProfileCharacters = [
 
 export function uploadedProfileCharacter(id) {
  return uploadedProfileCharacters.find(character => character.id === id);
+}
+
+export function profileModelAssetCredit(id) {
+ return id === "reference-hero-v180" ? starterProfileArmCredit : uploadedProfileCharacter(id);
 }
 
 export function initializeUploadedLook(appearance) {
@@ -47,7 +60,7 @@ export function writeUploadedCharacterCredit(element, character) {
   anchor.rel = "noopener";
   return anchor;
  };
- const { author, license, licenseUrl } = uploadedCharacterCredit;
+ const { author, license, licenseUrl } = character.credit ?? uploadedCharacterCredit;
  element.replaceChildren(link(character.label, character.source), ` by ${author} · `,
-  link(license, licenseUrl), " · optimized and rigged for Zerconda");
+  link(license, licenseUrl), character.adaptation ?? " · optimized and rigged for Zerconda");
 }
