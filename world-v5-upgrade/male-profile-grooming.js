@@ -1,0 +1,236 @@
+import {
+ starterGroomingStyle, starterGroomingDeclarations, starterGroomingSkin, setStarterGroomingCoat,
+} from "./starter-grooming.js";
+import {maleProfileEyeDeclarations,maleProfileEyeColor} from "./male-profile-eyes.js";
+import {maleHairMaskGLSL,maleHairTintGLSL,applyMaleModularBrows} from "./male-profile-hair.js";
+
+// Mouth center and measured scale from each avatar's unposed face.
+// Map the cheeks, mouth and chin into the coordinates used by the groom.
+const faces = {
+ "classic": {material:"m025_head", center:[0,1.610,.133], scale:[1.02,.89,.88], skin:"#cd9d7e"},
+ "resident-10": {material:"Skin", center:[.001,1.547,.162], scale:[1.10,1.14,1.10]},
+ "profile-4": {material:"Fitted Scan Face", center:[.009,1.539,.162], scale:[1.03,1.08,.93], skin:"#784a32"},
+ "profile-5": {material:"Fitted Scan Face", center:[.007,1.557,.156], scale:[1.02,.88,1.14], skin:"#b88363"},
+};
+
+const faceStates=new WeakMap();
+const handStates=new WeakMap();
+
+function faceFrame(mesh, reference) {
+ const original=mesh.geometry.attributes.profileRestFace;
+ if(!original)return null;
+ const raw=mesh.geometry.attributes.position;
+ const bounds=new Float32Array(original.count*3);
+ const xRange=[Infinity,-Infinity], rawXRange=[Infinity,-Infinity];
+ for(let i=0;i<original.count;i++){
+  const x=original.getX(i);
+  bounds[3*i]=(x-reference.center[0])*reference.scale[0];
+  bounds[3*i+1]=1.601+(original.getY(i)-reference.center[1])*reference.scale[1];
+  bounds[3*i+2]=.113+(original.getZ(i)-reference.center[2])*reference.scale[2];
+  xRange[0]=Math.min(x,xRange[0]); xRange[1]=Math.max(x,xRange[1]);
+  rawXRange[0]=Math.min(raw.getX(i),rawXRange[0]); rawXRange[1]=Math.max(raw.getX(i),rawXRange[1]);
+ }
+ const position=new original.constructor(bounds,3);
+ mesh.geometry.setAttribute("maleGroomPosition",position);
+ const lengthScale=(rawXRange[1]-rawXRange[0])/Math.max(.001,xRange[1]-xRange[0]);
+ return {position,lengthScale};
+}
+
+export function prepareClassicProfileFace(root, Attribute) {
+ root.updateMatrixWorld(true);
+ const point=root.position.clone();
+ root.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh||mesh.material?.name!=="m025_head"
+   ||mesh.geometry.hasAttribute("profileRestFace"))return;
+  const geometry=mesh.geometry;
+  const raw=geometry.attributes.position;
+  const positions=new Float32Array(raw.count*3);
+  mesh.skeleton.update();
+  for(let i=0;i<raw.count;i++)mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).toArray(positions,i*3);
+  geometry.setAttribute("profileRestFace",new Attribute(positions,3));
+ });
+}
+
+function neutralScanFace(model) {
+ if(model==="classic"||model==="resident-10")return `vec3 bare=faceBase;`;
+ const fourth=model==="profile-4";
+ return `
+vec3 skinSample=${fourth?"vec3(.347,.150,.098)":"vec3(.625,.270,.165)"};
+float faceShade=dot(faceBase,vec3(.2126,.7152,.0722));
+float ax=abs(starterPosition.x);
+float py=starterPosition.y;
+float depth=starterPosition.z;
+float mouthOpening=1.-smoothstep(.70,1.17,length(vec2(ax/${fourth?".026":".030"},
+ (py-1.600)/${fourth?".0065":".0075"})));
+float cheekShade;
+float oldHair;
+${fourth?`
+float nativeY=fittedPosition.y-1.549;
+float nativeMuzzle=(1.-smoothstep(.036,.053,ax))*smoothstep(.071,.102,depth)
+ *smoothstep(-.018,-.010,nativeY)*(1.-smoothstep(.008,.014,nativeY));
+float nativeGoatee=(1.-smoothstep(.025,.042,ax))*smoothstep(1.554,1.570,py)
+ *(1.-smoothstep(1.581,1.594,py))*smoothstep(.073,.105,depth);
+oldHair=max(nativeMuzzle,nativeGoatee*.47)*(1.-smoothstep(.115,.237,faceShade));
+cheekShade=(.79+.14*smoothstep(1.558,1.599,py))*(1.-.10*smoothstep(.016,.045,ax));
+`:`
+float muzzle=(1.-smoothstep(.034,.052,ax))*smoothstep(.062,.105,depth)
+ *smoothstep(1.589,1.605,py)*(1.-smoothstep(1.617,1.634,py));
+float cheekHeight=mix(1.655,1.596,smoothstep(.024,.111,depth));
+float fromNeck=1.526+.036*(1.-smoothstep(.015,.098,depth));
+float beardSpan=smoothstep(-.025,.019,depth)*smoothstep(fromNeck-.014,fromNeck+.009,py)
+ *(1.-smoothstep(cheekHeight-.010,cheekHeight+.021,py))
+ *(1.-smoothstep(.087,.104,ax));
+float hairDarkness=1.-smoothstep(.184,.363,faceShade);
+oldHair=max(muzzle,beardSpan)*hairDarkness;
+float chinShade=mix(.77,1.00,smoothstep(1.523,1.611,py));
+float sideShade=mix(.77,1.02,smoothstep(.001,.113,depth));
+float cheekFill=(1.-smoothstep(.050,.108,depth))*smoothstep(.022,.061,ax)
+ *smoothstep(1.538,1.592,py)*smoothstep(-.032,.008,depth);
+cheekShade=chinShade*sideShade+.20*cheekFill;
+`}
+float scanGrain=(groomHash(floor(starterPosition.xy*7200.)).x-.5)*.063;
+float sourceDetail=clamp((faceShade-.102)*.22,-.025,.066);
+float cleaned=oldHair*(1.-mouthOpening);
+vec3 bare=mix(faceBase,skinSample*(cheekShade+sourceDetail+scanGrain),cleaned);
+`;
+}
+
+function attachFaceShader(mesh,state,model,reference) {
+ const source=state.source;
+ const material=source.clone();
+ const scan=model==="profile-4"||model==="profile-5";
+ if(scan)material.normalScale.multiplyScalar(.42);
+ material.onBeforeCompile=(shader,renderer)=>{
+  source.onBeforeCompile(shader,renderer);
+  shader.uniforms.fittedSkin=state.skin;
+  shader.uniforms.starterBeard=state.style;
+  shader.uniforms.starterHair=state.hair;
+  shader.uniforms.starterHairActive=state.hairActive;
+  shader.uniforms.fittedScalp=state.hair;
+  shader.uniforms.fittedHairActive=state.hairActive;
+  shader.uniforms.fittedIris=state.iris;
+  shader.uniforms.fittedIrisActive=state.irisActive;
+  shader.vertexShader=shader.vertexShader
+   .replace("#include <common>",`#include <common>
+attribute vec3 profileRestFace;
+attribute vec3 maleGroomPosition;
+varying vec3 fittedPosition;
+varying vec3 starterPosition;
+`)
+   .replace("#include <begin_vertex>",`#include <begin_vertex>
+fittedPosition=profileRestFace;
+starterPosition=maleGroomPosition;
+`);
+  shader.fragmentShader=shader.fragmentShader
+   .replace("#include <common>",`#include <common>
+varying vec3 fittedPosition;
+varying vec3 starterPosition;
+uniform vec3 fittedSkin;
+uniform float starterBeard;
+uniform vec3 starterHair;
+uniform float starterHairActive;
+uniform vec3 fittedScalp;
+uniform float fittedHairActive;
+uniform vec3 fittedIris;
+uniform float fittedIrisActive;
+${starterGroomingDeclarations}
+${maleProfileEyeDeclarations(model)}
+`)
+   .replace("#include <color_fragment>",`#include <color_fragment>
+#ifdef USE_MAP
+vec3 faceBase=diffuseColor.rgb;
+${neutralScanFace(model)}
+${maleHairMaskGLSL(model)}
+vec3 tonedSkin=${reference.skin?
+ "mix(bare*fittedSkin/(1.+max(fittedSkin-1.,vec3(0.))*bare*.52),faceBase,maleHairMask)" : "bare"};
+diffuseColor.rgb=tonedSkin;
+${maleProfileEyeColor(model)}
+${maleHairTintGLSL(model)}
+${starterGroomingSkin}
+#endif
+`);
+  if(scan)shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+#ifdef USE_MAP
+float lowerFaceNormal=(1.-smoothstep(1.595,1.641,starterPosition.y))
+ *smoothstep(1.507,1.544,starterPosition.y)*smoothstep(.008,.064,starterPosition.z);
+normal=normalize(mix(normal,nonPerturbedNormal,lowerFaceNormal*.78));
+#endif
+`);
+ };
+ material.customProgramCacheKey=()=>source.customProgramCacheKey()+"-male-groom-"+model;
+ mesh.material=material;
+ state.material=material;
+}
+
+function maleProfileColor(color,reference) {
+ const baseline=color.clone().set(reference);
+ color.setRGB(color.r/baseline.r,color.g/baseline.g,color.b/baseline.b);
+}
+
+function setClassicHandSkin(mesh,skin) {
+ const current=mesh.material;
+ let state=handStates.get(mesh);
+ if(state?.source===current){
+  mesh.material=state.material;
+ }else if(!state||state.material!==current){
+  state?.material.dispose();
+  state={source:current,material:current.clone(),color:{value:current.color.clone()}};
+  const color=state.color;
+  state.material.onBeforeCompile=(shader,renderer)=>{
+   current.onBeforeCompile(shader,renderer);
+   shader.uniforms.classicHandSkin=color;
+   shader.fragmentShader=shader.fragmentShader
+    .replace("#include <common>","#include <common>\nuniform vec3 classicHandSkin;")
+    .replace("#include <color_fragment>",`#include <color_fragment>
+#ifdef USE_MAP
+float warmth=diffuseColor.r-diffuseColor.b;
+float corner=1.-smoothstep(.234,.282,min(vMapUv.x,1.-vMapUv.x));
+float skinMask=smoothstep(.823,.855,vMapUv.y)*corner*smoothstep(.018,.085,warmth);
+diffuseColor.rgb*=mix(vec3(1.),classicHandSkin,skinMask);
+#endif
+`);
+  };
+  state.material.customProgramCacheKey=()=>current.customProgramCacheKey()+"-classic-hand-skin";
+  mesh.material=state.material;
+  handStates.set(mesh,state);
+ }
+ maleProfileColor(state.color.value.set(skin||"#cd9d7e"),"#cd9d7e");
+}
+
+export function setOtherMaleProfileFace(root,{skin,eyes,facialHair},model,hair) {
+ const reference=faces[model];
+ if(!reference)return;
+ if(model==="resident-10")applyMaleModularBrows(root,hair);
+ root.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh)return;
+  const current=mesh.material;
+  if(model==="classic"&&current?.name==="m025_body"){
+   setClassicHandSkin(mesh,skin);
+   return;
+  }
+  if(current?.name!==reference.material||!mesh.geometry.attributes.profileRestFace)return;
+  let state=faceStates.get(mesh);
+  if(!state){
+   const frame=faceFrame(mesh,reference);
+   if(!frame)return;
+   const makeColor=()=>({value:current.color.clone()});
+   state={source:current,frame,skin:makeColor(),hair:makeColor(),iris:makeColor(),
+    style:{value:0},hairActive:{value:0},irisActive:{value:0}};
+   faceStates.set(mesh,state);
+   attachFaceShader(mesh,state,model,reference);
+  }else if(current===state.source){
+   mesh.material=state.material;
+  }else if(current!==state.material){
+   state.material.dispose();
+   state.source=current;
+   attachFaceShader(mesh,state,model,reference);
+  }
+  if(reference.skin)maleProfileColor(state.skin.value.set(skin||reference.skin),reference.skin);
+  state.hair.value.set(hair?.color||"#151515");
+  state.hairActive.value=Number(Boolean(hair?.color&&hair.color!=="#151515"));
+  state.iris.value.set(eyes||"#58402e");
+  state.irisActive.value=Number(Boolean(eyes));
+  state.style.value=starterGroomingStyle(facialHair);
+  setStarterGroomingCoat(mesh,state,state.frame.position,state.frame.lengthScale);
+ });
+}

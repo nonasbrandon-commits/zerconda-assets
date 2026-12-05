@@ -111,22 +111,23 @@ if (starterBeard>.5 && starterPosition.y<1.668 && starterPosition.z>-.010) {
 
 const coatByHead=new WeakMap();
 
-export function setStarterGroomingCoat(head, settings) {
+export function setStarterGroomingCoat(head, settings, restPosition=head.geometry.attributes.starterRestPosition, lengthScale=1) {
  const useCoat=settings.style.value>=3;
  let coat=coatByHead.get(head);
  if(!coat&&useCoat) {
-  coat=createCoat(head,settings);
+  coat=createCoat(head,settings,restPosition,lengthScale);
   coatByHead.set(head,coat);
  }
  if(coat)coat.visible=useCoat;
 }
 
-function createCoat(head,settings) {
+function createCoat(head,settings,restPosition,lengthScale) {
  // Keep only lower-face triangles. Share the same weights and pose as the skin underneath.
  const geometry=new head.geometry.constructor();
- for(const name of ["position","normal","skinIndex","skinWeight","starterRestPosition"])
+ for(const name of ["position","normal","skinIndex","skinWeight"])
   geometry.setAttribute(name,head.geometry.attributes[name]);
- const rest=geometry.attributes.starterRestPosition;
+ geometry.setAttribute("starterRestPosition",restPosition);
+ const rest=restPosition;
  const indices=head.geometry.index;
  const band=[];
  const covers=vertex=>rest.getY(vertex)>1.538 && rest.getY(vertex)<1.671 && rest.getZ(vertex)>-.012;
@@ -146,9 +147,11 @@ uniform float starterBeard;`;
   shader.uniforms.starterHair=settings.hair;
   shader.uniforms.starterHairActive=settings.hairActive;
   shader.uniforms.starterBeard=settings.style;
+  shader.uniforms.starterBeardScale={value:lengthScale};
   shader.vertexShader=shader.vertexShader
    .replace("#include <common>",`#include <common>
 attribute vec3 starterRestPosition;
+uniform float starterBeardScale;
 ${uniforms}
 ${groomShape}`)
    .replace("#include <begin_vertex>",`#include <begin_vertex>
@@ -162,7 +165,7 @@ float sideburnHeight=smoothstep(1.612,1.646,groomPosition.y)*(1.-smoothstep(.043
 float jawVolume=(.53+.61*nearChin)*(1.-.69*sideburnHeight);
 float mustacheLength=mix(lengthInMeters,.0009,groomZones.x*.99);
 float whiskers=.92+.08*sin(groomPosition.x*1791.+groomPosition.y*935.);
-transformed+=normal*(.00018+mustacheLength*jawVolume*whiskers*smoothstep(.29,.85,coverage));
+transformed+=normal*starterBeardScale*(.00018+mustacheLength*jawVolume*whiskers*smoothstep(.29,.85,coverage));
 `);
   shader.fragmentShader=shader.fragmentShader
    .replace("#include <common>",`#include <common>
