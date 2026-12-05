@@ -48,7 +48,7 @@ import {townCarModels,prepareTownCar} from "https://nonasbrandon-commits.github.
 import {addStyleCutsWalkway} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/style-cuts-walkway-v620.js";
 import {createFloorGreeting,refineStylistFace} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/floor-stylist.js?v=609";
 import {addOverpassSign,addOverpassApproaches} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/overpass-details.js?v=592";
-import {WINDOW_OUTFITS,applyWindowOutfit,createWindowCap} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/fashion-outfits-v735.js";
+import {WINDOW_OUTFITS,applyWindowOutfit,createWindowCap} from "./fashion-outfits-v735.js?v=20261205-wardrobe-shader";
 import {createClothingBoutique as qO} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/clothing-boutique-v735.js";
 import {poseBeachVisitorOnLounger} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/beach-visitor-lounge.js?v=585";
 import {createSeasideCarnival as JU} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/seaside-carnival.js?v=586";
