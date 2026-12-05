@@ -15,6 +15,8 @@ export const OPTION_FOUR_STANDING_REACH = {
  lateral:.095, forward:.073, reach:.990, elbowLateral:.045, elbowDepth:-.088,
 };
 
+const profileStances=new WeakMap();
+
 function joint(bones, side, name) {
  const ending=new RegExp(`${side}[ _]${name}$`,"i");
  return bones.find(bone=>ending.test(bone.name));
@@ -230,8 +232,32 @@ function settleShoeHeading(root, legs, forward, up, height) {
  if(alignShoeSilhouettes(root,legs,forward,up,height))alignShoeSilhouettes(root,legs,forward,up,height);
 }
 
+function replantProfileShoes(root,legs,forward,height,floor) {
+ const worldFloor=new Vector3(0,floor,0).applyMatrix4(root.matrixWorld).y;
+ for(let pass=0;pass<2;pass++) {
+  const feet=sampleFeet(root,legs,height);
+  let adjusted=false;
+  for(const [index,leg] of legs.entries()) {
+   const samples=feet[index];
+   if(samples.length<16)continue;
+   const contact=lowerSurface(samples.map(point=>point.y),.008);
+   const offset=worldFloor-contact;
+   if(Math.abs(offset)<.001||Math.abs(offset)>height*.035)continue;
+   const target=leg.foot.getWorldPosition(new Vector3());
+   target.y+=offset;
+   leg.foot.getWorldQuaternion(leg.footRotation);
+   solveLeg(leg,target,forward);
+   adjusted=true;
+  }
+  if(!adjusted)break;
+ }
+}
+
 /** Update just the visible footwear after a Profile wardrobe replacement. */
 export function alignMaleProfileFootwear(root,modelHeight=1.86) {
+ const stance=profileStances.get(root);
+ // Begin each fit from the portrait stance so swapping and repeating are stable.
+ for(const [bone,rotation] of stance?.rotations??[])bone.quaternion.copy(rotation);
  root.updateWorldMatrix(true,true);
  const legs=profileLegs(root);
  if(!legs)return false;
@@ -247,6 +273,7 @@ export function alignMaleProfileFootwear(root,modelHeight=1.86) {
   leg.foot.updateWorldMatrix(false,true);
  }
  settleShoeHeading(root,legs,forward,up,modelHeight);
+ if(stance)replantProfileShoes(root,legs,forward,modelHeight,stance.floor);
  return true;
 }
 
@@ -301,5 +328,11 @@ export function poseMaleProfileStance(model, {
  }
  if(alignSoleYaw)settleShoeHeading(root,legs,forward,up,modelHeight);
  root.updateWorldMatrix(true,true);
+ if(hasSoles){
+  const ground=root.getWorldPosition(new Vector3()).setY(floor);
+  const rotations=legs.flatMap(({thigh,calf,foot})=>
+   [thigh,calf,foot].map(bone=>[bone,bone.quaternion.clone()]));
+  profileStances.set(root,{floor:root.worldToLocal(ground).y,rotations});
+ }
  return true;
 }

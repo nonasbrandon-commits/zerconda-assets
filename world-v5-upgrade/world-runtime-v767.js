@@ -11,14 +11,14 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261205-hero-portrait";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261205-shoe-contact";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
 import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261205-relaxed-reference";
 import {fitStarterWatch,setStarterWatchVisible} from "./starter-profile-watch.js?v=20261205-remove-watch";
 import {attachStarterProfileHands,setStarterArmOutfit,setStarterHandTone,STARTER_LEFT_HAND} from "./starter-profile-hands.js?v=20261205-anatomy-arm";
-import {attachStarterProfileHead,setStarterProfileHeadAppearance} from "./starter-profile-head.js?v=20261205-beard-join";
+import {attachStarterProfileHead,setStarterProfileHeadAppearance} from "./starter-profile-head.js?v=20261205-hero-proportions";
 import {installNorthWoodsCabin,northWoodsCabinClears} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-cabin-v733.js";
 import {createNorthWoodsAmbience} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-ambience-v726.js";
 import {addWestWoodsFloor} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/west-woods-floor-v725.js";
