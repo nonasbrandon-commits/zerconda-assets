@@ -1,11 +1,10 @@
 import {Matrix4, Quaternion, Vector3} from "three";
-import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-shared-stance";
-import {MALE_PROFILE_STANCE, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-shared-stance";
+import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-profile-balance";
+import {MALE_PROFILE_STANCE, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-profile-balance";
 
-function levelShoulders(root,modelId) {
+function levelShoulders(root,joinedWrist) {
  const bones=[];
  root.traverse(bone=>{if(bone.isBone)bones.push(bone)});
- const joinedWrist=modelId==="profile-scan-casual-confidence";
  // On the Bip01 scans, the lowest spine joint also carries both thighs.
  // The Casual Confidence scan needs the pelvis and torso to turn together.
  const pivot=bones.find(bone=>(joinedWrist?/[ _]pelvis$/i:/(?:[ _]spine1|^spine_01)$/i).test(bone.name));
@@ -37,8 +36,12 @@ function levelShoulders(root,modelId) {
 }
 
 export function poseMaleProfilePortrait(root,{modelId,stanceBaked=false}={}) {
+ const joinedWrist=modelId==="profile-scan-casual-confidence";
  root.updateWorldMatrix(true,true);
- levelShoulders(root,modelId);
- if(!stanceBaked)poseMaleProfileStance({root},MALE_PROFILE_STANCE);
+ levelShoulders(root,joinedWrist);
+ if(!stanceBaked){
+  const stance=joinedWrist?{...MALE_PROFILE_STANCE,balanceKnees:true,floorLevel:0}:MALE_PROFILE_STANCE;
+  poseMaleProfileStance({root},stance);
+ }
  poseMaleProfileArms(root,{modelId});
 }

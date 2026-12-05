@@ -1,5 +1,5 @@
 import {MathUtils, Matrix4, Quaternion, Vector3} from "three";
-import {OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261205-shared-stance";
+import {OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261205-profile-balance";
 import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261205-relaxed-reference";
 
 const guardedScans=new Set(["profile-scan-gangster","profile-scan-beige-knit","profile-scan-casual-confidence"]);

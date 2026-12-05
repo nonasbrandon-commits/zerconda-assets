@@ -5,7 +5,7 @@ import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v9
 import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js?v=20261205-beard-join';
 import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
-import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-shared-stance';
+import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-profile-balance';
 import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-shared-stance';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
