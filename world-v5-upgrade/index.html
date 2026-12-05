@@ -109,7 +109,7 @@ async function loadTown(){
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261205-olive-collar');
+ const world=await import('./world-runtime-v767.js?v=20261205-admin-objectives');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;
