@@ -5,7 +5,7 @@ import {
  uploadedProfileCharacters,uploadedProfileCharacter,initializeUploadedLook,uploadedPlayerClips,profileModelAssetCredit,starterProfileArmAsset,writeUploadedCharacterCredit,
 } from "./uploaded-profile-characters.js?v=20261205-refined-faces";
 import {setUploadedProfileFace} from "./uploaded-profile-face.js?v=20261205-refined-faces";
-import {uploadedWardrobeAsset,prepareUploadedWardrobe,setUploadedWardrobe,disposeUploadedWardrobe} from "./uploaded-profile-wardrobe.js?v=20261205-wardrobe-fitting";
+import {uploadedWardrobeAsset,prepareUploadedWardrobe,setUploadedWardrobe,disposeUploadedWardrobe} from "./uploaded-profile-wardrobe.js?v=20261205-wardrobe-hand";
 import {createCharacterViews} from "./character-views.js?v=20261205-first-person";
 import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?v=20261205-admin-volume";
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
