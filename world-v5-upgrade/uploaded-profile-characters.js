@@ -6,13 +6,6 @@ export const uploadedCharacterCredit = {
 
 export const starterProfileArmAsset = "./assets/starter-profile-anatomy-arms.glb";
 
-const starterProfileArmCredit = {
- label: "Anatomy – Male Arm",
- source: "https://sketchfab.com/3d-models/anatomy-male-arm-af9a4101fa2c483cab363cf0a629762f",
- credit: { ...uploadedCharacterCredit, author: "3dmaven" },
- adaptation: " · fitted and rigged for Zerconda",
-};
-
 const refinedFaces = new Set(["beige-tee", "casual-confidence"]);
 
 export const uploadedProfileCharacters = [
@@ -31,10 +24,6 @@ export const uploadedProfileCharacters = [
 
 export function uploadedProfileCharacter(id) {
  return uploadedProfileCharacters.find(character => character.id === id);
-}
-
-export function profileModelAssetCredit(id) {
- return id === "reference-hero-v180" ? starterProfileArmCredit : uploadedProfileCharacter(id);
 }
 
 export function initializeUploadedLook(appearance) {

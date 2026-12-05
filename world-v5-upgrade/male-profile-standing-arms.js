@@ -1,8 +1,13 @@
 import {MathUtils, Matrix4, Quaternion, Vector3} from "three";
-import {OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261205-profile-balance";
+import {OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261205-hero-portrait";
 import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261205-relaxed-reference";
 
 const guardedScans=new Set(["profile-scan-gangster","profile-scan-beige-knit","profile-scan-casual-confidence"]);
+// Reference wrist width at the normalized Profile height (1.86 m). The
+// arms on narrow scans move slightly outward while keeping a natural hang.
+const referenceWristSpan=1.86*.315;
+const referenceLateral={L:.136,R:.148};
+const referenceForward={L:.241,R:.226};
 const rigName=name=>name.toLowerCase().replace(/[ _]/g,"");
 
 function turnWorld(bone,rotation) {
@@ -40,11 +45,13 @@ function neutralPalm(arm,forward,lateral) {
  if(!index||!middle||!pinky)return;
  const origin=wrist.getWorldPosition(new Vector3());
  const forearm=origin.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
+ const across=forward.clone().addScaledVector(lateral,-sign*.64).projectOnPlane(forearm).normalize();
+ const palmWidth=()=>index.getWorldPosition(new Vector3()).sub(pinky.getWorldPosition(new Vector3()));
+ const oldAcross=palmWidth().projectOnPlane(forearm).normalize();
+ const twist=Math.atan2(forearm.dot(oldAcross.clone().cross(across)),oldAcross.dot(across));
+ turnWorld(elbow,new Quaternion().setFromAxisAngle(forearm,MathUtils.clamp(twist*.61,-.62,.62)));
  const direction=middle.getWorldPosition(new Vector3()).sub(origin).normalize();
- const width=index.getWorldPosition(new Vector3()).sub(pinky.getWorldPosition(new Vector3()));
- width.addScaledVector(direction,-width.dot(direction)).normalize();
- const across=forward.clone().addScaledVector(lateral,sign*.28);
- across.addScaledVector(forearm,-across.dot(forearm)).normalize();
+ const width=palmWidth().projectOnPlane(direction).normalize();
  const current=new Matrix4().makeBasis(direction,width,new Vector3().crossVectors(direction,width));
  const desired=new Matrix4().makeBasis(forearm,across,new Vector3().crossVectors(forearm,across));
  turnWorld(wrist,new Quaternion().setFromRotationMatrix(desired.multiply(current.invert())));
@@ -85,14 +92,18 @@ export function poseMaleProfileArms(root,{modelId}={}) {
  const rotation=root.getWorldQuaternion(new Quaternion());
  const forward=new Vector3(0,0,1).applyQuaternion(rotation);
  const lateral=new Vector3(1,0,0).applyQuaternion(rotation);
+ const shoulders=arms[0].shoulder.getWorldPosition(new Vector3()).sub(arms[1].shoulder.getWorldPosition(new Vector3()));
+ const shoulderWidth=Math.abs(shoulders.dot(lateral));
  for(const arm of arms){
-  const {sign,shoulder,elbow,wrist}=arm;
+  const {side,sign,shoulder,elbow,wrist}=arm;
   const upper=shoulder.getWorldPosition(new Vector3());
   const hinge=elbow.getWorldPosition(new Vector3());
   const length=upper.distanceTo(hinge)+hinge.distanceTo(wrist.getWorldPosition(new Vector3()));
-  const direction=new Vector3(sign*reach.lateral,-1,reach.forward).normalize().applyQuaternion(rotation);
+  const match=(referenceWristSpan-shoulderWidth)/(2*length);
+  const outward=MathUtils.clamp(MathUtils.lerp(referenceLateral[side],match,.62),.117,.257);
+  const direction=new Vector3(sign*outward,-1,referenceForward[side]).normalize().applyQuaternion(rotation);
   const target=upper.clone().addScaledVector(direction,length*reach.reach);
-  const pole=new Vector3(sign*reach.elbowLateral,-.28,reach.elbowDepth).applyQuaternion(rotation).add(upper);
+  const pole=new Vector3(sign*reach.elbowLateral,-.45,reach.elbowDepth).multiplyScalar(length).applyQuaternion(rotation).add(upper);
   solveArm(arm,target,pole);
   neutralPalm(arm,forward,lateral);
  }

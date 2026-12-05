@@ -3,6 +3,13 @@ export const hasLongSleeveShirt = outfit =>
  outfit?.tee === false && (outfit.topAsset === "long-sleeve" || outfit.topAsset === "olive");
 export const hasDenimPants = outfit => outfit?.shorts === false && outfit.bottomAsset === "denim";
 
+export function modularProfileBodyMask(outfit, modelId) {
+ // Option 3's stock long-sleeve cut removes skin the fitted crew neck needs.
+ const fittedCrew = modelId === "resident-10" && hasLongSleeveShirt(outfit);
+ const topMask = fittedCrew ? 0 : outfit.tee === false ? 512 : 8;
+ return 1 | topMask | (outfit.shorts ? 256 : 2);
+}
+
 const license = {
  license: "CC BY 4.0",
  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",

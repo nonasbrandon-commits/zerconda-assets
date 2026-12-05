@@ -134,7 +134,7 @@ function ankleClearance(point, side, along, centerFront, centerLateral, front, l
   .addScaledVector(side.segment.other, expansion * lateralDirection);
 }
 
-function fitSeat(point, target, relative) {
+function fitSeat(point, target, relative, straight) {
  relative.copy(point).sub(target.origin);
  const height = relative.dot(target.up) / target.height;
  const depth = relative.dot(target.forward);
@@ -145,9 +145,10 @@ function fitSeat(point, target, relative) {
  const rear = MathUtils.smoothstep(-depth / target.height, .014, .092);
  const center = 1 - MathUtils.smoothstep(Math.abs(across) / target.height, .025, .117);
  const crotch = MathUtils.smoothstep(height, -.41, -.255) * (1 - MathUtils.smoothstep(height, -.173, -.094));
- point.addScaledVector(target.width, -across * seat * (.100 + .077 * rear));
- point.addScaledVector(target.forward, -depth * seat * rear * .24);
- point.addScaledVector(target.up, -.009 * target.height * center * rear * crotch);
+ const pocket = straight ? seat*rear*MathUtils.smoothstep(Math.abs(across)/target.height,.083,.195) : 0;
+ point.addScaledVector(target.width, -across * (seat * (.100 + .077 * rear)+.035*pocket));
+ point.addScaledVector(target.forward, -depth * (seat * rear * .24 + .074*pocket));
+ point.addScaledVector(target.up, -.009 * target.height * center * (straight ? .28+.72*rear : rear) * crotch);
  // The two reverse-facing seam layers must follow the pelvis together.
  // Independent thigh rotation would otherwise fold the stitched center.
  return .97*rear*MathUtils.smoothstep(height,-.285,-.121)
@@ -167,7 +168,90 @@ function holdRearSeam(indices, weights, base, pelvis, amount) {
  weights[slot] = amount + carry*(1-amount);
 }
 
-export function fitProfileDenimHems({ body, target, vertices, indices, weights, targetSegments }) {
+// Half-width and half-depth of a straight fitted leg, including a little
+// cloth ease around the creator reference's thigh, knee and lower leg.
+const straightLegBands = [
+ [.06,.052,.058],[.15,.054,.062],[.25,.062,.064],[.37,.069,.074],
+ [.49,.067,.075],[.57,.070,.078],[.68,.079,.087],[.78,.088,.096],[.89,.103,.109],
+];
+
+function legSection(samples, index) {
+ if (samples[index].length < 7) return null;
+ const cross = samples[index].map(row=>row[0]).sort((a,b)=>a-b);
+ const depth = samples[index].map(row=>row[1]).sort((a,b)=>a-b);
+ const section = values => {
+  const low=percentile(values,.06), high=percentile(values,.94);
+  return [(low+high)*.5, (high-low)*.5];
+ };
+ return [...section(cross),...section(depth)];
+}
+
+function straightDenimLegs(target,vertices,indices,weights,sides,closeFit) {
+ const point=new Vector3(), relative=new Vector3();
+ for (const side of sides) {
+  const hip=target.points.get(side.key+'thigh');
+  const ankle=target.points.get(side.key+'foot');
+  const thigh=target.indices.get(side.key+'thigh');
+  if (!hip||!ankle||thigh===undefined) continue;
+  const length=relative.copy(hip).sub(ankle).dot(target.up);
+  if(length<.35)continue;
+  const samples=straightLegBands.map(()=>[]);
+  const leg=[];
+  for(let offset=0;offset<vertices.length;offset+=3){
+   const base=offset/3*jointsPerVertex;
+   let influence=0;
+   for(let slot=base;slot<base+jointsPerVertex;slot++){
+    if(indices[slot]===thigh||indices[slot]===side.calf||indices[slot]===side.foot)influence+=weights[slot];
+   }
+   if(influence<.57)continue;
+   point.fromArray(vertices,offset);
+   relative.copy(point).sub(ankle);
+   const height=relative.dot(target.up)/length;
+   if(height<.015||height>.97)continue;
+   const x=relative.dot(target.width),z=relative.dot(target.forward);
+   leg.push({offset,height,x,z});
+   for(const [band,[level]] of straightLegBands.entries()){
+    if(Math.abs(level-height)<.038)samples[band].push([x,z]);
+   }
+  }
+  const measured=straightLegBands.map((_,index)=>legSection(samples,index));
+  if(measured.some(section=>!section))continue;
+  const smoothed=measured.map((values,index)=>{
+   const prior=measured[Math.max(0,index-1)],next=measured[Math.min(measured.length-1,index+1)];
+   return values.map((value,axis)=>.54*value+.23*(prior[axis]+next[axis]));
+  });
+  const fitHeight=length/.80;
+  // Keep an avatar's existing upper-thigh proportions when smoothing the
+  // whole wardrobe. The three photographed fits use the narrower target.
+  const scaleX=closeFit?1:MathUtils.clamp(measured[7][1]/(straightLegBands[7][1]*fitHeight),.80,1.36);
+  const scaleZ=closeFit?1:MathUtils.clamp(measured[7][3]/(straightLegBands[7][2]*fitHeight),.80,1.36);
+  for(const {offset,height,x,z} of leg){
+   const to=straightLegBands.findIndex(([level])=>height<level);
+   if(to<1)continue;
+   const [low,w0,d0]=straightLegBands[to-1], [high,w1,d1]=straightLegBands[to];
+   const blend=(height-low)/(high-low);
+   const [centerX,radiusX,centerZ,radiusZ]=smoothed[to-1].map((value,axis)=>MathUtils.lerp(value,smoothed[to][axis],blend));
+   const desiredX=Math.min(radiusX,Math.max(radiusX*(closeFit?.76:.90),fitHeight*scaleX*MathUtils.lerp(w0,w1,blend)));
+   const desiredZ=Math.min(radiusZ,Math.max(radiusZ*(closeFit?.73:.89),fitHeight*scaleZ*MathUtils.lerp(d0,d1,blend)));
+   const dx=x-centerX,dz=z-centerZ;
+   const r=Math.hypot(dx/Math.max(.025,radiusX),dz/Math.max(.025,radiusZ));
+   if(r<.27)continue;
+   // Retain the real sewn folds but reduce the hard side-to-side pinching
+   // from the photographed pose before blending back to the pocket panels.
+   const overlap=closeFit?(side.classicHem||side.shoeTop<.85?.15:.075):.18;
+   const zone=MathUtils.smoothstep(height,overlap,overlap+.11)*(1-MathUtils.smoothstep(height,.73,.89));
+   const rear=MathUtils.smoothstep(-dz,.018,.048);
+   const relax=(closeFit?.50+.14*rear:.27+.075*rear)*zone;
+   const softened=MathUtils.lerp(r,1,relax)/r;
+   const nextX=dx*desiredX/Math.max(.025,radiusX)*softened;
+   const nextZ=dz*desiredZ/Math.max(.025,radiusZ)*softened;
+   point.fromArray(vertices,offset).addScaledVector(target.width,(nextX-dx)*zone)
+    .addScaledVector(target.forward,(nextZ-dz)*zone).toArray(vertices,offset);
+  }
+ }
+}
+
+export function fitProfileDenimHems({ body, target, vertices, indices, weights, targetSegments, modelId }) {
  const point = new Vector3();
  const relative = new Vector3();
  const sides = ['l', 'r'].map(side => ({
@@ -180,6 +264,10 @@ export function fitProfileDenimHems({ body, target, vertices, indices, weights, 
  collectShoeCollars(body, target, sides);
  collectClassicShoeCollars(body, target, sides);
  const pelvis=target.indices.get('pelvis');
+ const classic=body.material?.name==='m025_body';
+ const straight=body.name==='Reference_main_character_v181'||classic||modelId==='resident-10';
+ const lowerScanHem=modelId==='profile-scan-beige-tee'||modelId==='profile-scan-casual-confidence';
+ let waist;
  for (const side of sides) side.shoeTop = Math.min(...side.shoes.map(shoe => shoe.along));
  for (let at = 0; at < vertices.length; at += 3) {
   const base = at / 3 * jointsPerVertex;
@@ -193,8 +281,14 @@ export function fitProfileDenimHems({ body, target, vertices, indices, weights, 
   point.fromArray(vertices, at);
   const side = sides[sideWeights[0] > sideWeights[1] ? 0 : 1];
   if (Math.max(...sideWeights) < .51) {
-   const hold=fitSeat(point,target,relative);
+   const hold=fitSeat(point,target,relative,straight);
    holdRearSeam(indices,weights,base,pelvis,hold);
+   if(classic){
+    const level=relative.copy(point).sub(target.origin).dot(target.up);
+    const shift=target.height*.032*MathUtils.smoothstep(level/target.height,.018,.203);
+    point.addScaledVector(target.up,-shift);
+    waist=Math.max(waist??-Infinity,level-shift);
+   }
    point.toArray(vertices, at);
    continue;
   }
@@ -215,21 +309,21 @@ export function fitProfileDenimHems({ body, target, vertices, indices, weights, 
   const frontProfile = axisProfile(side.front);
   const lateralProfile = axisProfile(side.lateral);
   const {segment} = side;
+  const hemDrop=side.classicHem ? .062 : lowerScanHem ? .048 : -.011;
   for (const {at, along, front, across} of side.vertices) {
    const taper = MathUtils.smoothstep(along, .26, .99);
    const centerFront = sampleAt(frontProfile, along, 'center');
    const centerLateral = sampleAt(lateralProfile, along, 'center');
    const frontScale = garmentScale(frontProfile, along, .69, .184, .139, segment.length);
    const lateralScale = garmentScale(lateralProfile, along, .77, .174, .132, segment.length);
-   const tailoredFront = (front - centerFront) * frontScale;
-   const tailoredLateral = (across - centerLateral) * lateralScale;
+   const softenHem=straight?MathUtils.smoothstep(along,.77,1.013):0;
+   const tailoredFront = (front - centerFront) * frontScale*(1-.057*softenHem);
+   const tailoredLateral = (across - centerLateral) * lateralScale*(1-.095*softenHem);
    point.fromArray(vertices, at);
    point.addScaledVector(segment.front, tailoredFront - front + centerFront);
    point.addScaledVector(segment.other, tailoredLateral - across + centerLateral);
    ankleClearance(point, side, along, centerFront, centerLateral, tailoredFront, tailoredLateral);
-   // Lift the lowest folds slightly. Keep a small break over the actual shoe
-   // collar and allow the original folds above the ankle to drape normally.
-   const hemDrop=side.classicHem ? .062 : -.011;
+   // Let the cloth fall over the actual shoe collar with a small break at the hem.
    point.addScaledVector(segment.axis, hemDrop * segment.length * MathUtils.smoothstep(along, .82, 1.019));
    point.toArray(vertices, at);
    const base = at / 3 * jointsPerVertex;
@@ -245,4 +339,6 @@ export function fitProfileDenimHems({ body, target, vertices, indices, weights, 
    }
   }
  }
+ straightDenimLegs(target,vertices,indices,weights,sides,straight);
+ return waist;
 }

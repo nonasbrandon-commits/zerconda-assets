@@ -12,8 +12,8 @@ vec3 uploadedArmStandingOffset(vec3 p) {
  vec2 grip=p.xy-vec2(.170,.947);
  const mat2 relax=mat2(.97789,.20911,-.20911,.97789);
  float hand=1.-smoothstep(.952,1.042,p.y);
- vec3 leftShift=vec3(.052,-.016,-.049)+vec3((relax*grip-grip)*hand,0.);
- return left*leftShift + right*vec3(.012,-.008,-.021);
+ vec3 leftShift=vec3(.068,-.018,-.049)+vec3((relax*grip-grip)*hand,0.);
+ return left*leftShift + right*vec3(.035,-.010,-.015);
 }
 `;
 
@@ -24,12 +24,23 @@ vec3 uploadedArmStandingOffset(vec3 p) {
    * smoothstep(.773,.847,p.y) * (1.-smoothstep(.997,1.327,p.y));
  float left = smoothstep(.167,.237,p.x) * smoothstep(.730,.832,p.y)
    * (1.-smoothstep(1.011,1.353,p.y));
- return right*vec3(-.041,-.023,-.037) + left*vec3(-.037,-.010,-.012);
+ return right*vec3(-.047,-.023,-.031) + left*vec3(.013,-.014,.014);
+}
+`;
+
+// Both knit wrists share part of their captured cuff/waist surface. Relax
+// each cuff outward a little without pulling fingers off that surface.
+const beigeKnit=`
+vec3 uploadedArmStandingOffset(vec3 p) {
+ float hanging = smoothstep(.166,.239,abs(p.x)) * smoothstep(.778,.864,p.y)
+   * (1.-smoothstep(1.025,1.365,p.y));
+ return hanging*vec3(sign(p.x)*.030,-.008,.010);
 }
 `;
 
 const offsets = new Map([
  ["profile-scan-gangster",gangster],
+ ["profile-scan-beige-knit",beigeKnit],
  ["profile-scan-casual-confidence",casualConfidence],
 ]);
 
