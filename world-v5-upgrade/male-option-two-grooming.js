@@ -1,5 +1,29 @@
 // Landmarks from the rest-pose face and both views of its lip and jawline.
 const shape = `
+float optionTwoFullCheekHeight(float z){
+ return mix(1.645,1.602,smoothstep(.027,.113,z));
+}
+
+float optionTwoBeardAttachment(vec3 p){
+ float x=abs(p.x),y=p.y,z=p.z;
+ float flecks=.00057*sin(p.x*1157.+z*713.)*sin(y*1223.-z*284.);
+ float cheekLine=optionTwoFullCheekHeight(z)+flecks;
+ float keepEar=1.-smoothstep(.074,.088,x)*(1.-smoothstep(.032,.056,z));
+ float cheekSide=smoothstep(.021,.044,z)*keepEar;
+ float lipSide=mix(1.,smoothstep(.018,.032,x),smoothstep(.090,.119,z));
+ float cheek=smoothstep(1.554,1.577,y)
+  *(1.-smoothstep(cheekLine-.0048,cheekLine+.0049,y))*cheekSide*lipSide;
+
+ // Carry the roots from the cropped hair into the cheek line. A slightly
+ // wider base fans into the beard next to the ear before the contour tapers.
+ float burnCenter=mix(.041,.028,smoothstep(1.599,1.662,y));
+ float burnWidth=mix(.022,.011,smoothstep(1.617,1.668,y));
+ float burnDepth=1.-smoothstep(burnWidth-.005,burnWidth+.006,abs(z-burnCenter));
+ float burn=burnDepth*smoothstep(.047,.067,x)*smoothstep(1.585,1.616,y)
+  *(1.-smoothstep(1.662,1.674,y))*keepEar;
+ return max(cheek,burn);
+}
+
 vec3 groomCoverage(vec3 p) {
  float x=abs(p.x),y=p.y,z=p.z;
  float lipX=clamp(x/.027,0.,1.);
@@ -35,7 +59,9 @@ vec3 groomCoverage(vec3 p) {
   *smoothstep(.048,.068,x)*smoothstep(1.599,1.625,y)*(1.-smoothstep(1.640,1.662,y));
  float connector=smoothstep(.019,.026,x)*(1.-smoothstep(.034,.042,x))
   *smoothstep(1.570,1.584,y)*(1.-smoothstep(1.607,1.611,y))*front;
- return vec3(mustache,goatee,max(mustache,max(max(jaw,sideburn),max(goatee,connector))*(1.-lipMask)));
+ float faceRoot=starterBeard>=5.5?optionTwoBeardAttachment(p):0.;
+ float beard=max(max(jaw,sideburn),max(goatee,connector));
+ return vec3(mustache,goatee,max(mustache,max(beard,faceRoot)*(1.-lipMask)));
 }
 float groomStyleCoverage(vec3 masks,float style) {
  if(style<.5)return 0.;
@@ -48,12 +74,18 @@ float groomStyleCoverage(vec3 masks,float style) {
 `;
 
 const skin = `
-if(starterBeard>.5 && starterPosition.y<1.667 && starterPosition.z>.006) {
+if(starterBeard>.5 && starterPosition.y<(starterBeard>=5.5?1.675:1.667) && starterPosition.z>.006) {
  float coverage=groomStyleCoverage(groomCoverage(starterPosition),starterBeard);
  if(coverage>0.){
   vec3 fibers=groomFibers(starterPosition,starterBeard<1.5?1.:starterBeard<2.5?.81:.38);
   float density=starterBeard<1.5?(.022+.145*fibers.x):
    starterBeard<2.5?(.074+.347*fibers.x):(.11+.29*fibers.x);
+  if(starterBeard>=5.5){
+   // A visible root field keeps the contact edge connected underneath
+   // the strand mesh, including across the lowest-density tip pixels.
+   float attachment=optionTwoBeardAttachment(starterPosition);
+   density=max(density,(.39+.32*fibers.x)*smoothstep(.07,.69,attachment));
+  }
   vec3 tone=groomPigment(starterHair,starterHairActive)*mix(.78,1.28,fibers.y);
   diffuseColor.rgb=mix(diffuseColor.rgb,tone,density*coverage);
  }
@@ -66,6 +98,17 @@ float lengthInMeters=starterBeard<3.5?.00064:starterBeard<5.5?.002:
 float chin=(1.-smoothstep(1.558,1.600,groomPosition.y))*smoothstep(.046,.104,groomPosition.z);
 float lowerCheek=(1.-smoothstep(1.600,1.644,groomPosition.y))*.23;
 float growth=mix(lengthInMeters,.00072,groomZones.x*.98)*(.42+.61*chin+lowerCheek);
+if(starterBeard>=5.5){
+ float cheekHeight=optionTwoFullCheekHeight(groomPosition.z);
+ float edgeRoot=smoothstep(cheekHeight-.022,cheekHeight-.003,groomPosition.y);
+ float sideburnRoot=(1.-smoothstep(.044,.083,groomPosition.z))*smoothstep(1.590,1.632,groomPosition.y);
+ // Keep the rim of the mouth opening against the native face, including
+ // when the thick beard projects in front of the chin in a side view.
+ float mouthRoot=smoothstep(.074,.093,groomPosition.z)*smoothstep(1.550,1.578,groomPosition.y);
+ float attachment=max(edgeRoot,sideburnRoot)*(1.-.83*groomZones.x);
+ growth*=mix(1.,.12,attachment);
+ growth=mix(growth,min(growth,.00022),mouthRoot);
+}
 transformed+=normal*starterBeardScale*(.00015+growth*smoothstep(.24,.88,coverage));
 `;
 

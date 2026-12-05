@@ -39,7 +39,8 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const fittedAlong = middle.getWorldPosition(new Vector3()).sub(point).normalize();
   const fittedAcross = index.getWorldPosition(new Vector3()).sub(little.getWorldPosition(new Vector3()));
   const forearm = point.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
-  const along = forearm.addScaledVector(forward,.046).addScaledVector(lateral,sign*.078).normalize();
+  // Offset the relaxed finger curl so the fingertips fall nearly below the wrist in profile.
+  const along = forearm.addScaledVector(forward,.123).addScaledVector(lateral,sign*.078).normalize();
   const across = forward.clone().addScaledVector(lateral,-sign*.295);
   const before = orientation(fittedAlong,fittedAcross);
   const after = orientation(along,across);
