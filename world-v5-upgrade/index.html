@@ -73,7 +73,7 @@ for(const kind of ['localStorage','sessionStorage']){try{const storage=window[ki
 <script type="module">
 async function loadTown(){
  window.zercondaBootStage('Loading game and graphics modules');
- return import('./world-runtime-v767.js');
+ return import('./world-runtime-v767.js?v=20261204-avatar-fit');
 }
 loadTown().then(async world=>{world.startWorld();document.getElementById('boot-message').textContent='Preparing your character…';await world.initialReady;window.zercondaBootStage('Preparing the first view');document.getElementById('boot-message').textContent='Preparing the first view…';window.dispatchEvent(new Event('zerconda-ready'));})
  .catch(e=>{console.error('Zerconda startup failed',e);window.dispatchEvent(new CustomEvent('zerconda-load-failed',{detail:e.message||String(e)}));});
