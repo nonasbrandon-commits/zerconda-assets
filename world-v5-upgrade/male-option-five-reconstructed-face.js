@@ -30,7 +30,17 @@ export function makeOptionFiveHeadReference(base) {
   eyeRoughness:.39,
   normalStrength:.48,
   grooming:optionFiveReconstructedGrooming,
-  color:`vec3 bare=faceBase*${vector(grade)};`,
+  color:`
+float warmSkinArea=smoothstep(1.490,1.542,fittedPosition.y)*smoothstep(.035,.110,fittedPosition.z);
+vec2 poreRaster=vec2(.103*atan(fittedPosition.x,fittedPosition.z+.039),fittedPosition.y)
+ *vec2(1950.,2190.);
+vec2 poreIndex=floor(poreRaster);
+vec2 poreOffset=fract(poreRaster)-mix(vec2(.27),vec2(.73),groomHash(poreIndex));
+float porePace=max(length(dFdx(poreRaster)),length(dFdy(poreRaster)));
+float follicleShade=(1.-smoothstep(.13,.42,length(poreOffset)))
+ *(1.-smoothstep(.8,2.6,porePace));
+vec3 bare=faceBase*${vector(grade)}*(1.-.039*follicleShade*warmSkinArea);
+`,
   hairMask:`
 float maleBrowSide=step(${number(mouth[0])},fittedPosition.x);
 vec2 maleBrowCenter=mix(${vector(left.brow)},${vector(right.brow)},maleBrowSide);
@@ -71,7 +81,7 @@ float frontNeck=smoothstep(.007,.085,fittedPosition.z);
 vec2 orbit=fittedPosition.xy-eyeCenter;
 float orbitFill=(1.-smoothstep(.35,1.,length((orbit+vec2(0.,.002))/vec2(.023,.020))))
  *smoothstep(.100,.119,fittedPosition.z)*(1.-max(maleEyeMask,maleHairMask));
-totalEmissiveRadiance+=diffuseColor.rgb*(.18*jawFill*frontNeck+.095*orbitFill);
+totalEmissiveRadiance+=diffuseColor.rgb*(.18*jawFill*frontNeck+.125*orbitFill);
 `,
  };
 }
