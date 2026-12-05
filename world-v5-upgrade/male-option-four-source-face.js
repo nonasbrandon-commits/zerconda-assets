@@ -1,18 +1,20 @@
 // The source portrait is Casual Confidence by restore50 (CC BY 4.0).
-// Keep the supplied texture and facial geometry for the default native look.
+// Retain the supplied face mesh and atlas, with independently shaded irises.
 export function makeOptionFourSourceFace(base) {
  return {
   ...base,
   sourceMustache:true,
   normalStrength:1,
-  eyeRoughness:null,
+  eyeRoughness:.74,
   eyes:[
    {opening:[-.03179,1.61237],halfWidth:.01174,lids:[.00415,.00463],tilt:-.00150,
     iris:[-.03120,1.61210],radius:[.00618,.00592],depth:.13665},
    {opening:[.03864,1.60954],halfWidth:.01080,lids:[.00386,.00612],tilt:.00057,
     iris:[.03905,1.60898],radius:[.00698,.00596],depth:.13289},
   ],
-  normal:null,
+  normal:`
+normal=normalize(mix(normal,nonPerturbedNormal,optionFourCoreEye*.72));
+`,
   color:`
 vec3 bare=faceBase;
 if(keepSourceMustache<.5) {
@@ -42,9 +44,35 @@ if(keepSourceMustache<.5) {
   eye:`
 vec2 scanEye=maleScanEyeOptics(fittedPosition);
 float maleEyeMask=scanEye.x;
-float originalIris=scanEye.y*smoothstep(.91,1.,maleEyeMask);
-vec3 nativeEye=maleShadedIris(faceBase,originalIris,.041);
+float optionFourCoreEye=0.;
+{
+// Keep the scanned eyelids, sclera and eye spacing. Rebuild the iris pigment
+// so the uneven gray reflections baked into the scan share a single light.
+bool leftScanEye=fittedPosition.x<0.;
+vec2 opticalCenter=leftScanEye?vec2(-.03120,1.61215):vec2(.03905,1.60943);
+vec2 irisSize=leftScanEye?vec2(.00635,.00598):vec2(.00688,.00608);
+vec2 irisUv=(fittedPosition.xy-opticalCenter)/irisSize;
+float irisRadius=length(irisUv);
+float irisDisk=1.-smoothstep(.93,1.09,irisRadius);
+optionFourCoreEye=irisDisk*smoothstep(.54,.94,maleEyeMask);
+float pupil=1.-smoothstep(.32,.44,irisRadius);
+float angle=atan(irisUv.y,irisUv.x+.000001);
+float fibers=1.+.096*sin(angle*39.+irisRadius*13.)+.053*sin(angle*67.-irisRadius*19.);
+float pigmentRadius=smoothstep(.36,.62,irisRadius)*(1.-smoothstep(.72,.97,irisRadius));
+vec3 swatch=mix(vec3(.122,.064,.037),fittedIris,fittedIrisActive);
+float swatchLight=max(.018,maleEyeLuminance(swatch));
+float coolSwatch=smoothstep(.045,.16,swatch.b-swatch.r);
+vec3 pigment=mix(vec3(1.),swatch/swatchLight,.92-.34*coolSwatch);
+float irisLight=clamp(.060+.32*swatchLight,.077,mix(.140,.102,coolSwatch));
+vec3 irisColor=pigment*irisLight*(.52+.54*pigmentRadius)*fibers;
+vec3 limbalColor=vec3(.015,.011,.008);
+irisColor=mix(irisColor,limbalColor,smoothstep(.77,1.03,irisRadius)*.92);
+irisColor=mix(irisColor,vec3(.0085,.0065,.0055),pupil);
+float catchlight=1.-smoothstep(.075,.158,length((irisUv-vec2(-.23,.28))*vec2(1.13,1.)));
+irisColor=mix(irisColor,vec3(.57,.59,.57),catchlight*.72);
+vec3 nativeEye=mix(faceBase,irisColor,optionFourCoreEye);
 diffuseColor.rgb=mix(tonedSkin,nativeEye,maleEyeMask);
+}
 `,
  };
 }
