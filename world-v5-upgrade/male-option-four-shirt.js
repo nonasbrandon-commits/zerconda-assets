@@ -1,4 +1,4 @@
-import { BufferAttribute } from "three";
+import { BufferAttribute, MathUtils, Raycaster, Vector3 } from "three";
 
 export function fitOptionFourCrewNeck(root,moveProfileNeckVertices){
  const shirt=root.getObjectByName("option742_top_tee");
@@ -52,6 +52,8 @@ export function fitOptionFourCrewNeck(root,moveProfileNeckVertices){
   [604,-0.0034667,-0.0069978,-0.0008269,0.972709,0.232029,1]
  ];
  root.updateMatrixWorld(true);
+ const sourceShirt=shirt.material.userData.optionFourSourceShirt===true;
+ if(sourceShirt)fitSourceTeeDrape(root,shirt,moveProfileNeckVertices);
  moveProfileNeckVertices(shirt,fittedRows);
  const coordinates=new Float32Array(shirt.geometry.attributes.position.count*3);
  for(const [index,,,,u,v,weight] of fittedRows)coordinates.set([u,v,weight],index*3);
@@ -59,7 +61,7 @@ export function fitOptionFourCrewNeck(root,moveProfileNeckVertices){
 
  const material=shirt.material.clone();
  material.roughness=.93;
- if(material.normalMap)material.normalScale.multiplyScalar(.74);
+ if(material.normalMap)material.normalScale.multiplyScalar(sourceShirt?.56:.74);
  material.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader
    .replace("#include <common>","#include <common>\nattribute vec3 profileCrewRib;\nvarying vec3 vProfileCrewRib;")
@@ -80,10 +82,52 @@ float phase=angle*152.0;
 float ribDetail=1.0-smoothstep(.70,2.55,fwidth(phase));
 float rib=cos(phase)*ribDetail;
 float bindingShadow=smoothstep(.89,1.0,vProfileCrewRib.z);
-diffuseColor.rgb*=vec3(.51,.55,.45)*(1.0+.038*knit);
-diffuseColor.rgb*=mix(1.0,.72+.16*rib-.10*bindingShadow,band);
+diffuseColor.rgb*=${sourceShirt?"vec3(1.)*(1.0+.020*knit)":"vec3(.51,.55,.45)*(1.0+.038*knit)"};
+diffuseColor.rgb*=mix(1.0,${sourceShirt?".86+.034*rib-.042*bindingShadow":".72+.16*rib-.10*bindingShadow"},band);
 `);
  };
- material.customProgramCacheKey=()=>"profile-four-fitted-cotton-crew";
+ material.customProgramCacheKey=()=>sourceShirt?"profile-four-source-cotton-crew":"profile-four-fitted-cotton-crew";
  shirt.material=material;
+}
+
+// Continue the source's untucked lower drape in the character's upright bind pose.
+// The amount fades within the supported sleeve and torso weights.
+function fitSourceTeeDrape(root,shirt,moveProfileNeckVertices){
+ const position=shirt.geometry.attributes.position;
+ const point=new Vector3();
+ const rows=[];
+ const clothes=["option742_bottom_jeans","option742_bottom_shorts"].map(name=>root.getObjectByName(name)).filter(Boolean);
+ const radial=new Vector3();
+ const center=new Vector3();
+ const outerLayer=new Raycaster();
+ const hits=[];
+ outerLayer.far=.40;
+ for(const item of clothes)item.skeleton.update();
+ shirt.skeleton.update();
+ for(let vertex=0;vertex<position.count;vertex++){
+  shirt.getVertexPosition(vertex,point).applyMatrix4(shirt.matrixWorld);
+  const hem=1-MathUtils.smoothstep(point.y,.934,1.055);
+  const cuff=MathUtils.smoothstep(Math.abs(point.x),.174,.235)*(1-MathUtils.smoothstep(point.y,1.244,1.333));
+  if(hem+cuff<.001)continue;
+  const outer=point.x*Math.abs(point.x);
+  const uprightHem=.034+.008*MathUtils.smoothstep(point.z,-.075,.12);
+  const y=-uprightHem*hem-.0085*cuff;
+  let x=point.x*hem*.034+outer*cuff*.035;
+  let z=(point.z-.021)*hem*.070;
+  if(hem>.02&&clothes.length){
+   center.set(0,point.y+y,.021);
+   radial.set(point.x+x,0,point.z-.021+z);
+   const radius=radial.length();
+   outerLayer.set(center,radial.divideScalar(Math.max(radius,1e-5)));
+   hits.length=0;
+   outerLayer.intersectObjects(clothes,false,hits);
+   const underlayer=hits.at(-1)?.distance||0;
+   const clearance=.013*MathUtils.smoothstep(hem,.02,.58);
+   const extra=Math.max(0,underlayer+clearance-radius);
+   x+=radial.x*extra;
+   z+=radial.z*extra;
+  }
+  rows.push([vertex,x,y,z]);
+ }
+ if(rows.length)moveProfileNeckVertices(shirt,rows);
 }
