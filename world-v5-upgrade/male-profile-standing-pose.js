@@ -6,7 +6,7 @@ export const MALE_STANDING_REACH = {lateral:.146, forward:.015};
 const ANKLE_SPACING=.226;
 const TOE_OUT=[26,-19];
 export const STARTER_RELAXED_STANCE = {
- ankleSpacing:.087, toeOut:[5,-4], stagger:.004,
+ ankleSpacing:.108, toeOut:[4,-13], stagger:.027, lateralBias:-.010,
 };
 export const STARTER_RELAXED_REACH = {
  lateral:.113, forward:.151, reach:.980, elbowLateral:.029, elbowDepth:-.112,
@@ -56,7 +56,7 @@ function solveLeg(leg,target,forward) {
 
 
 export function poseMaleProfileStance(model, {
- ankleSpacing=ANKLE_SPACING, toeOut=TOE_OUT, stagger=0, modelHeight=1.86,
+ ankleSpacing=ANKLE_SPACING, toeOut=TOE_OUT, stagger=0, lateralBias=0, modelHeight=1.86,
 }={}) {
  const root=model.root;
  root.updateWorldMatrix(true,true);
@@ -82,7 +82,7 @@ export function poseMaleProfileStance(model, {
  const up=new Vector3(0,1,0);
  const center=legs[0].ankle.clone().add(legs[1].ankle).multiplyScalar(.5);
  const hips=legs[0].hip.clone().add(legs[1].hip).multiplyScalar(.5);
- center.addScaledVector(lateral,hips.clone().sub(center).dot(lateral));
+ center.addScaledVector(lateral,hips.clone().sub(center).dot(lateral)+modelHeight*lateralBias);
 
  const spacing=modelHeight*ankleSpacing;
  const footDepth=modelHeight*stagger*.5;

@@ -20,9 +20,13 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
  if (!arms.every(Boolean)) return false;
 
  const uploaded=arms.every(({wrist})=>wrist.userData.uploadedArm);
- // The authored palm is wider at the thumb. Clear the cargo pocket by
- // moving the resting wrists a little forward, preserving the uploaded fingers.
- if(uploaded)reachDirection={...reachDirection,lateral:.148,forward:.224};
+ // Slightly stagger the resting arms while leaving clearance around both
+ // front cargo pockets. The watch side hangs closer to the thigh.
+ if(uploaded)reachDirection={
+  ...reachDirection,
+  sideLateral:{L:.136,R:.148},
+  sideForward:{L:.241,R:.226},
+ };
  root.updateWorldMatrix(true, true);
  const rotation = root.getWorldQuaternion(new Quaternion());
  const forward = new Vector3(0,0,1).applyQuaternion(rotation);
@@ -34,7 +38,8 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const end = wrist.getWorldPosition(new Vector3());
   const reach = top.distanceTo(hinge) + hinge.distanceTo(end);
   const lateralReach = reachDirection.sideLateral?.[side] ?? reachDirection.lateral;
-  const hangingReach = new Vector3(sign*lateralReach,-1,reachDirection.forward).normalize().applyQuaternion(rotation);
+  const forwardReach = reachDirection.sideForward?.[side] ?? reachDirection.forward;
+  const hangingReach = new Vector3(sign*lateralReach,-1,forwardReach).normalize().applyQuaternion(rotation);
   const elbowPole = new Vector3(sign*(reachDirection.elbowLateral??.067),-.45,reachDirection.elbowDepth??-.052)
    .multiplyScalar(reach).applyQuaternion(rotation);
   targets[side] = top.clone().addScaledVector(hangingReach,reach*(reachDirection.reach??.991));
@@ -45,8 +50,10 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
  for (const {side,sign,wrist,elbow,index,middle,little,joint} of arms) {
   const point = wrist.getWorldPosition(new Vector3());
   const forearm = point.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
-  const along = forearm.clone().addScaledVector(forward,wrist.userData.referenceFingers ? -.103 : .014).normalize();
-  const across = forward.clone().addScaledVector(lateral,-sign*(wrist.userData.referenceFingers ? .72 : .07));
+  const wristTilt=wrist.userData.uploadedArm ? -.053 : wrist.userData.referenceFingers ? -.103 : .014;
+  const palmTurn=wrist.userData.uploadedArm ? (side==="L" ? .85 : .60) : wrist.userData.referenceFingers ? .72 : .07;
+  const along = forearm.clone().addScaledVector(forward,wristTilt).normalize();
+  const across = forward.clone().addScaledVector(lateral,-sign*palmTurn);
   across.addScaledVector(along,-across.dot(along)).normalize();
   // Distribute the turn into the forearm so the wrist graft doesn't take the whole twist.
   const palmWidth = () => index.getWorldPosition(new Vector3()).sub(little.getWorldPosition(new Vector3()));
@@ -60,7 +67,8 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const after = orientation(along,across);
   turnJointBy(wrist,after.multiply(before.invert()));
   const palmward = along.clone().cross(across).normalize().multiplyScalar(sign);
-  if(!wrist.userData.uploadedArm)relaxFingers(side,joint,along,across,palmward,wrist.userData.referenceFingers);
+  if(wrist.userData.uploadedArm)relaxUploadedFingers(side,sign,joint,along,across,palmward);
+  else relaxFingers(side,joint,along,across,palmward,wrist.userData.referenceFingers);
  }
  if(arms.every(({wrist})=>wrist.userData.referenceFingers && !wrist.userData.uploadedArm) && fitCreatorStandingArms(arms.map(({mesh})=>mesh))){
   fitStarterWatch(root);
@@ -74,6 +82,35 @@ function orientation(along,across) {
  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(along,width,normal));
 }
 
+function relaxUploadedFingers(side,sign,joint,along,across,palmward) {
+ const digit=(number,section=0)=>joint(`Starter_${side}_Finger${number}${section||""}`);
+ const curlAxis=along.clone().cross(palmward).normalize();
+ // Start from the uploaded hand's authored bind shape every time. Only the
+ // resting joint rotations change, progressively from index to little finger.
+ for(let finger=0;finger<5;finger++)for(let section=0;section<3;section++)digit(finger,section).quaternion.identity();
+ digit(0).parent.updateWorldMatrix(false,true);
+ const bends=[
+  [-.055,.050,.102,.060],
+  [0,.065,.132,.075],
+  [.036,.080,.154,.086],
+  [.085,.094,.172,.101],
+ ];
+ for(const [offset,[splay,base,middle,tip]] of bends.entries()){
+  const finger=offset+1;
+  turnJoint(digit(finger),palmward,sign*splay);
+  turnJoint(digit(finger),curlAxis,base);
+  turnJoint(digit(finger,1),curlAxis,middle);
+  turnJoint(digit(finger,2),curlAxis,tip);
+ }
+ const thumb=digit(0);
+ const origin=thumb.getWorldPosition(new Vector3());
+ const current=digit(0,2).getWorldPosition(new Vector3()).sub(origin).normalize();
+ const aim=digit(1).getWorldPosition(new Vector3()).sub(origin)
+  .addScaledVector(palmward,.015).addScaledVector(across,.010).normalize();
+ const thumbTurn=current.clone().cross(aim).normalize();
+ turnJoint(thumb,thumbTurn,Math.min(.19,current.angleTo(aim)*.38));
+ turnJoint(digit(0,1),curlAxis,.055);
+}
 
 function relaxFingers(side,joint,along,across,palmward,reference) {
  const digit=(finger,section=0)=>joint(`Starter_${side}_Finger${finger}${section||""}`);

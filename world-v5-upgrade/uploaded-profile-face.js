@@ -22,7 +22,7 @@ const scanFaces = {
 };
 
 const facialHairStyles = {
-  original: 0, none: 1, stubble: 2, 'heavy-stubble': 3, mustache: 4, goatee: 5,
+  original: 0, none: 0, stubble: 2, 'heavy-stubble': 3, mustache: 4, goatee: 5,
   'mustache-goatee': 6, full: 7, 'medium-beard': 8, 'thick-beard': 9,
 };
 
@@ -69,9 +69,117 @@ function addNativeSkinZone(mesh, reference) {
   geometry.setAttribute(skinZoneAttribute, new BufferAttribute(mask, 1));
 }
 
+const shavedNormalAttribute = 'uploadedShavedNormal';
+
+function addShavedNormals(geometry, reference, landmarkOffset) {
+  if (geometry.hasAttribute(shavedNormalAttribute)) return;
+  const { position, normal } = geometry.attributes;
+  // Scan triangulation was hidden by the captured beard. Soften its lower
+  // jaw normals under the new surface without moving any likeness geometry.
+  const normals = new Float32Array(position.count * 3);
+  const bins = new Map();
+  const affected = [];
+  const spacing = .014;
+  const index = (x, y, z) => x * 16384 + y * 128 + z;
+  const limit = .034 ** 2;
+  const [mx, my, mz] = reference.mouth;
+  const source = new Vector3();
+  for (let vertex = 0; vertex < position.count; vertex++) {
+    source.fromBufferAttribute(normal, vertex).toArray(normals, vertex * 3);
+    const x = position.getX(vertex), y = position.getY(vertex) - landmarkOffset, z = position.getZ(vertex);
+    if (Math.abs(x - mx) > .105 || y < my - .123 || y > my + .018 || z < mz - .119) continue;
+    const bx = Math.floor(x / spacing), by = Math.floor(y / spacing), bz = Math.floor(z / spacing);
+    const point = { vertex, x, y, z, bx, by, bz, normal: source.clone() };
+    const cell = index(bx, by, bz);
+    if (!bins.has(cell)) bins.set(cell, []);
+    bins.get(cell).push(point);
+    affected.push(point);
+  }
+  const smooth = new Vector3();
+  for (const point of affected) {
+    const { vertex, x, y, z, bx, by, bz, normal: native } = point;
+    const side = Math.abs(x - mx);
+    const distance = my - y;
+    const strength = Math.min(1, Math.max(0, (distance - .015) / .023),
+      Math.max(0, (.094 - side) / .024), Math.max(0, (z - mz + .109) / .033),
+      Math.max(0, (.113 - distance) / .022));
+    if (!strength) continue;
+    smooth.set(0, 0, 0);
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) {
+      for (const near of bins.get(index(bx + dx, by + dy, bz + dz)) ?? []) {
+        const squared = (x - near.x) ** 2 + (y - near.y) ** 2 + (z - near.z) ** 2;
+        if (squared >= limit) continue;
+        smooth.addScaledVector(near.normal, (1 - squared / limit) ** 2 * Math.max(0, native.dot(near.normal)));
+      }
+    }
+    if (smooth.lengthSq() > 1e-6) smooth.normalize().lerp(native, 1 - strength * .82).normalize().toArray(normals, vertex * 3);
+  }
+  geometry.setAttribute(shavedNormalAttribute, new BufferAttribute(normals, 3));
+}
+
 const faceShader = `
 float uploadedOval(vec2 p, vec2 center, vec2 radius) {
  return 1.-smoothstep(.75,1.,length((p-center)/radius));
+}
+float uploadedHairHash(vec2 p) {
+ vec3 value=fract(vec3(p.xyx)*.1031);
+ value+=dot(value,value.yzx+33.33);
+ return fract((value.x+value.y)*value.z);
+}
+vec2 uploadedMouthPoint(vec3 p) {
+ vec2 mouth=p.xy-uploadedMouth.xy;
+ mouth.y-=mouth.x*uploadedMouthSlope;
+ return mouth;
+}
+float uploadedLips(vec2 mouth) {
+ float width=mix(.036,.032,uploadedNativeBeard);
+ float lipHeight=mix(.010,.012,uploadedNativeBeard);
+ return uploadedOval(mouth,vec2(0.,-.003),vec2(width,lipHeight));
+}
+float uploadedShaveMask(vec3 p,vec2 mouth,float lip) {
+ if(uploadedNativeBeard<.5) return 0.;
+ float side=abs(mouth.x);
+ float front=smoothstep(uploadedMouth.z-.102,uploadedMouth.z-.042,p.z);
+ float cheek=1.-smoothstep(.69,1.,length((mouth-vec2(-.001,-.039))/vec2(.076,.068)));
+ float chin=1.-smoothstep(.67,1.,length((mouth-vec2(-.003,-.069))/vec2(.073,.044)));
+ float corner=uploadedOval(vec2(side,mouth.y),vec2(.035,-.013),vec2(.016,.037));
+ float strip=(1.-smoothstep(.029,.048,side))*smoothstep(.003,.011,mouth.y)*(1.-smoothstep(.026,.033,mouth.y));
+ float nostril=smoothstep(.026,.035,mouth.y)*(1.-smoothstep(.009,.024,side));
+ return max(max(cheek,chin),max(corner,strip))*front*(1.-lip)*(1.-nostril);
+}
+vec3 uploadedShavedColor(vec3 original,vec2 mouth,float shave) {
+ if(shave<.001) return original;
+ // Borrow only visible, clean cheek skin from the same photograph. The two
+ // patches supply native pore pigment and keep this scan's warm age tones.
+ vec2 spread=clamp(mouth*vec2(7.,5.),vec2(-.42,-.46),vec2(.42,.19));
+ vec2 left=vec2(.1986,.1368)+vec2(spread.y*.007,-spread.x*.010);
+ vec2 right=vec2(.2594,.3404)+vec2(spread.x*.009,-spread.y*.012);
+ vec3 donor=mix(texture2D(uploadedOriginalMap,left).rgb,texture2D(uploadedOriginalMap,right).rgb,smoothstep(-.055,.055,mouth.x));
+ float warmth=1.-smoothstep(-.081,-.038,mouth.y);
+ float cheek=1.-smoothstep(.024,.080,abs(mouth.x));
+ float underNose=uploadedOval(mouth,vec2(-.001,.020),vec2(.023,.014));
+ float lowerLip=uploadedOval(mouth,vec2(-.001,-.018),vec2(.025,.009));
+ float corner=uploadedOval(vec2(abs(mouth.x),mouth.y),vec2(.035,-.005),vec2(.010,.022));
+ vec3 shade=mix(vec3(.82,.78,.78),vec3(.80,.76,.77),warmth)*(1.-.13*lowerLip-.068*corner-.13*underNose+.04*cheek);
+ float grain=mix(.988,1.015,uploadedHairHash(floor((mouth+vec2(.2))*5200.)));
+ return mix(original,donor*shade*grain,shave);
+}
+float uploadedWhiskers(vec3 p,vec2 mouth,float density) {
+ // Use rest coordinates, including the wrapped side depth, so the pattern
+ // follows the skin and stays finely spaced from the jaw to the upper lip.
+ vec2 coords=vec2(mouth.x+(uploadedMouth.z-p.z)*sign(mouth.x)*.44,mouth.y);
+ vec2 q=coords*vec2(1770.,1360.);
+ vec2 cell=floor(q);
+ vec2 within=fract(q)-.5;
+ float seed=uploadedHairHash(cell);
+ float slope=mix(-.48,.48,uploadedHairHash(cell+vec2(12.,7.)))-sign(coords.x)*.30;
+ float strandX=abs(within.x-within.y*slope-(seed-.5)*.42);
+ float strandLength=mix(.12,.36,seed);
+ float antialias=clamp(max(length(fwidth(q)),.06)*.45,.035,.32);
+ float strand=(1.-smoothstep(.015,.094+antialias,strandX))*
+  (1.-smoothstep(strandLength,strandLength+antialias,abs(within.y+.05)));
+ float aggregate=mix(strand,.20,clamp(antialias*2.,0.,.61));
+ return clamp(density*(aggregate*.62+(density*density)*(.48+seed*.17)),0.,.91);
 }
 float uploadedIrisMask(vec3 p, vec3 eye) {
  vec2 point=p.xy-eye.xy;
@@ -80,9 +188,14 @@ float uploadedIrisMask(vec3 p, vec3 eye) {
  return pupil*(1.-smoothstep(.74,1.0,d))*(1.-smoothstep(.007,.019,abs(p.z-eye.z)));
 }
 vec3 uploadedProfileColor(vec3 nativeColor, float emissivePass) {
- if(uploadedSkinActive+uploadedHairActive+uploadedEyesActive+uploadedFacialHair<.5) return nativeColor;
+ if(uploadedSkinActive+uploadedHairActive+uploadedEyesActive+uploadedFacialHair+uploadedNativeBeard<.5) return nativeColor;
  vec3 p=uploadedRestPosition;
  p.y-=uploadedLandmarkOffset;
+ vec2 mouth=uploadedMouthPoint(p);
+ float lip=uploadedLips(mouth);
+ float shave=uploadedShaveMask(p,mouth,lip);
+ if(emissivePass<.5) nativeColor=uploadedShavedColor(nativeColor,mouth,shave);
+ else nativeColor*=1.-shave;
  float shade=dot(nativeColor,vec3(.2126,.7152,.0722));
  float neckWidth=1.-smoothstep(.076,.115,abs(p.x-uploadedScalp.x));
  float head=smoothstep(uploadedNeck-.007,uploadedNeck+.023,p.y)*mix(neckWidth,1.,smoothstep(uploadedNeck+.030,uploadedNeck+.079,p.y));
@@ -93,23 +206,22 @@ vec3 uploadedProfileColor(vec3 nativeColor, float emissivePass) {
  float darkHair=(1.-smoothstep(.055,.30,shade));
  float hairCore=smoothstep(hairline+.008,hairline+.027,p.y);
  float hairMask=hairEdge*max(darkHair,hairCore);
- vec2 mouth=p.xy-uploadedMouth.xy;
- mouth.y-=mouth.x*uploadedMouthSlope;
- float forward=smoothstep(uploadedMouth.z-.090,uploadedMouth.z-.041,p.z);
- float lip=uploadedOval(mouth,vec2(0.,-.002),vec2(.036,.011));
+ float forward=smoothstep(uploadedMouth.z-.114,uploadedMouth.z-.045,p.z);
  float nose=smoothstep(.024,.033,mouth.y)*(1.-smoothstep(.014,.025,abs(mouth.x)));
  float noseExclusion=1.-nose;
- float aboveChin=smoothstep(uploadedChin-.012,uploadedChin+.006,p.y);
+ float aboveChin=smoothstep(uploadedChin-.022,uploadedChin+.002,p.y);
  float moustacheWing=abs(mouth.x);
- float moustacheWidth=1.-smoothstep(.023,.037,moustacheWing);
+ float moustacheWidth=1.-smoothstep(.024,.039,moustacheWing);
  float moustacheTop=.019+.006*uploadedOval(vec2(moustacheWing,0.),vec2(.014,0.),vec2(.024,1.));
  float moustacheBottom=.006-.004*smoothstep(.018,.039,moustacheWing);
  float mustache=moustacheWidth*smoothstep(moustacheBottom-.002,moustacheBottom+.003,mouth.y)*
   (1.-smoothstep(moustacheTop-.004,moustacheTop+.003,mouth.y))*noseExclusion;
  mustache*=mix(.74,1.,smoothstep(.001,.008,moustacheWing));
- float goatee=uploadedOval(mouth,vec2(0.,-.026),vec2(.026,.033))*(1.-smoothstep(-.011,-.001,mouth.y));
- float jaw=uploadedOval(mouth,vec2(0.,-.022),vec2(.064,.049));
- float sideburn=uploadedOval(vec2(abs(mouth.x),mouth.y),vec2(.062,.022),vec2(.016,.047));
+ float goateeWidth=mix(.020,.032,smoothstep(.015,.044,-mouth.y));
+ float goatee=(1.-smoothstep(goateeWidth*.68,goateeWidth,abs(mouth.x)))*
+  smoothstep(-.073,-.059,mouth.y)*(1.-smoothstep(-.020,-.011,mouth.y));
+ float jaw=uploadedOval(mouth,vec2(0.,-.028),vec2(.068,.052));
+ float sideburn=uploadedOval(vec2(abs(mouth.x)-max(mouth.y+.017,0.)*.36,mouth.y),vec2(.054,.022),vec2(.017,.043));
  float beardArea=max(jaw,sideburn);
  float eyeMask=max(uploadedIrisMask(p,uploadedEyeL),uploadedIrisMask(p,uploadedEyeR));
  float brow=(1.-smoothstep(.07,.14,shade))*smoothstep(.009,.018,p.y-.5*(uploadedEyeL.y+uploadedEyeR.y))*(1.-smoothstep(.027,.039,p.y-.5*(uploadedEyeL.y+uploadedEyeR.y)))*smoothstep(uploadedMouth.z-.085,uploadedMouth.z-.034,p.z);
@@ -133,31 +245,26 @@ vec3 uploadedProfileColor(vec3 nativeColor, float emissivePass) {
   result=mix(result,eyePigment,iris*.68);
  }
  if(uploadedFacialHair>.5) {
-  float area=(1.-lip)*aboveChin*forward*head;
-  float fade=uploadedNativeBeard*area*max(max(mustache,goatee),beardArea*.84)*(.74+.21*(1.-smoothstep(.045,.23,shade)));
-  vec3 cleanSkin=uploadedBareSkin*mix(.72,1.09,smoothstep(.025,.48,shade));
-  cleanSkin=mix(cleanSkin,cleanSkin*uploadedSkinGain,uploadedSkinActive);
-  result=mix(result,cleanSkin,fade);
+  float area=(1.-lip)*aboveChin*head;
   float style=uploadedFacialHair;
   float density=0.;
-  if(style>1.5&&style<3.5) density=max(beardArea,mustache)*mix(.36,.61,step(2.5,style));
-  if(style>3.5&&style<4.5) density=mustache*.96;
-  if(style>4.5&&style<5.5) density=goatee*.89;
-  if(style>5.5&&style<6.5) density=max(mustache,goatee)*.94;
+  if(style>1.5&&style<3.5) density=max(beardArea,mustache)*mix(.31,.58,step(2.5,style));
+  if(style>3.5&&style<4.5) density=mustache*.99;
+  if(style>4.5&&style<5.5) density=goatee*.95;
+  if(style>5.5&&style<6.5) density=max(mustache,goatee)*.99;
   if(style>6.5) {
    float thick=smoothstep(7.,9.,style);
-   float coat=uploadedOval(mouth,vec2(0.,-.028),vec2(.064+.009*thick,.045+.015*thick));
-   density=max(max(coat,jaw*.63),max(mustache,sideburn*.75))*mix(.68,.88,thick);
+   float coat=uploadedOval(mouth,vec2(0.,-.032),vec2(.064+.012*thick,.049+.013*thick));
+   density=max(max(coat,jaw*.65),max(mustache,sideburn*.84))*mix(.87,1.,thick);
   }
-  // Fine strand breakup in rest coordinates follows the head during animation.
-  vec2 cell=floor(mouth*vec2(1700.,790.));
-  float grain=fract(sin(dot(cell,vec2(41.13,19.87)))*9271.57);
-  float strand=mix(.56,1.,smoothstep(.16,.76,grain));
-  vec3 pigment=mix(vec3(.045,.025,.016),uploadedHairColor,uploadedHairActive*.27);
-  float pigmentLight=max(.015,dot(pigment,luminance));
-  vec3 hairHue=mix(vec3(1.),pigment/pigmentLight,.66);
-  vec3 beardLight=result*mix(vec3(.44),hairHue*.59,.48);
-  result=mix(result,beardLight,clamp(density*area*strand,0.,.91));
+  float side=1.-smoothstep(.079,.102,abs(mouth.x));
+  float dark=uploadedWhiskers(p,mouth,density*area*side*forward);
+  vec3 pigment=mix(vec3(.037,.020,.014),uploadedHairColor,uploadedHairActive*.34);
+  float pigmentLight=max(.022,dot(pigment,luminance));
+  vec3 hairHue=mix(vec3(1.),pigment/pigmentLight,.49);
+  float hairLight=mix(.18,.47,smoothstep(.075,.45,pigmentLight));
+  vec3 beardLight=result*hairHue*hairLight;
+  result=mix(result,beardLight,dark);
  }
  return result;
 }
@@ -171,6 +278,7 @@ function makeFaceState(mesh, model, reference) {
   const landmarkOffset = reference.bindNeckY !== undefined && neck >= 0
     ? mesh.skeleton.boneInverses[neck].clone().invert().elements[13] - reference.bindNeckY : 0;
   const uniforms = {
+    uploadedOriginalMap: { value: source.map },
     uploadedMouth: { value: new Vector3(...reference.mouth) },
     uploadedScalp: { value: new Vector3(...reference.scalp) },
     uploadedChin: { value: reference.chin },
@@ -195,13 +303,22 @@ function makeFaceState(mesh, model, reference) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute float ${skinZoneAttribute};\nvarying vec3 uploadedRestPosition;\nvarying float uploadedArmSkin;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nuploadedRestPosition=position;\nuploadedArmSkin=${skinZoneAttribute};`);
-    const declarations = Object.entries(uniforms).map(([key, uniform]) => `uniform ${typeof uniform.value === 'number' ? 'float' : 'vec3'} ${key};`).join('\n');
+    if (reference.nativeBeard) shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute vec3 ${shavedNormalAttribute};\nuniform float uploadedNativeBeard;`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nobjectNormal=mix(objectNormal,${shavedNormalAttribute},uploadedNativeBeard);`);
+    const declarations = Object.entries(uniforms).map(([key, uniform]) => `uniform ${uniform.value.isTexture ? 'sampler2D' : typeof uniform.value === 'number' ? 'float' : 'vec3'} ${key};`).join('\n');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 uploadedRestPosition;\nvarying float uploadedArmSkin;\n${declarations}\n${faceShader}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=uploadedProfileColor(diffuseColor.rgb,0.);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_EMISSIVEMAP\ntotalEmissiveRadiance=uploadedProfileColor(totalEmissiveRadiance,1.);\n#endif');
+    if (reference.nativeBeard) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+vec3 uploadedBasePosition=uploadedRestPosition-vec3(0.,uploadedLandmarkOffset,0.);
+vec2 uploadedBaseMouth=uploadedMouthPoint(uploadedBasePosition);
+float uploadedShavedNormalMix=uploadedShaveMask(uploadedBasePosition,uploadedBaseMouth,uploadedLips(uploadedBaseMouth));
+if(uploadedShavedNormalMix>.001) normal=normalize(mix(normal,nonPerturbedNormal,uploadedShavedNormalMix*.30));`);
   };
-  material.customProgramCacheKey = () => `${source.customProgramCacheKey()}-uploaded-face-${model}`;
+  material.customProgramCacheKey = () => `${source.customProgramCacheKey()}-uploaded-clean-face-${model}`;
   mesh.material = material;
   return { source, material, uniforms };
 }
@@ -217,7 +334,7 @@ export function setUploadedProfileFace(root, model, details = {}, hair = {}) {
   root?.traverse(mesh => {
     if (!mesh.isSkinnedMesh || !mesh.material?.map || mesh.material.name !== 'Material_0') return;
     let state = faceState.get(mesh);
-    if (!state && !skin && !hairColor && !eyes && !groom) return;
+    if (!state && !reference.nativeBeard && !skin && !hairColor && !eyes && !groom) return;
     addNativeSkinZone(mesh, reference);
     if (!state || (mesh.material !== state.material && mesh.material !== state.source)) {
       state?.material.dispose();
@@ -225,6 +342,7 @@ export function setUploadedProfileFace(root, model, details = {}, hair = {}) {
       faceState.set(mesh, state);
     } else if (mesh.material === state.source) mesh.material = state.material;
     const { uniforms } = state;
+    if (reference.nativeBeard) addShavedNormals(mesh.geometry, reference, uniforms.uploadedLandmarkOffset.value);
     uniforms.uploadedSkinActive.value = skin ? 1 : 0;
     if (skin) {
       const color = uniforms.uploadedSkinGain.value.set(skin);

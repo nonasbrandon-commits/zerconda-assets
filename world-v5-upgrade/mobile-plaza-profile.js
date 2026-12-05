@@ -5,17 +5,17 @@ import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v9
 import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js';
 import { fitStarterWatch } from './starter-profile-watch.js?v=20261205-anatomy-arm';
-import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-anatomy-arm';
-import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-anatomy-arm';
+import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-relaxed-reference';
+import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-relaxed-reference';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261204-option-four-profile';
-import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-male-option-looks';
+import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-clean-scan-style';
 import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-male-option-looks';
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
   profileModelAssetCredit, starterProfileArmAsset, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261205-anatomy-arm';
+} from './uploaded-profile-characters.js?v=20261205-clean-scan-style';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const heroModel = 'reference-hero-v180';

@@ -22,7 +22,7 @@ export const uploadedProfileCharacters = [
  id: `profile-scan-${name}`,
  label,
  option: `Male Option ${index + 6}`,
- asset: `./assets/profile-scan-${name}.glb${name === "gangster" ? "?v=20261205-grounded-shoes" : ""}`,
+ asset: `./assets/profile-scan-${name}.glb${name === "gangster" ? "?v=20261205-level-sneakers" : ""}`,
  source: `https://sketchfab.com/3d-models/${source}`,
 }));
 
@@ -35,12 +35,19 @@ export function profileModelAssetCredit(id) {
 }
 
 export function initializeUploadedLook(appearance) {
- if (!uploadedProfileCharacter(appearance.model) || appearance.outfit?.scanOverrides) return appearance;
+ if (!uploadedProfileCharacter(appearance.model)) return appearance;
+ if (appearance.outfit?.scanOverrides) {
+  const style = appearance.details?.facialHair;
+  return style && style !== "original" ? appearance : {
+   ...appearance,
+   details: { ...appearance.details, facialHair: "none" },
+  };
+ }
  return {
   ...appearance,
   outfit: { ...appearance.outfit, scanOverrides: {} },
   hair: { ...appearance.hair, style: "original", color: "" },
-  details: { ...appearance.details, eyes: "", skin: "", facialHair: "original" },
+  details: { ...appearance.details, eyes: "", skin: "", facialHair: "none" },
  };
 }
 
