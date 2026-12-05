@@ -104,12 +104,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261205-remove-watch');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261205-shared-stance');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261205-profile-active-colors');
+ const world=await import('./world-runtime-v767.js?v=20261205-shared-stance');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

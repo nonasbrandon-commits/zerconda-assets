@@ -3,17 +3,14 @@ import {MathUtils, Quaternion, Vector3} from "three";
 // Measurements from the supplied standing reference, adjusted to the
 // characters' adult proportions and applied only to the Profile portrait.
 export const MALE_STANDING_REACH = {lateral:.146, forward:.015};
-const ANKLE_SPACING=.226;
-const TOE_OUT=[26,-19];
-export const STARTER_RELAXED_STANCE = {
- ankleSpacing:.108, toeOut:[4,-13], stagger:.027, lateralBias:-.010,
+export const MALE_PROFILE_STANCE = {
+ ankleSpacing:.113, toeOut:[9,-7], stagger:.012, forwardBias:.010,
 };
+export const STARTER_RELAXED_STANCE = MALE_PROFILE_STANCE;
 export const STARTER_RELAXED_REACH = {
  lateral:.113, forward:.151, reach:.980, elbowLateral:.029, elbowDepth:-.112,
 };
-export const OPTION_FOUR_STANDING_STANCE = {
- ankleSpacing:.113, toeOut:[9,-7], stagger:.012,
-};
+export const OPTION_FOUR_STANDING_STANCE = MALE_PROFILE_STANCE;
 export const OPTION_FOUR_STANDING_REACH = {
  lateral:.095, forward:.073, reach:.990, elbowLateral:.045, elbowDepth:-.088,
 };
@@ -36,6 +33,65 @@ function aimBone(bone,child,target) {
  rotateInWorld(bone,new Quaternion().setFromUnitVectors(current,desired));
 }
 
+function sampleFeet(root,legs,modelHeight) {
+ const channels=["getX","getY","getZ","getW"];
+ const soles=legs.map(()=>[]);
+ const point=new Vector3();
+ root.traverseVisible(mesh=>{
+  const {position,skinIndex,skinWeight}=mesh.geometry?.attributes??{};
+  if(!mesh.isSkinnedMesh||!position||!skinIndex||!skinWeight)return;
+  const joints=legs.map(leg=>new Set(mesh.skeleton.bones.flatMap((bone,index)=>
+   bone.name===leg.foot.name||bone.name===leg.toe?.name?[index]:[])));
+  if(!joints.some(set=>set.size))return;
+  mesh.skeleton.update();
+  for(let index=0;index<position.count;index++) {
+   let left=0,right=0;
+   for(const channel of channels) {
+    const bone=skinIndex[channel](index), weight=skinWeight[channel](index);
+    if(joints[0].has(bone))left+=weight;
+    if(joints[1].has(bone))right+=weight;
+   }
+   if(Math.max(left,right)<.55)continue;
+   const side=left>right?0:1;
+   mesh.getVertexPosition(index,point).applyMatrix4(mesh.matrixWorld);
+   const offset=legs[side].ankle.y-point.y;
+   if(offset>=0&&offset<modelHeight*.16)soles[side].push(point.clone());
+  }
+ });
+ return soles;
+}
+
+function lowerSurface(heights, fraction) {
+ heights.sort((a,b)=>a-b);
+ return heights[Math.floor(heights.length*fraction)];
+}
+
+function groundFoot(leg,points,forward,up,modelHeight) {
+ const toe=leg.toe?.getWorldPosition(new Vector3()).sub(leg.ankle)??forward.clone();
+ const axis=toe.clone().setY(0).normalize();
+ const sagittal=points.map(point=>point.dot(axis));
+ const rear=Math.min(...sagittal),length=Math.max(...sagittal)-rear;
+ const shell=new Quaternion();
+ if(length>modelHeight*.06) {
+  const floorBand=(low,high)=>points.filter((_,index)=>{
+   const section=(sagittal[index]-rear)/length;
+   return section>=low&&section<=high;
+  }).map(point=>point.y);
+  const heel=floorBand(.17,.35), ball=floorBand(.61,.79);
+  const rise=lowerSurface(ball,.05)-lowerSurface(heel,.05);
+  if(Math.abs(rise)>modelHeight*.0032) {
+   const pitch=MathUtils.clamp(Math.atan2(rise,length*.44),-.12,.12);
+   shell.setFromAxisAngle(new Vector3().crossVectors(up,axis).normalize(),pitch);
+  }
+ }
+ leg.footRotation.premultiply(shell);
+ leg.toeDirection=toe.applyQuaternion(shell).setY(0);
+ const point=new Vector3();
+ const floor=points.map(p=>point.copy(p).sub(leg.ankle).applyQuaternion(shell).y+leg.ankle.y);
+ // A small contact patch is more stable than a single scanned vertex.
+ return {before:lowerSurface(points.map(p=>p.y),.015),after:lowerSurface(floor,.015)};
+}
+
 function solveLeg(leg,target,forward) {
  const {thigh,calf,foot}=leg;
  const hip=thigh.getWorldPosition(new Vector3());
@@ -56,7 +112,8 @@ function solveLeg(leg,target,forward) {
 
 
 export function poseMaleProfileStance(model, {
- ankleSpacing=ANKLE_SPACING, toeOut=TOE_OUT, stagger=0, lateralBias=0, modelHeight=1.86,
+ ankleSpacing=MALE_PROFILE_STANCE.ankleSpacing, toeOut=MALE_PROFILE_STANCE.toeOut,
+ stagger=MALE_PROFILE_STANCE.stagger, forwardBias=MALE_PROFILE_STANCE.forwardBias, lateralBias=0, modelHeight=1.86,
 }={}) {
  const root=model.root;
  root.updateWorldMatrix(true,true);
@@ -83,14 +140,19 @@ export function poseMaleProfileStance(model, {
  const center=legs[0].ankle.clone().add(legs[1].ankle).multiplyScalar(.5);
  const hips=legs[0].hip.clone().add(legs[1].hip).multiplyScalar(.5);
  center.addScaledVector(lateral,hips.clone().sub(center).dot(lateral)+modelHeight*lateralBias);
+ center.addScaledVector(forward,hips.clone().sub(center).dot(forward)+modelHeight*forwardBias);
 
  const spacing=modelHeight*ankleSpacing;
  const footDepth=modelHeight*stagger*.5;
+ const feet=sampleFeet(root,legs,modelHeight);
+ const soles=legs.map((leg,index)=>groundFoot(leg,feet[index],forward,up,modelHeight));
+ const hasSoles=soles.every(({before,after})=>Number.isFinite(before)&&Number.isFinite(after));
+ const floor=hasSoles?Math.min(...soles.map(sole=>sole.before)):0;
  let lowering=0;
- for(const leg of legs){
+ for(const [index,leg] of legs.entries()){
   leg.target=center.clone().addScaledVector(lateral,leg.sign*spacing/2)
    .addScaledVector(forward,leg.sign*footDepth);
-  leg.target.y=leg.ankle.y;
+  leg.target.y=leg.ankle.y+(hasSoles?floor-soles[index].after:0);
   const toFoot=leg.target.clone().sub(leg.hip);
   const horizontal=Math.hypot(toFoot.x,toFoot.z);
   const extension=leg.upper+leg.lower-.004;
@@ -105,9 +167,8 @@ export function poseMaleProfileStance(model, {
   pelvis.updateWorldMatrix(false,true);
  }
  for(const [index,leg] of legs.entries()){
-  let direction=leg.toe?.getWorldPosition(new Vector3()).sub(leg.ankle)??forward.clone();
-  direction.y=0;
-  if(direction.lengthSq()<.0001)direction=forward.clone();
+  const direction=leg.toeDirection;
+  if(direction.lengthSq()<.0001)direction.copy(forward);
   const desired=forward.clone().applyAxisAngle(up,MathUtils.degToRad(toeOut[index]));
   const turn=Math.atan2(up.dot(new Vector3().crossVectors(direction,desired)),direction.dot(desired));
   leg.footRotation.premultiply(new Quaternion().setFromAxisAngle(up,turn));
