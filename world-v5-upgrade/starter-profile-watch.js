@@ -1,6 +1,7 @@
 import {
  BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, Group, Matrix4, Mesh,
- MeshStandardMaterial, RedFormat, RepeatWrapping, Vector3,
+ LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RedFormat,
+ RepeatWrapping, RGBAFormat, SRGBColorSpace, Vector3,
 } from "three";
 import {STARTER_LEFT_HAND} from "./starter-profile-hands.js";
 
@@ -13,18 +14,34 @@ const BAND_PROFILE=[
 ];
 
 function strapSkin() {
- const width=96,height=48;
- const pixels=new Uint8Array(width*height);
- for(let i=0;i<pixels.length;i++){
-  pixels[i]=128+((Math.imul(i+1,2654435761)>>>24)%43)-20;
+ const width=512,height=96;
+ const grainPixels=new Uint8Array(width*height);
+ const leatherPixels=new Uint8Array(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=y*width+x;
+  const noise=(Math.imul(i+1,2654435761)>>>24)/255-.5;
+  const edge=Math.min(y,height-1-y);
+  const stitched=Math.abs(edge-10)<=2 && x%11>=3 && x%11<=6;
+  const channel=23+Math.round(4*noise)+(edge<6?3:0)-(edge===13?3:0);
+  leatherPixels[4*i]=stitched?52:channel+1;
+  leatherPixels[4*i+1]=stitched?49:channel;
+  leatherPixels[4*i+2]=stitched?46:channel-1;
+  leatherPixels[4*i+3]=255;
+  grainPixels[i]=128+Math.round(noise*19)+(stitched?9:0);
  }
- const grain=new DataTexture(pixels,width,height,RedFormat);
- grain.wrapS=RepeatWrapping;
- grain.repeat.set(5,1);
- grain.needsUpdate=true;
+ const color=new DataTexture(leatherPixels,width,height,RGBAFormat);
+ color.colorSpace=SRGBColorSpace;
+ const grain=new DataTexture(grainPixels,width,height,RedFormat);
+ for(const texture of [color,grain]){
+  texture.wrapS=RepeatWrapping;
+  texture.magFilter=LinearFilter;
+  texture.minFilter=LinearMipmapLinearFilter;
+  texture.generateMipmaps=true;
+  texture.needsUpdate=true;
+ }
  return new MeshStandardMaterial({
-  name:"Black rubber strap",color:"#25292b",roughness:.69,metalness:.04,
-  bumpMap:grain,bumpScale:.00013,
+  name:"Stitched black leather",color:"#ffffff",roughness:.62,metalness:0,
+  map:color,bumpMap:grain,bumpScale:.000055,
  });
 }
 
@@ -74,7 +91,7 @@ export function fitStarterWatch(root, caseScene) {
   strap.name="Wrist-fitted rubber strap";
   watch.add(strap);
   const clasp=new Mesh(new BoxGeometry(.0062,.0198,.0024),
-   new MeshStandardMaterial({name:"Satin strap clasp",color:"#535a5e",roughness:.38,metalness:.65}));
+   new MeshStandardMaterial({name:"Brushed stainless strap clasp",color:"#8a8b8d",roughness:.37,metalness:.54}));
   clasp.name="Strap clasp";
   watch.add(clasp);
   previous?.removeFromParent();

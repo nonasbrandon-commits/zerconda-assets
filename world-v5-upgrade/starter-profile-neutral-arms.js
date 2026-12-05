@@ -27,8 +27,8 @@ export function poseStarterProfileArms(model) {
   const hinge = elbow.getWorldPosition(new Vector3());
   const end = wrist.getWorldPosition(new Vector3());
   const reach = top.distanceTo(hinge) + hinge.distanceTo(end);
-  const hangingReach = new Vector3(sign*.057,-1,.211).normalize().applyQuaternion(rotation);
-  const elbowPole = new Vector3(sign*.071,-.45,-.10).multiplyScalar(reach).applyQuaternion(rotation);
+  const hangingReach = new Vector3(sign*.039,-1,.211).normalize().applyQuaternion(rotation);
+  const elbowPole = new Vector3(sign*.059,-.45,-.10).multiplyScalar(reach).applyQuaternion(rotation);
   targets[side] = top.clone().addScaledVector(hangingReach,reach*.998);
   targets[side+"Elbow"] = top.clone().add(elbowPole);
  }
@@ -39,8 +39,8 @@ export function poseStarterProfileArms(model) {
   const fittedAlong = middle.getWorldPosition(new Vector3()).sub(point).normalize();
   const fittedAcross = index.getWorldPosition(new Vector3()).sub(little.getWorldPosition(new Vector3()));
   const forearm = point.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
-  const along = forearm.addScaledVector(forward,.046).addScaledVector(lateral,sign*.033).normalize();
-  const across = forward.clone().addScaledVector(lateral,-sign*.105);
+  const along = forearm.addScaledVector(forward,.046).addScaledVector(lateral,sign*.078).normalize();
+  const across = forward.clone().addScaledVector(lateral,-sign*.295);
   const before = orientation(fittedAlong,fittedAcross);
   const after = orientation(along,across);
   const parent = wrist.parent.getWorldQuaternion(new Quaternion());
@@ -76,7 +76,7 @@ function relaxFingers(side,joint,along,across,palmward) {
  const limb=end.clone().sub(root);
  const towards=neighbor.getWorldPosition(new Vector3()).sub(end);
  const bend=new Vector3().crossVectors(limb,towards).normalize();
- turnJoint(thumb,bend,.106);
+ turnJoint(thumb,bend,.137);
 }
 
 function turnJoint(joint,worldAxis,radians) {

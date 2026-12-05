@@ -32,14 +32,18 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  const sceneFromBody = root.matrixWorld.clone().invert().multiply(body.matrixWorld);
  const point = root.position.clone();
  const distances = new Float32Array(position.count);
+ const graftDepth = new Float32Array(position.count);
  body.skeleton.update();
  for (let vertex=0;vertex<position.count;vertex++) {
   body.getVertexPosition(vertex,point).applyMatrix4(sceneFromBody);
   const [x,y,z,u,v,w]=planes[point.x<0 ? 1 : 0];
   const length=(point.x-x)*u+(point.y-y)*v+(point.z-z)*w;
-  distances[vertex]=Math.min(length-.0006,Math.abs(point.x)-.41);
+  const across=Math.abs(point.x);
+  distances[vertex]=Math.min(length-.0006,across-.41);
+  graftDepth[vertex]=across>.43?length:-.14;
  }
- const clipped=clipStarterSurface(body.geometry,distances,{},300);
+ const GraftDepth=position.constructor;
+ const clipped=clipStarterSurface(body.geometry,distances,{starterGraftDepth:new GraftDepth(graftDepth,1)},300);
  if(!clipped)return false;
 
  body.geometry=clipped;
@@ -48,6 +52,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  fitStarterRearSleeves(root.parent??root,body,wardrobeSampler?.isCloth);
  const readSkin=wardrobe===body.material?wardrobeSampler:skinAtlasSampler(body.material);
  const wristSamples=planes.map((plane,index)=>sampleWrist(body,sceneFromBody,position.count,plane,sides[index],readSkin));
+ const joinSkin=prepareWristSkin(wristSamples);
  const fitted = new Map();
  const modelPoint = point.clone();
  for(const [index,side] of sides.entries()){
@@ -79,13 +84,14 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  }
 
  const hands=[];
+ const cuffAngles=[];
  for(const [index,side] of sides.entries()){
   const part=parts[index];
   const forearm=originals.get("Bip01_"+side+"_Forearm");
   const bindBones=part.skeleton.bones.map(bone=>bone.name==="neutral_bone"?forearm:
    fitted.get(bone.name)||originals.get(bone.name));
   const geometry=part.geometry.clone().applyMatrix4(part.matrixWorld);
-  fitWristJoin(geometry,bindBones,wristSamples[index]);
+  cuffAngles.push(fitWristJoin(geometry,bindBones,wristSamples[index]));
   const skeleton=new body.skeleton.constructor(bindBones);
   const material=part.material.clone();
   material.color.setRGB(material.color.r*1.13,material.color.g*.91,material.color.b*.65);
@@ -100,6 +106,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
     .replace("#include <common>","#include <common>\nvarying vec4 fittedCuffColor; uniform vec3 starterHandColor;")
     .replace("#include <color_fragment>",`#include <color_fragment>
 diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandColor),fittedCuffColor.a);`);
+   if(joinSkin)applyWristSkin(shader,joinSkin);
   };
   const replacement=new body.constructor(geometry,material);
   replacement.name="Fitted starter hand "+side;
@@ -109,10 +116,13 @@ diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandCo
   root.add(replacement);
   replacement.updateMatrixWorld(true);
   replacement.bind(skeleton);
-  handBaseColor.set(replacement,baseColor);
+  handBaseColor.set(replacement,{baseColor,joinSkin});
   hands.push(replacement);
  }
  fitStarterForearmLength(root,body,hands);
+ for(const [index,hand] of hands.entries()){
+  alignWristNormals(root,body,hand,wristSamples[index].samples,cuffAngles[index]);
+ }
  return true;
 }
 function skinAtlasSampler(material) {
@@ -174,7 +184,7 @@ function sampleWrist(body,sceneFromBody,start,plane,side,readSkin) {
    if(weight>0)influences.push([body.skeleton.bones[attrs.skinIndex.array[index*4+channel]],weight]);
   }
   const color=attrs.uv&&readSkin?.(attrs.uv.getX(index),attrs.uv.getY(index));
-  samples.push({p:position.clone(),n:modelNormal.clone(),influences,color,angle:Math.atan2(radial.dot(second),radial.dot(first))});
+  samples.push({vertex:index,p:position.clone(),n:modelNormal.clone(),influences,color,angle:Math.atan2(radial.dot(second),radial.dot(first))});
  }
  samples.sort((a,b)=>a.angle-b.angle);
  if(samples.length>2){
@@ -191,6 +201,8 @@ function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples}) {
  const joints=new Uint16Array(count*4);
  const weights=new Float32Array(count*4);
  const cuffColors=new Float32Array(count*4);
+ const cuffAngles=new Float32Array(count);
+ const joinDepth=new Float32Array(count);
  const channels=["getX","getY","getZ","getW"];
  const point=origin.clone(), normal=origin.clone();
  const boneIndex=new Map(bindBones.map((bone,index)=>[bone,index]));
@@ -198,6 +210,7 @@ function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples}) {
   point.fromBufferAttribute(attrs.position,vertex);
   const radial=point.clone().sub(origin);
   const depth=radial.dot(axis);
+  joinDepth[vertex]=depth;
   const t=Math.min(1,Math.max(0,depth/.041));
   const seam=samples.length>=4?1-t*t*(3-2*t):0;
   const influences=new Map();
@@ -208,13 +221,8 @@ function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples}) {
   }
   if(seam>.001){
    const angle=Math.atan2(radial.dot(second),radial.dot(first));
-   let low=0,high=samples.length-1;
-   while(high-low>1){
-    const mid=(low+high)>>1;
-    if(samples[mid].angle<=angle)low=mid;else high=mid;
-   }
-   const a=samples[low],b=samples[high];
-   const blend=(angle-a.angle)/Math.max(.00001,b.angle-a.angle);
+   cuffAngles[vertex]=angle;
+   const [a,b,blend]=bracketWristSamples(samples,angle);
    point.lerp(a.p.clone().lerp(b.p,blend).addScaledVector(axis,depth-.0006),seam);
    attrs.position.setXYZ(vertex,point.x,point.y,point.z);
    normal.fromBufferAttribute(attrs.normal,vertex).lerp(a.n.clone().lerp(b.n,blend),seam).normalize();
@@ -241,23 +249,123 @@ function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples}) {
  geometry.setAttribute("skinIndex",new BufferAttribute(joints,4));
  geometry.setAttribute("skinWeight",new BufferAttribute(weights,4));
  geometry.setAttribute("starterCuffColor",new BufferAttribute(cuffColors,4));
+ geometry.setAttribute("starterGraftDepth",new BufferAttribute(joinDepth,1));
  geometry.computeBoundingSphere();
+ return cuffAngles;
+}
+
+function bracketWristSamples(samples,angle) {
+ let low=0,high=samples.length-1;
+ while(high-low>1){
+  const mid=(low+high)>>1;
+  if(samples[mid].angle<=angle)low=mid;else high=mid;
+ }
+ const a=samples[low],b=samples[high];
+ return [a,b,(angle-a.angle)/Math.max(.00001,b.angle-a.angle)];
+}
+
+function alignWristNormals(root,body,hand,samples,cuffAngles) {
+ if(samples.length<4)return;
+ root.updateWorldMatrix(true,true);
+ const fromWorld=root.matrixWorld.clone().invert();
+ const bodyNormal=body.geometry.attributes.normal;
+ const {normal,starterCuffColor}=hand.geometry.attributes;
+ const bodyToRoot=fromWorld.clone().multiply(body.matrixWorld);
+ const handToRoot=fromWorld.clone().multiply(hand.matrixWorld);
+ const transform=fromWorld.clone();
+ const scratch=fromWorld.clone();
+ const vertexNormal=root.position.clone();
+ const targetNormal=vertexNormal.clone();
+ function skinDirection(mesh,vertex,toRoot) {
+  const {skinIndex,skinWeight}=mesh.geometry.attributes;
+  transform.elements.fill(0);
+  for(const channel of ["getX","getY","getZ","getW"]){
+   const weight=skinWeight[channel](vertex);
+   if(!weight)continue;
+   scratch.fromArray(mesh.skeleton.boneMatrices,skinIndex[channel](vertex)*16);
+   for(let cell=0;cell<16;cell++)transform.elements[cell]+=scratch.elements[cell]*weight;
+  }
+  return transform.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix).premultiply(toRoot);
+ }
+ body.skeleton.update();
+ hand.skeleton.update();
+ const ring=samples.map(sample=>({angle:sample.angle,normal:sample.n.clone().fromBufferAttribute(bodyNormal,sample.vertex)
+  .transformDirection(skinDirection(body,sample.vertex,bodyToRoot))}));
+ for(let vertex=0;vertex<normal.count;vertex++){
+  const blend=starterCuffColor.getW(vertex);
+  if(blend<.001)continue;
+  const [a,b,t]=bracketWristSamples(ring,cuffAngles[vertex]);
+  targetNormal.copy(a.normal).lerp(b.normal,t).transformDirection(skinDirection(hand,vertex,handToRoot).invert());
+  vertexNormal.fromBufferAttribute(normal,vertex).lerp(targetNormal,blend).normalize();
+  normal.setXYZ(vertex,vertexNormal.x,vertexNormal.y,vertexNormal.z);
+ }
+ normal.needsUpdate=true;
+}
+
+// The graft shares one skin response with the scan exactly at the join. Both
+// original maps and normal detail come back gradually away from the border.
+function prepareWristSkin(wrists) {
+ const colors=wrists.flatMap(wrist=>wrist.samples.map(sample=>sample.color)).filter(color=>color?.r>.12);
+ if(colors.length<8)return null;
+ colors.sort((a,b)=>a.r-b.r);
+ const central=colors.slice(Math.floor(colors.length*.23),Math.ceil(colors.length*.78));
+ const baseline=central[0].clone().setRGB(0,0,0);
+ for(const color of central)baseline.add(color);
+ baseline.multiplyScalar(1/central.length);
+ return {baseline,color:baseline.clone()};
+}
+
+function applyWristSkin(shader,state) {
+ shader.uniforms.starterGraftColor={value:state.color};
+ shader.vertexShader=shader.vertexShader
+  .replace("#include <common>","#include <common>\nattribute float starterGraftDepth; varying float starterGraftDistance;")
+  .replace("#include <begin_vertex>","#include <begin_vertex>\nstarterGraftDistance=starterGraftDepth;");
+ shader.fragmentShader=shader.fragmentShader
+  .replace("#include <common>","#include <common>\nvarying float starterGraftDistance; uniform vec3 starterGraftColor;")
+  .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+float starterGraftBlend=smoothstep(-.076,-.004,starterGraftDistance)*(1.-smoothstep(.002,.035,starterGraftDistance));
+diffuseColor.rgb=mix(diffuseColor.rgb,starterGraftColor,starterGraftBlend);
+roughnessFactor=mix(roughnessFactor,.68,starterGraftBlend);`)
+  .replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor*=1.-starterGraftBlend;")
+  .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,starterGraftBlend));");
 }
 
 const handBaseColor=new WeakMap();
+const graftMaterials=new WeakSet();
+
+function fitWristMaterial(body,state) {
+ const material=body?.material;
+ if(!material || graftMaterials.has(material))return;
+ const program=material.customProgramCacheKey();
+ const existing=material.onBeforeCompile.bind(material);
+ material.onBeforeCompile=(shader,renderer)=>{
+  existing(shader,renderer);
+  applyWristSkin(shader,state);
+ };
+ material.customProgramCacheKey=()=>program+":starter-wrist-skin";
+ material.needsUpdate=true;
+ graftMaterials.add(material);
+}
 
 export function setStarterHandTone(root,skin) {
+ const leftHand=root.getObjectByName(STARTER_LEFT_HAND);
+ const joinSkin=leftHand&&handBaseColor.get(leftHand)?.joinSkin;
+ if(joinSkin)fitWristMaterial(root.getObjectByName("Reference_main_character_v181"),joinSkin);
  for(const side of ["L","R"]){
   const hand=root.getObjectByName("Fitted starter hand "+side);
-  const original=hand&&handBaseColor.get(hand);
-  if(!original)continue;
+  const state=hand&&handBaseColor.get(hand);
+  if(!state)continue;
+  const {baseColor,joinSkin}=state;
   const color=hand.material.color;
   if(!skin){
-   color.copy(original);
+   color.copy(baseColor);
+   if(joinSkin)joinSkin.color.copy(joinSkin.baseline);
    continue;
   }
   const tone=color.clone().set(skin);
   const baseline=color.clone().set("#bc9476");
-  color.setRGB(original.r*tone.r/baseline.r,original.g*tone.g/baseline.g,original.b*tone.b/baseline.b);
+  const scale=tone.setRGB(tone.r/baseline.r,tone.g/baseline.g,tone.b/baseline.b);
+  color.copy(baseColor).multiply(scale);
+  if(joinSkin)joinSkin.color.copy(joinSkin.baseline).multiply(scale);
  }
 }

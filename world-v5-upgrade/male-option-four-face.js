@@ -55,9 +55,13 @@ float eyeArch=max(0.,1.-eyeAcross*eyeAcross);
 float lidEdge=openingCenter.y-(leftEye?.00465:.00488)*eyeArch
  +(leftEye?-.0009:.00115)*eyeAcross;
 float belowLid=lidEdge-fittedPosition.y;
-float lidSurface=smoothstep(.00007,.0006,belowLid)*(1.-smoothstep(.0035,.0058,belowLid))
- *(1.-smoothstep(.76,1.18,abs(eyeAcross)))*smoothstep(.107,.123,fittedPosition.z);
-float formerSclera=lidSurface*smoothstep(.215,.385,faceShade);
+// This eye's atlas places a pale rim partly on the lower lid rather than
+// inside the aperture. Fit the skin feather to the measured boundary.
+float lidStart=leftEye?smoothstep(.00007,.0006,belowLid):smoothstep(-.00042,.00018,belowLid);
+float lidFade=leftEye?1.-smoothstep(.0035,.0058,belowLid):1.-smoothstep(.0043,.0066,belowLid);
+float lidSurface=lidStart*lidFade*(1.-smoothstep(.76,1.18,abs(eyeAcross)))
+ *smoothstep(.107,.123,fittedPosition.z);
+float formerSclera=lidSurface*(leftEye?smoothstep(.215,.385,faceShade):smoothstep(.151,.323,faceShade));
 vec3 lidSkin=vec3(.295,.139,.100)*(.87+.13*smoothstep(.001,.0027,belowLid));
 bare=mix(bare,lidSkin,formerSclera*.99);
 
@@ -98,10 +102,12 @@ float pigmentLuma=max(.025,maleEyeLuminance(chosenIris));
 vec3 irisTone=chosenIris/pigmentLuma*max(.053,pigmentLuma*.93)*irisFalloff*irisFiber;
 float eyeShine=smoothstep(.30,.62,faceShade)*(1.-smoothstep(.52,.87,irisDistance));
 vec3 pupilTone=mix(vec3(.012,.009,.007),faceBase,.11);
-float scleraCorner=smoothstep(1.05,2.15,abs(pupilUV.x));
-float scleraShade=.77+.14*smoothstep(-.7,.8,pupilUV.y);
-vec3 scleraTone=mix(vec3(.491,.443,.389),vec3(.380,.245,.208),scleraCorner*.71)*scleraShade;
-vec3 nativeSclera=mix(scleraTone,faceBase,.17);
+// Preserve the photographed eyelid and the natural crescent of the eye.
+// An opaque sclera over this approximate aperture would paint over its dark edge.
+float scleraCorner=smoothstep(.76,1.90,abs(pupilUV.x));
+float scleraPigment=smoothstep(.082,.255,faceShade);
+vec3 scleraGrade=mix(vec3(.90,.855,.82),vec3(.71,.635,.59),scleraCorner);
+vec3 nativeSclera=mix(faceBase,faceBase*scleraGrade,scleraPigment);
 float rimProtection=smoothstep(.52,1.,maleEyeMask);
 vec3 formedEye=mix(nativeSclera,mix(irisTone,pupilTone,core),irisEdge);
 formedEye=mix(formedEye,faceBase,eyeShine*.93);

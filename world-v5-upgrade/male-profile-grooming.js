@@ -1,3 +1,4 @@
+import {refitOptionTwoLikeness} from "./male-option-two-likeness.js";
 import {optionThreeGrooming} from "./male-option-three-grooming.js";
 import {optionThreeSkinColor,optionThreeSkinNormal,optionThreeJawLight} from "./male-option-three-surface.js";
 import {
@@ -81,12 +82,14 @@ export function prepareClassicProfileFace(root, Attribute) {
  root.traverse(mesh=>{
   if(!mesh.isSkinnedMesh||mesh.material?.name!=="m025_head"
    ||mesh.geometry.hasAttribute("profileRestFace"))return;
-  const geometry=mesh.geometry;
+  const geometry=mesh.geometry.clone();
+  mesh.geometry=geometry;
   const raw=geometry.attributes.position;
   const positions=new Float32Array(raw.count*3);
   mesh.skeleton.update();
   for(let i=0;i<raw.count;i++)mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).toArray(positions,i*3);
   geometry.setAttribute("profileRestFace",new Attribute(positions,3));
+  refitOptionTwoLikeness(mesh);
  });
 }
 
