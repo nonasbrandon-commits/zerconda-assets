@@ -2,7 +2,10 @@ import { BufferAttribute, MathUtils, Raycaster, Vector3 } from "three";
 
 export function fitOptionFourCrewNeck(root,moveProfileNeckVertices){
  const shirt=root.getObjectByName("option742_top_tee");
- if(shirt?.material?.userData.optionFourSourceBodyTee)return;
+ if(shirt?.isSkinnedMesh&&shirt.material?.userData.optionFourSourceBodyTee){
+  fitSourceBodyCrewNeck(root,shirt,moveProfileNeckVertices);
+  return;
+ }
  if(shirt?.material?.userData.optionFourSourceGeometry){
   root.updateMatrixWorld(true);
   fitSourceTeeDrape(root,shirt,moveProfileNeckVertices);
@@ -93,6 +96,50 @@ diffuseColor.rgb*=mix(1.0,${sourceShirt?".86+.034*rib-.042*bindingShadow":".72+.
 `);
  };
  material.customProgramCacheKey=()=>sourceShirt?"profile-four-source-cotton-crew":"profile-four-fitted-cotton-crew";
+ shirt.material=material;
+}
+
+function fitSourceBodyCrewNeck(root,shirt,moveProfileNeckVertices){
+ if(shirt.geometry.hasAttribute("sourceCrewBand"))return;
+ root.updateMatrixWorld(true);
+ shirt.skeleton.update();
+ const count=shirt.geometry.attributes.position.count;
+ const band=new Float32Array(count*2);
+ const point=new Vector3();
+ const rows=[];
+ for(let vertex=0;vertex<count;vertex++){
+  shirt.getVertexPosition(vertex,point).applyMatrix4(shirt.matrixWorld);
+  const x=Math.abs(point.x);
+  const front=MathUtils.smoothstep(point.z,.040,.088);
+  const center=1-MathUtils.smoothstep(x,.025,.092);
+  const neckline=MathUtils.smoothstep(point.y,1.391,1.465);
+  const scoop=front*center*neckline;
+  const shoulder=MathUtils.smoothstep(x,.070,.145)*MathUtils.smoothstep(point.y,1.376,1.442);
+  const drop=.014*scoop+.009*shoulder;
+  // The scan's jersey hangs loosely through the waist. Fade the ease out
+  // before the sleeves and hem so their clearance and skin weights stay intact.
+  const ease=MathUtils.smoothstep(point.y,.939,1.041)*(1-MathUtils.smoothstep(point.y,1.126,1.263));
+  if(drop>.00004||ease>.002)rows.push([vertex,point.x*.043*ease,-drop,(point.z-.021)*.102*ease]);
+
+  const radial=Math.hypot(point.x/.084,(point.z-.014)/.087);
+  const rib=(1-MathUtils.smoothstep(radial,.95,1.14))*MathUtils.smoothstep(point.y,1.433,1.465);
+  band.set([rib,shoulder],vertex*2);
+ }
+ if(rows.length)moveProfileNeckVertices(shirt,rows);
+ shirt.geometry.setAttribute("sourceCrewBand",new BufferAttribute(band,2));
+ const material=shirt.material.clone();
+ material.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader
+   .replace("#include <common>","#include <common>\nattribute vec2 sourceCrewBand; varying vec2 vSourceCrewBand;")
+   .replace("#include <begin_vertex>","#include <begin_vertex>\nvSourceCrewBand=sourceCrewBand;");
+  shader.fragmentShader=shader.fragmentShader
+   .replace("#include <common>","#include <common>\nvarying vec2 vSourceCrewBand;")
+   .replace("#include <map_fragment>",`#include <map_fragment>
+diffuseColor.rgb*=1.0-.08*vSourceCrewBand.x;`)
+   .replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+normal=normalize(mix(normal,nonPerturbedNormal,.48*vSourceCrewBand.y));`);
+ };
+ material.customProgramCacheKey=()=>"option-four-source-crew-neck";
  shirt.material=material;
 }
 
