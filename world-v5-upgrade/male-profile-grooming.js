@@ -9,12 +9,34 @@ import {maleHairMaskGLSL,maleHairTintGLSL,applyMaleModularBrows} from "./male-pr
 const faces = {
  "classic": {material:"m025_head", center:[0,1.610,.133], scale:[1.02,.89,.88], skin:"#cd9d7e"},
  "resident-10": {material:"Skin", center:[.001,1.547,.162], scale:[1.10,1.14,1.10]},
- "profile-4": {material:"Fitted Scan Face", center:[.009,1.539,.162], scale:[1.03,1.08,.93], skin:"#784a32"},
- "profile-5": {material:"Fitted Scan Face", center:[.007,1.557,.156], scale:[1.02,.88,1.14], skin:"#b88363"},
+ "profile-4": {
+  material:"Fitted Scan Face", center:[.0014,1.5395,.1591], scale:[1.03,1.08,.93], skin:"#784a32", cleanupCenter:[.009,1.539,.162],
+  centerline:[[1.4922,.0031],[1.5040,.0026],[1.5221,.0020],[1.5295,.0022],[1.5412,.0014],[1.5517,.0007],[1.5600,.0027]],
+ },
+ "profile-5": {
+  material:"Fitted Scan Face", center:[.0128,1.5597,.1530], scale:[1.02,.88,1.14], skin:"#b88363", cleanupCenter:[.007,1.557,.156],
+  centerline:[[1.4990,.0153],[1.5125,.0145],[1.5283,.0123],[1.5430,.0110],[1.5597,.0128],[1.5775,.0145]],
+  mouthTilt:.024,
+ },
 };
 
 const faceStates=new WeakMap();
 const handStates=new WeakMap();
+
+// The scanned chin and philtrum can have different horizontal centers.
+function groomingCenterX(reference, y) {
+ const line=reference.centerline;
+ if(!line)return reference.center[0];
+ if(y<=line[0][0])return line[0][1];
+ for(let i=1;i<line.length;i++){
+  const [endY,endX]=line[i];
+  if(y<=endY){
+   const [startY,startX]=line[i-1];
+   return startX+(endX-startX)*(y-startY)/(endY-startY);
+  }
+ }
+ return line.at(-1)[1];
+}
 
 function faceFrame(mesh, reference) {
  const original=mesh.geometry.attributes.profileRestFace;
@@ -23,9 +45,10 @@ function faceFrame(mesh, reference) {
  const bounds=new Float32Array(original.count*3);
  const xRange=[Infinity,-Infinity], rawXRange=[Infinity,-Infinity];
  for(let i=0;i<original.count;i++){
-  const x=original.getX(i);
-  bounds[3*i]=(x-reference.center[0])*reference.scale[0];
-  bounds[3*i+1]=1.601+(original.getY(i)-reference.center[1])*reference.scale[1];
+  const x=original.getX(i), y=original.getY(i);
+  const centeredX=x-groomingCenterX(reference,y);
+  bounds[3*i]=centeredX*reference.scale[0];
+  bounds[3*i+1]=1.601+(y-reference.center[1]-centeredX*(reference.mouthTilt||0))*reference.scale[1];
   bounds[3*i+2]=.113+(original.getZ(i)-reference.center[2])*reference.scale[2];
   xRange[0]=Math.min(x,xRange[0]); xRange[1]=Math.max(x,xRange[1]);
   rawXRange[0]=Math.min(raw.getX(i),rawXRange[0]); rawXRange[1]=Math.max(raw.getX(i),rawXRange[1]);
@@ -51,15 +74,19 @@ export function prepareClassicProfileFace(root, Attribute) {
  });
 }
 
-function neutralScanFace(model) {
+function neutralScanFace(model, reference) {
  if(model==="classic"||model==="resident-10")return `vec3 bare=faceBase;`;
  const fourth=model==="profile-4";
+ const center=reference.cleanupCenter.join(",");
+ const scale=reference.scale.join(",");
  return `
 vec3 skinSample=${fourth?"vec3(.347,.150,.098)":"vec3(.625,.270,.165)"};
 float faceShade=dot(faceBase,vec3(.2126,.7152,.0722));
-float ax=abs(starterPosition.x);
-float py=starterPosition.y;
-float depth=starterPosition.z;
+// The baked pigment is stationary on the original scan.
+vec3 cleanupPosition=(fittedPosition-vec3(${center}))*vec3(${scale})+vec3(0.,1.601,.113);
+float ax=abs(cleanupPosition.x);
+float py=cleanupPosition.y;
+float depth=cleanupPosition.z;
 float mouthOpening=1.-smoothstep(.70,1.17,length(vec2(ax/${fourth?".026":".030"},
  (py-1.600)/${fourth?".0065":".0075"})));
 float cheekShade;
@@ -88,7 +115,7 @@ float cheekFill=(1.-smoothstep(.050,.108,depth))*smoothstep(.022,.061,ax)
  *smoothstep(1.538,1.592,py)*smoothstep(-.032,.008,depth);
 cheekShade=chinShade*sideShade+.20*cheekFill;
 `}
-float scanGrain=(groomHash(floor(starterPosition.xy*7200.)).x-.5)*.063;
+float scanGrain=(groomHash(floor(cleanupPosition.xy*7200.)).x-.5)*.063;
 float sourceDetail=clamp((faceShade-.102)*.22,-.025,.066);
 float cleaned=oldHair*(1.-mouthOpening);
 vec3 bare=mix(faceBase,skinSample*(cheekShade+sourceDetail+scanGrain),cleaned);
@@ -139,7 +166,7 @@ ${maleProfileEyeDeclarations(model)}
    .replace("#include <color_fragment>",`#include <color_fragment>
 #ifdef USE_MAP
 vec3 faceBase=diffuseColor.rgb;
-${neutralScanFace(model)}
+${neutralScanFace(model,reference)}
 ${maleHairMaskGLSL(model)}
 vec3 tonedSkin=${reference.skin?
  "mix(bare*fittedSkin/(1.+max(fittedSkin-1.,vec3(0.))*bare*.52),faceBase,maleHairMask)" : "bare"};
@@ -151,8 +178,8 @@ ${starterGroomingSkin}
 `);
   if(scan)shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
 #ifdef USE_MAP
-float lowerFaceNormal=(1.-smoothstep(1.595,1.641,starterPosition.y))
- *smoothstep(1.507,1.544,starterPosition.y)*smoothstep(.008,.064,starterPosition.z);
+float lowerFaceNormal=(1.-smoothstep(1.595,1.641,cleanupPosition.y))
+ *smoothstep(1.507,1.544,cleanupPosition.y)*smoothstep(.008,.064,cleanupPosition.z);
 normal=normalize(mix(normal,nonPerturbedNormal,lowerFaceNormal*.78));
 #endif
 `);
