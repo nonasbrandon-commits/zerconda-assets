@@ -9,6 +9,7 @@ import {optionFourGrooming} from "./male-option-four-grooming.js";
 import {optionFourFaceColor,optionFourFaceNormal,optionFourEyeColor} from "./male-option-four-face.js";
 import {optionFiveGrooming} from "./male-option-five-grooming.js";
 import {optionFiveScanSurface,optionFiveScanNormal,optionFiveIris,optionFiveJawLight} from "./male-option-five-face.js";
+import {makeOptionFiveHeadReference} from "./male-option-five-reconstructed-face.js";
 
 // Mouth center and measured scale from each avatar's unposed face.
 // Map the cheeks, mouth and chin into the coordinates used by the groom.
@@ -32,6 +33,7 @@ const faces = {
   iris:optionFiveIris, jawLight:optionFiveJawLight,
  },
 };
+const optionFiveHead=makeOptionFiveHeadReference(faces["profile-5"]);
 
 const faceStates=new WeakMap();
 const handStates=new WeakMap();
@@ -91,7 +93,7 @@ function attachFaceShader(mesh,state,model,reference) {
  const source=state.source;
  const material=source.clone();
  const scan=model==="profile-4"||model==="profile-5";
- if(scan)material.normalScale.multiplyScalar(.42);
+ if(scan)material.normalScale.multiplyScalar(reference.normalStrength??.42);
  material.onBeforeCompile=(shader,renderer)=>{
   source.onBeforeCompile(shader,renderer);
   shader.uniforms.fittedSkin=state.skin;
@@ -126,19 +128,19 @@ uniform float fittedHairActive;
 uniform vec3 fittedIris;
 uniform float fittedIrisActive;
 ${starterGroomingDeclarationsFor(reference.grooming)}
-${maleProfileEyeDeclarations(model)}
+${maleProfileEyeDeclarations(model,reference.eyes)}
 `)
    .replace("#include <color_fragment>",`#include <color_fragment>
 #ifdef USE_MAP
 vec3 faceBase=diffuseColor.rgb;
 ${reference.color??"vec3 bare=faceBase;"}
-${maleHairMaskGLSL(model)}
+${reference.hairMask??maleHairMaskGLSL(model)}
 vec3 tonedSkin=${reference.skin?
  "mix(bare*fittedSkin/(1.+max(fittedSkin-1.,vec3(0.))*bare*.52),faceBase,maleHairMask)" : "bare"};
 diffuseColor.rgb=tonedSkin;
 ${reference.eye??maleProfileEyeColor(model)}
 ${reference.iris??""}
-${maleHairTintGLSL(model)}
+${reference.hairTint??maleHairTintGLSL(model)}
 ${reference.grooming?.skin??starterGroomingSkin}
 #endif
 `);
@@ -158,7 +160,7 @@ ${reference.jawLight}
 #endif
 `);
  };
- material.customProgramCacheKey=()=>source.customProgramCacheKey()+"-male-groom-"+model;
+ material.customProgramCacheKey=()=>source.customProgramCacheKey()+"-male-groom-"+model+"-"+(reference.grooming?.id??"");
  mesh.material=material;
  state.material=material;
 }
@@ -199,12 +201,13 @@ diffuseColor.rgb*=mix(vec3(1.),classicHandSkin,skinMask);
 }
 
 export function setOtherMaleProfileFace(root,{skin,eyes,facialHair},model,hair) {
- const reference=faces[model];
- if(!reference)return;
+ const base=faces[model];
+ if(!base)return;
  if(model==="resident-10")applyMaleModularBrows(root,hair);
  root.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
   const current=mesh.material;
+  const reference=model==="profile-5"&&current?.userData?.optionFiveReplacement?optionFiveHead:base;
   if(model==="classic"&&current?.name==="m025_body"){
    setClassicHandSkin(mesh,skin);
    return;

@@ -37,6 +37,8 @@ vec3 maleShadedIris(vec3 eyeBase,float band,float minimumShade){
 
 function scanOptics(eyes) {
  const [left,right]=eyes;
+ const measuredDepth=Number.isFinite(left.depth)&&Number.isFinite(right.depth);
+ const depthGate=measuredDepth?`(left?${glslFloat(left.depth)}:${glslFloat(right.depth)})`:null;
  return `
 vec2 maleScanEyeOptics(vec3 point){
  bool left=point.x<0.;
@@ -52,7 +54,7 @@ vec2 maleScanEyeOptics(vec3 point){
  float opening=(1.-smoothstep(.91,1.,abs(across)))
   *smoothstep(lowerLid-.00020,lowerLid+.00055,point.y)
   *(1.-smoothstep(upperLid-.00065,upperLid+.00013,point.y))
-  *smoothstep(.108,.118,point.z);
+  *${depthGate?`smoothstep(${depthGate}-.023,${depthGate}-.010,point.z)`:"smoothstep(.108,.118,point.z)"};
  vec2 irisCenter=left?${glslVec2(left.iris)}:${glslVec2(right.iris)};
  vec2 irisRadius=left?${glslVec2(left.radius)}:${glslVec2(right.radius)};
  float ring=length((point.xy-irisCenter)/irisRadius);
@@ -62,8 +64,7 @@ vec2 maleScanEyeOptics(vec3 point){
 `;
 }
 
-export function maleProfileEyeDeclarations(model) {
- const eyes=scannedEyes[model];
+export function maleProfileEyeDeclarations(model,eyes=scannedEyes[model]) {
  if(eyes)return pigmentHelpers+scanOptics(eyes);
  return model==="classic"?pigmentHelpers:"";
 }
