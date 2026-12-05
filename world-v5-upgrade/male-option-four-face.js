@@ -60,6 +60,17 @@ float lidSurface=smoothstep(.00007,.0006,belowLid)*(1.-smoothstep(.0035,.0058,be
 float formerSclera=lidSurface*smoothstep(.215,.385,faceShade);
 vec3 lidSkin=vec3(.295,.139,.100)*(.87+.13*smoothstep(.001,.0027,belowLid));
 bare=mix(bare,lidSkin,formerSclera*.99);
+
+// Blend the photographed color ridge on the outer nose into the surrounding
+// pigment. Keep the rim and nostril below it, and let geometry shade the tip.
+vec3 alaPoint=vec3(abs(fittedPosition.x-.0018),fittedPosition.y,fittedPosition.z);
+vec3 alaOffset=(alaPoint-vec3(.0200,1.5821,.1495))/vec3(.0097,.0085,.0077);
+float alaFeather=1.-smoothstep(.38,1.,length(alaOffset));
+vec3 alaPigment=vec3(.357,.136,.082);
+float alaLuma=dot(alaPigment,vec3(.2126,.7152,.0722));
+alaPigment*=mix(faceShade,alaLuma,.29)/alaLuma;
+bare=mix(bare,alaPigment,alaFeather*.74);
+
 float faceDetail=smoothstep(.079,.127,fittedPosition.z)
  *smoothstep(1.48,1.52,fittedPosition.y)*(1.-smoothstep(1.666,1.696,fittedPosition.y));
 bare*=1.+poreTexture*.055*faceDetail;

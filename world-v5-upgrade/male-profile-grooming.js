@@ -1,4 +1,5 @@
 import {optionThreeGrooming} from "./male-option-three-grooming.js";
+import {optionThreeSkinColor,optionThreeSkinNormal,optionThreeJawLight} from "./male-option-three-surface.js";
 import {
  starterGroomingStyle, starterGroomingDeclarationsFor, starterGroomingSkin, setStarterGroomingCoat,
 } from "./starter-grooming.js";
@@ -18,7 +19,7 @@ const faces = {
   material:"m025_head", center:[0,1.610,.133], scale:[1.02,.89,.88], skin:"#cd9d7e",
   grooming:optionTwoGrooming, color:optionTwoFaceColor, normal:optionTwoFaceNormal,
  },
- "resident-10": {material:"Skin", center:[.001,1.547,.162], scale:[1.10,1.14,1.10], grooming:optionThreeGrooming},
+ "resident-10": {material:"Skin", center:[.001,1.547,.162], scale:[1.10,1.14,1.10], grooming:optionThreeGrooming, color:optionThreeSkinColor, normal:optionThreeSkinNormal, jawLight:optionThreeJawLight},
  "profile-4": {
   material:"Fitted Scan Face", center:[.0014,1.5395,.1591], scale:[1.03,1.08,.93], skin:"#784a32",
   centerline:[[1.4922,.0031],[1.5040,.0026],[1.5221,.0020],[1.5295,.0022],[1.5412,.0014],[1.5517,.0007],[1.5600,.0027]],
