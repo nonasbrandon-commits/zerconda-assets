@@ -1,4 +1,3 @@
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js";
 import {fitStarterWatch} from "./starter-profile-watch.js";
 import {attachStarterProfileHands,setStarterHandTone,STARTER_LEFT_HAND} from "./starter-profile-hands.js";
 import {attachStarterProfileHead,setStarterProfileHeadAppearance} from "./starter-profile-head.js";
@@ -6,6 +5,9 @@ import {installNorthWoodsCabin,northWoodsCabinClears} from "https://nonasbrandon
 import {createNorthWoodsAmbience} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-ambience-v726.js";
 import {addWestWoodsFloor} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/west-woods-floor-v725.js";
 import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-snags-v724.js";
+import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
+import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";
@@ -4634,6 +4636,7 @@ function setOptionThreeHair(root,hair){
   mesh.visible=(!hasScan||hair.style!=="original")&&mesh.name==="option742_hair_"+style;
   tintOptionThreeMaterial(mesh.material,hair.color||"#211c1a",2.0);
  });
+ applyOptionThreeReferenceHair(root,hair);
 }
 const scannedPlayerModels=new Map([
  ["profile-4","./assets/male-option-4-v762.glb"],
@@ -4699,7 +4702,9 @@ if(classicProfile)prepareClassicProfileFace(z,wo);
 if(useOpenAvatar){
  initializeOptionThreeScene(z);
  if(r?.endsWith("male-option-5-v762.glb"))fitOptionFiveCollar(z);
- if(/male-option-[45]-v762\.glb$/.test(r||""))softenScanShirtCollar(z);
+ if(r?.endsWith("male-option-4-v762.glb"))fitOptionFourCrewNeck(z,moveProfileNeckVertices);
+ if(r?.endsWith("male-option-5-v762.glb"))softenScanShirtCollar(z);
+ if(r?.endsWith("male-option-3-v747.glb"))prepareOptionThreeLikeness(z);
  initializeOptionThreeFace(z);
  z.traverse(mesh=>{if(["Fitted Scan Face","Profile Studio Face"].includes(mesh.material?.name))i.userData.fittedScan=true});
  z.userData.fittedScan=i.userData.fittedScan;

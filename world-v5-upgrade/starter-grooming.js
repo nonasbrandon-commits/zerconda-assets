@@ -94,6 +94,10 @@ vec3 groomPigment(vec3 tint, float tintAmount) {
 
 export const starterGroomingDeclarations = groomShape + groomTexture;
 
+export function starterGroomingDeclarationsFor(profile) {
+ return profile?profile.shape+groomTexture:starterGroomingDeclarations;
+}
+
 export const starterGroomingSkin = `
 if (starterBeard>.5 && starterPosition.y<1.668 && starterPosition.z>-.010) {
  float coverage=groomStyleCoverage(groomCoverage(starterPosition),starterBeard);
@@ -111,17 +115,17 @@ if (starterBeard>.5 && starterPosition.y<1.668 && starterPosition.z>-.010) {
 
 const coatByHead=new WeakMap();
 
-export function setStarterGroomingCoat(head, settings, restPosition=head.geometry.attributes.starterRestPosition, lengthScale=1) {
+export function setStarterGroomingCoat(head, settings, restPosition=head.geometry.attributes.starterRestPosition, lengthScale=1, profile=null) {
  const useCoat=settings.style.value>=3;
  let coat=coatByHead.get(head);
  if(!coat&&useCoat) {
-  coat=createCoat(head,settings,restPosition,lengthScale);
+  coat=createCoat(head,settings,restPosition,lengthScale,profile);
   coatByHead.set(head,coat);
  }
  if(coat)coat.visible=useCoat;
 }
 
-function createCoat(head,settings,restPosition,lengthScale) {
+function createCoat(head,settings,restPosition,lengthScale,profile) {
  // Keep only lower-face triangles. Share the same weights and pose as the skin underneath.
  const geometry=new head.geometry.constructor();
  for(const name of ["position","normal","skinIndex","skinWeight"])
@@ -153,11 +157,12 @@ uniform float starterBeard;`;
 attribute vec3 starterRestPosition;
 uniform float starterBeardScale;
 ${uniforms}
-${groomShape}`)
+${profile?.shape??groomShape}`)
    .replace("#include <begin_vertex>",`#include <begin_vertex>
 groomPosition=starterRestPosition;
 vec3 groomZones=groomCoverage(groomPosition);
 float coverage=groomStyleCoverage(groomZones,starterBeard);
+${profile?.volume??`
 float lengthInMeters=starterBeard<3.5?.00075:starterBeard<5.5?.0011:
  starterBeard<6.5?.0030:starterBeard<7.5?.0087:.0165;
 float nearChin=(1.-smoothstep(1.557,1.610,groomPosition.y))*smoothstep(.031,.099,groomPosition.z);
@@ -166,13 +171,15 @@ float jawVolume=(.53+.61*nearChin)*(1.-.69*sideburnHeight);
 float mustacheLength=mix(lengthInMeters,.0009,groomZones.x*.99);
 float whiskers=.92+.08*sin(groomPosition.x*1791.+groomPosition.y*935.);
 transformed+=normal*starterBeardScale*(.00018+mustacheLength*jawVolume*whiskers*smoothstep(.29,.85,coverage));
+`}
 `);
   shader.fragmentShader=shader.fragmentShader
    .replace("#include <common>",`#include <common>
 ${uniforms}
-${groomShape}
+${profile?.shape??groomShape}
 ${groomTexture}`)
    .replace("#include <color_fragment>",`#include <color_fragment>
+${profile?.strands??`
 float coverage=groomStyleCoverage(groomCoverage(groomPosition),starterBeard);
 vec3 fibers=groomFibers(groomPosition,starterBeard<6.5?.22:0.);
 float edge=.26+.34*fibers.y+.20*(1.-fibers.x);
@@ -181,6 +188,7 @@ vec3 tone=groomPigment(starterHair,starterHairActive);
 float highlight=.32+.64*fibers.x+.34*fibers.y+.30*fibers.z;
 highlight*=mix(1.11,1.,smoothstep(.40,.91,coverage));
 diffuseColor.rgb=tone*highlight;
+`}
 `).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
 vec3 groomU=dFdx(-vViewPosition),groomV=dFdy(-vViewPosition);
 vec3 groomR1=cross(groomV,normal),groomR2=cross(normal,groomU);
@@ -190,7 +198,7 @@ vec3 groomSlope=sign(groomDet)*(dFdx(groomHeight)*groomR1+dFdy(groomHeight)*groo
 normal=normalize(max(abs(groomDet),1e-10)*normal-groomSlope);
 `);
  };
- material.customProgramCacheKey=()=>"starter-textured-beard-v1";
+ material.customProgramCacheKey=()=>"starter-textured-beard-v1"+(profile?"-"+profile.id:"");
  const coat=new head.constructor(geometry,material);
  coat.name="Starter fitted facial hair";
  coat.frustumCulled=false;
