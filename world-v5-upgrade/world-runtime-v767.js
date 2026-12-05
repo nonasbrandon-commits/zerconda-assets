@@ -1,3 +1,4 @@
+import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js";
 import {fitStarterWatch} from "./starter-profile-watch.js";
 import {attachStarterProfileHands,setStarterHandTone,STARTER_LEFT_HAND} from "./starter-profile-hands.js";
 import {attachStarterProfileHead,setStarterProfileHeadAppearance} from "./starter-profile-head.js";
@@ -8087,7 +8088,8 @@ const productPhotos={
   root.traverse(bone=>{if(bone.isBone)bones.set(bone.name,bone)});
   const bone=(side,part)=>[...bones.values()].find(joint=>joint.name.endsWith(side+"_"+part));
   root.updateMatrixWorld(true);
-  for(const [side,sign] of [["L",1],["R",-1]]){
+  const fittedPose=hero&&poseStarterProfileArms(model);
+  if(!fittedPose)for(const [side,sign] of [["L",1],["R",-1]]){
    const shoulder=bone(side,"UpperArm"),elbow=bone(side,"Forearm"),hand=bone(side,"Hand");
    if(!shoulder||!elbow||!hand)continue;
    const upper=shoulder.getWorldPosition(new W()),lower=elbow.getWorldPosition(new W()),wrist=hand.getWorldPosition(new W());

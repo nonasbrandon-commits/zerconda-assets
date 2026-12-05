@@ -1,3 +1,4 @@
+import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js";
 import {clipStarterSurface} from "./starter-profile-head.js";
 
 export const STARTER_LEFT_HAND = "Fitted starter hand L";
@@ -42,7 +43,10 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  if(!clipped)return false;
 
  body.geometry=clipped;
- const readSkin=skinAtlasSampler(body.material);
+ const wardrobe=body.userData.wardrobeBase??body.material;
+ const wardrobeSampler=skinAtlasSampler(wardrobe);
+ fitStarterRearSleeves(root.parent??root,body,wardrobeSampler?.isCloth);
+ const readSkin=wardrobe===body.material?wardrobeSampler:skinAtlasSampler(body.material);
  const wristSamples=planes.map((plane,index)=>sampleWrist(body,sceneFromBody,position.count,plane,sides[index],readSkin));
  const fitted = new Map();
  const modelPoint = point.clone();
@@ -74,6 +78,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
   palm.userData.softFingerDigits=digits;
  }
 
+ const hands=[];
  for(const [index,side] of sides.entries()){
   const part=parts[index];
   const forearm=originals.get("Bip01_"+side+"_Forearm");
@@ -105,7 +110,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandCo
   replacement.updateMatrixWorld(true);
   replacement.bind(skeleton);
   handBaseColor.set(replacement,baseColor);
+  hands.push(replacement);
  }
+ fitStarterForearmLength(root,body,hands);
  return true;
 }
 function skinAtlasSampler(material) {
@@ -120,13 +127,22 @@ function skinAtlasSampler(material) {
  try {
   context.drawImage(source,0,0,canvas.width,canvas.height);
   const {width,height,data}=context.getImageData(0,0,canvas.width,canvas.height);
-  return (u,v)=>{
+  const pixelOffset=(u,v)=>{
    const x=Math.min(width-1,Math.max(0,Math.floor(u*width)));
    const y=Math.min(height-1,Math.max(0,Math.floor((texture.flipY?1-v:v)*height)));
-   const offset=(y*width+x)*4;
+   return (y*width+x)*4;
+  };
+  const sample=(u,v)=>{
+   const offset=pixelOffset(u,v);
    return material.color.clone().setRGB(data[offset]/255,data[offset+1]/255,data[offset+2]/255,texture.colorSpace)
     .multiply(material.color);
   };
+  sample.isCloth=(u,v)=>{
+   const offset=pixelOffset(u,v);
+   const red=data[offset];
+   return data[offset+3]>128&&!(red>76&&red>data[offset+1]*1.18&&red>data[offset+2]*1.25);
+  };
+  return sample;
  } catch {
   return null;
  }
