@@ -209,11 +209,12 @@ function shortenForearmSurface(mesh, forearm, wrist, fromWorld, origin, directio
 // Use the same taper across both surfaces so the graft and scanned arm meet at
 // the wrist with an identical correction. The elbow and wrist joint itself
 // remain unmodified, with continuous falloff on both sides of the muscle.
-function taperForearmSurface(mesh, forearm, fromWorld, origin, direction, length) {
+function taperForearmSurface(mesh, forearm, wrist, fromWorld, origin, direction, length, side) {
  const toRoot=fromWorld.clone().multiply(mesh.matrixWorld);
  const shift=restVertexShift(mesh,toRoot);
  const forearmIndex=mesh.skeleton.bones.indexOf(forearm);
  if(forearmIndex<0)return;
+ const wristIndex=mesh.skeleton.bones.indexOf(wrist);
  const posterior=new Vector3(0,0,-1).addScaledVector(direction,direction.z).normalize();
  const width=new Vector3().crossVectors(direction,posterior).normalize();
  const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
@@ -221,23 +222,40 @@ function taperForearmSurface(mesh, forearm, fromWorld, origin, direction, length
  const changed=new Set();
  mesh.skeleton.update();
  for(let vertex=0;vertex<position.count;vertex++){
-  let blend=0;
+  let blend=0, wristBlend=0;
   for(const component of COMPONENTS){
-   if(skinIndex[component](vertex)===forearmIndex)blend+=skinWeight[component](vertex);
+   const index=skinIndex[component](vertex);
+   const weight=skinWeight[component](vertex);
+   if(index===forearmIndex)blend+=weight;
+   if(index===wristIndex)wristBlend+=weight;
   }
-  if(blend<.12)continue;
+  if(blend+wristBlend<.12)continue;
   mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot).sub(origin);
   const t=point.dot(direction)/length;
   const coverage=smoothstep(blend,.12,.48);
   const base=smoothstep(t,.04,.18)*(1-smoothstep(t,.65,1.00));
   const muscle=smoothstep(t,.025,.37)*(1-smoothstep(t,.38,.96));
-  if(base+muscle<.001)continue;
   // The width falls steadily from the elbow pad to the wrist. Release the
   // correction before the carpal bones rather than creating a second bulge.
   const depth=(.070*base+.130*muscle)*coverage;
   const breadth=(.065*base+.165*muscle)*coverage;
   delta.copy(posterior).multiplyScalar(-point.dot(posterior)*depth);
   delta.addScaledVector(width,-point.dot(width)*breadth);
+
+  // The scan and graft share a second swollen contour before the wrist.
+  // Shape this continuous band on both skinned surfaces. Keep the knuckles,
+  // watch fit, joint pivots, skinning and the natural upper forearm volume.
+  const distal=smoothstep(t,.44,.82)*(1-smoothstep(t,.83,1.16));
+  const transitionWeight=distal*smoothstep(blend+wristBlend,.12,.45);
+  const forearmDepth=-(point.dot(posterior)+delta.dot(posterior));
+  const front=smoothstep(forearmDepth,.020,.074);
+  const rear=1-smoothstep(forearmDepth,.016,.042);
+  const flare=(.023*front-.004*rear)*transitionWeight;
+  delta.addScaledVector(posterior,flare);
+  const crossCenter=(side==="L"?1:-1)*(t-.43)*.055;
+  const across=point.dot(width)+delta.dot(width)-crossCenter;
+  delta.addScaledVector(width,-across*.18*transitionWeight);
+
   if(delta.lengthSq()<.00020**2)continue;
   if(shift(position,vertex,delta))changed.add(vertex);
  }
@@ -264,6 +282,6 @@ export function fitStarterForearmLength(root, body, hands) {
   for(const mesh of [body,hand])shortenForearmSurface(mesh,forearm,wrist,fromWorld,elbow,direction,length);
   wrist.position.multiplyScalar(FOREARM_LENGTH_SCALE);
   wrist.updateWorldMatrix(true,true);
-  for(const mesh of [body,hand])taperForearmSurface(mesh,forearm,fromWorld,elbow,direction,length*FOREARM_LENGTH_SCALE);
+  for(const mesh of [body,hand])taperForearmSurface(mesh,forearm,wrist,fromWorld,elbow,direction,length*FOREARM_LENGTH_SCALE,side);
  }
 }

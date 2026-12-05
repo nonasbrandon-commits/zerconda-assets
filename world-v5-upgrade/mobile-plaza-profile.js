@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v97';
-import { attachStarterProfileHands, setStarterHandTone } from './starter-profile-hands.js?v=20261205-starter-wrist';
+import { attachStarterProfileHands, setStarterHandTone } from './starter-profile-hands.js?v=20261205-reference-hands';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js';
-import { fitStarterWatch } from './starter-profile-watch.js';
-import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-starter-wrist';
-import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-starter-wrist';
+import { fitStarterWatch } from './starter-profile-watch.js?v=20261205-reference-hands';
+import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-reference-hands';
+import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-reference-hands';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261204-option-four-profile';
@@ -281,7 +281,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     let watch;
     if (hero) {
       const [hands, head, caseAsset] = await Promise.all([
-        optional('./assets/starter-profile-hands.glb?v=20261204-option-one-hand-mesh'),
+        optional('./assets/starter-profile-reference-hands.glb'),
         optional('./assets/starter-profile-head.glb'),
         optional('./assets/starter-field-watch.glb'),
       ]);

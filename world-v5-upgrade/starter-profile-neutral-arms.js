@@ -38,7 +38,7 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
  for (const {side,sign,wrist,elbow,index,middle,little,joint} of arms) {
   const point = wrist.getWorldPosition(new Vector3());
   const forearm = point.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
-  const along = forearm.clone().addScaledVector(forward,.014).normalize();
+  const along = forearm.clone().addScaledVector(forward,wrist.userData.referenceFingers ? .092 : .014).normalize();
   const across = forward.clone().addScaledVector(lateral,-sign*.07);
   across.addScaledVector(along,-across.dot(along)).normalize();
   // Distribute the turn into the forearm so the wrist graft doesn't take the whole twist.
@@ -53,7 +53,7 @@ export function poseStarterProfileArms(model,reachDirection={lateral:.039,forwar
   const after = orientation(along,across);
   turnJointBy(wrist,after.multiply(before.invert()));
   const palmward = along.clone().cross(across).normalize().multiplyScalar(sign);
-  relaxFingers(side,joint,along,across,palmward);
+  if(!wrist.userData.referenceFingers)relaxFingers(side,joint,along,across,palmward);
  }
  return true;
 }
