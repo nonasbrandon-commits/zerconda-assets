@@ -1,4 +1,4 @@
-import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js?v=20261205-reference-hands";
+import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js?v=20261205-creator-arm";
 import {clipStarterSurface} from "./starter-profile-head.js";
 
 export const STARTER_LEFT_HAND = "Fitted starter hand L";
@@ -157,7 +157,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandCo
   handBaseColor.set(replacement,baseColor);
   hands.push(replacement);
  }
- fitStarterForearmLength(root,body,hands);
+ fitStarterForearmLength(root,body,hands,parts.every(part=>part.userData.referenceFingers));
  return true;
 }
 

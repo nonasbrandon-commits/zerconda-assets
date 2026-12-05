@@ -8,7 +8,9 @@ const TOE_OUT=[26,-19];
 export const STARTER_RELAXED_STANCE = {
  ankleSpacing:.087, toeOut:[5,-4], stagger:.004,
 };
-export const STARTER_RELAXED_REACH = {lateral:.151,forward:.139};
+export const STARTER_RELAXED_REACH = {
+ lateral:.113, forward:.151, reach:.980, elbowLateral:.029, elbowDepth:-.112,
+};
 export const OPTION_FOUR_STANDING_STANCE = {
  ankleSpacing:.113, toeOut:[9,-7], stagger:.012,
 };

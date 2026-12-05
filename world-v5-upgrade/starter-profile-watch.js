@@ -2,7 +2,7 @@ import {
  BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, Group, Matrix4, Mesh,
  MeshStandardMaterial, RedFormat, RepeatWrapping, Vector3,
 } from "three";
-import {STARTER_LEFT_HAND} from "./starter-profile-hands.js?v=20261205-reference-hands";
+import {STARTER_LEFT_HAND} from "./starter-profile-hands.js?v=20261205-creator-arm";
 
 const WATCH_NAME="Starter fitted watch";
 const TURN=2*Math.PI;
