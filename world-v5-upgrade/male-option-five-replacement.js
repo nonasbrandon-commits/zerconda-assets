@@ -129,6 +129,14 @@ function keepAuthoredAtlases(scene) {
  });
 }
 
+export function loadProfileGarmentAsset(loader, url) {
+ loader.register(parser => {
+  avatarBitmapLoader(parser, 1024, 512);
+  return {name:'ZercondaProfileGarmentAtlases', afterRoot:asset => keepAuthoredAtlases(asset.scene)};
+ });
+ return loader.loadAsync(url.href);
+}
+
 /** Load only the chosen starter portrait pieces with a larger mobile texture budget. */
 export function loadStarterProfilePortraitAsset(loader, url) {
  const mobile = globalThis.document?.documentElement.dataset.zercondaMobile === 'true' ||
