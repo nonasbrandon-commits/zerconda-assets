@@ -13,11 +13,15 @@ vec3 groomCoverage(vec3 p) {
   *(1.-smoothstep(upperLip-.0007,upperLip+.0011,y));
  float mouthClear=1.-lipMask;
  float ripple=.00045*sin(889.*p.x+451.*z)*cos(991.*y-143.*z);
- float center=upperLip+.00345+ripple*.69;
- float breadth=mix(.0021,.0006,smoothstep(.017,.032,x))
-  *mix(.69,1.,smoothstep(.001,.006,x));
- float mustache=(1.-smoothstep(breadth-.00060,breadth+.0012,abs(y-center)))
-  *(1.-smoothstep(.025,.033,x))*mouthClear*front;
+ float center=1.6126-.0042*mouthWidth*mouthWidth+ripple*.73;
+ float breadth=mix(.00405,.00105,smoothstep(.013,.032,x))
+  *mix(.75,1.,smoothstep(.001,.007,x));
+ float top=center+breadth;
+ float bottom=max(center-breadth,upperLip+.00023);
+ float mustacheBand=smoothstep(bottom-.00065,bottom+.00120,y)
+  *(1.-smoothstep(top-.00080,top+.00150,y));
+ float philtrum=mix(.76,1.,smoothstep(.0012,.0072,x));
+ float mustache=mustacheBand*philtrum*(1.-smoothstep(.024,.032,x))*mouthClear*front;
 
  float chinWidth=.014+.010*smoothstep(1.546,1.561,y)-.015*smoothstep(1.568,1.585,y);
  float chinTop=1.577-.008*smoothstep(.005,.025,x)+ripple;
@@ -66,8 +70,13 @@ if(starterBeard>.5&&starterPosition.y<1.669&&starterPosition.z>.009){
  }
  if(coverage>.0001){
   vec3 fibers=groomFibers(starterPosition,stubble?1.:.39);
+  vec3 mustachePosition=vec3(starterPosition.x*1.12,
+   starterPosition.y+.18*abs(starterPosition.x),starterPosition.z);
+  vec3 upperLipFibers=groomFibers(mustachePosition,.72);
+  fibers=mix(fibers,upperLipFibers,smoothstep(.17,.72,masks.x));
   float density=starterBeard<1.5?(.013+.119*fibers.x):
    starterBeard<2.5?(.060+.275*fibers.x):(.18+.28*fibers.x);
+  if(!stubble)density=mix(density,.19+.36*fibers.x,smoothstep(.12,.74,masks.x));
   vec3 pigment=groomPigment(starterHair,starterHairActive)*mix(.90,1.43,fibers.y);
   diffuseColor.rgb=mix(diffuseColor.rgb,pigment,density*coverage);
  }
@@ -87,16 +96,23 @@ transformed+=normal*starterBeardScale*(.00015+groomLength*taper*texture*smoothst
 `;
 
 const strands = `
-float coverage=groomStyleCoverage(groomCoverage(groomPosition),starterBeard);
+vec3 groomMasks=groomCoverage(groomPosition);
+float coverage=groomStyleCoverage(groomMasks,starterBeard);
 vec3 fibers=groomFibers(groomPosition,starterBeard<6.5?.41:.11);
+vec3 mustachePosition=vec3(groomPosition.x*1.12,groomPosition.y+.18*abs(groomPosition.x),groomPosition.z);
+float upperLipZone=smoothstep(.1,.68,groomMasks.x);
+fibers=mix(fibers,groomFibers(mustachePosition,.72),upperLipZone);
 float shortFull=step(5.5,starterBeard)*(1.-step(6.5,starterBeard));
 float goatee=step(3.5,starterBeard)*(1.-step(5.5,starterBeard));
 float edge=.20+(.445+.09*shortFull)*fibers.y+(.18+.13*shortFull+.06*goatee)*(1.-fibers.x);
+// The skin pass carries the roots. Leave small spaces between individual
+// strands through the center as well as along the edge.
+edge=mix(edge,.38+.61*(1.-fibers.x)+.13*fibers.y,upperLipZone);
 if(coverage<edge)discard;
 vec3 tone=groomPigment(starterHair,starterHairActive);
 float highlight=.67+.68*fibers.x+.27*fibers.y+.34*fibers.z;
 highlight*=mix(1.21,1.,smoothstep(.43,.92,coverage))*(1.+.33*shortFull+.14*goatee);
-diffuseColor.rgb=tone*highlight;
+diffuseColor.rgb=tone*highlight*mix(1.,1.04+.29*fibers.y,upperLipZone);
 `;
 
 export const optionThreeGrooming={id:"option-three",shape,skin,volume,strands};

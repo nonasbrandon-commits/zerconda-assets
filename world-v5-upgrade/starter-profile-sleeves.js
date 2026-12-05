@@ -70,13 +70,21 @@ function sleeveTrim(sample, arm) {
  return Math.min(Math.max(0, sample.rear-limit), MAXIMUM_TRIM*longitudinal*posterior*weighted*edge);
 }
 
-function shapeUpperArmContour(sample, arm, delta) {
- if(sample.cloth)return delta.copy(arm.rear).multiplyScalar(-sleeveTrim(sample,arm));
- const volume=smoothstep(sample.along,.37,.61)*(1-smoothstep(sample.along,.76,.97));
+function shapeUpperArmContour(sample,arm,delta) {
  const weight=smoothstep(sample.weight,.35,.73);
+ const volume=smoothstep(sample.along,.37,.61)*(1-smoothstep(sample.along,.76,.97));
  const depth=sample.rear>=0 ? .185 : .105;
- return delta.copy(arm.rear).multiplyScalar(-sample.rear*depth*volume*weight)
+ if(sample.cloth)delta.copy(arm.rear).multiplyScalar(-sleeveTrim(sample,arm));
+ else delta.copy(arm.rear).multiplyScalar(-sample.rear*depth*volume*weight)
   .addScaledVector(arm.lateral,-sample.lateral*.075*volume*weight);
+
+ // Scale the fabric and skin together near the cuff. The shoulder above
+ // and the hinge at the end of the arm keep their original silhouette.
+ const base=smoothstep(sample.along,.53,.75)*(1-smoothstep(sample.along,.89,1.02))*weight;
+ const cuffLift=smoothstep(sample.along,.43,.68)*(1-smoothstep(sample.along,.75,.97))*weight;
+ return delta.addScaledVector(arm.lateral,-sample.lateral*.084*base)
+  .addScaledVector(arm.rear,-sample.rear*.060*base)
+  .addScaledVector(arm.direction,-.025*cuffLift);
 }
 
 function updateNormals(geometry, changed) {
@@ -225,11 +233,12 @@ function taperForearmSurface(mesh, forearm, fromWorld, origin, direction, length
   const coverage=smoothstep(blend,.12,.48);
   const base=smoothstep(t,.04,.18)*(1-smoothstep(t,.65,1.00));
   const muscle=smoothstep(t,.025,.37)*(1-smoothstep(t,.38,.96));
-  if(base+muscle<.001)continue;
+  const elbowPad=smoothstep(t,.018,.13)*(1-smoothstep(t,.20,.34));
+  if(base+muscle+elbowPad<.001)continue;
   // The width falls steadily from the elbow pad to the wrist. Release the
   // correction before the carpal bones rather than creating a second bulge.
-  const depth=(.070*base+.130*muscle)*coverage;
-  const breadth=(.065*base+.165*muscle)*coverage;
+  const depth=(.070*base+.130*muscle+.054*elbowPad)*coverage;
+  const breadth=(.065*base+.165*muscle+.079*elbowPad)*coverage;
   delta.copy(posterior).multiplyScalar(-point.dot(posterior)*depth);
   delta.addScaledVector(width,-point.dot(width)*breadth);
   if(delta.lengthSq()<.00020**2)continue;

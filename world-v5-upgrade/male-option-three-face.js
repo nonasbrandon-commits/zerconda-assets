@@ -24,19 +24,29 @@ function refitFace(point, shift) {
   *smoothstep(z,.062,.104);
  shift.x=side*(.0059*sideJaw+.0035*outerChin);
  shift.y=-.0024*sideJaw-.0018*chin;
- shift.z=.0046*sideJaw+.0015*outerChin+.0013*chin+.0044*underChin;
+ shift.z=.0046*sideJaw+.0015*outerChin+.0013*chin+.0038*underChin;
+ const cheekWidth=interval(x,.025,.040,.058,.074);
+ const cheekDepth=interval(z,.064,.095,.126,.147);
+ const cheekbone=cheekWidth*cheekDepth*interval(y,1.578,1.594,1.602,1.615);
+ const cheekHollow=cheekWidth*cheekDepth*interval(y,1.541,1.556,1.571,1.588);
+ const jawAngle=interval(x,.036,.050,.063,.074)*interval(z,.045,.065,.102,.129)
+  *interval(y,1.505,1.520,1.537,1.556);
+ shift.x+=side*(.00165*jawAngle-.00125*cheekHollow);
+ shift.z+=.0019*cheekbone-.00155*cheekHollow;
 
- // Raise the upper bridge a little, soften the tip and leave the
- // original openings under the nose intact.
- const bridge=(1-smoothstep(x,.006,.018))
-  *interval(y,1.576,1.596,1.618,1.637)*smoothstep(z,.129,.153);
- const tip=(1-smoothstep(x,.008,.019))
-  *interval(y,1.571,1.578,1.585,1.596)*smoothstep(z,.148,.163);
- const wings=interval(x,.009,.013,.018,.026)
-  *interval(y,1.567,1.576,1.584,1.593)*smoothstep(z,.139,.157);
- shift.z+=.0033*bridge-.0032*tip-.0010*wings;
- shift.y-=.00125*tip;
- shift.x-=side*.00085*wings;
+ // Support the nasal dorsum through the tip, tapering into the nasal
+ // sidewalls while leaving the nostril sill and philtrum out of the fit.
+ const radix=(1-smoothstep(x,.007,.022))
+  *interval(y,1.594,1.605,1.617,1.640)*smoothstep(z,.129,.153);
+ const dorsum=(1-smoothstep(x,.008,.023))
+  *interval(y,1.578,1.590,1.604,1.621)*smoothstep(z,.134,.153);
+ const tip=(1-smoothstep(x,.0055,.0185))
+  *interval(y,1.573,1.581,1.586,1.601)*smoothstep(z,.148,.163);
+ const alarShoulder=interval(x,.009,.013,.017,.024)
+  *interval(y,1.575,1.582,1.590,1.603)*smoothstep(z,.138,.154);
+ shift.z+=.0022*radix+.0036*dorsum+.0027*tip+.0007*alarShoulder;
+ shift.y+=.00025*tip;
+ shift.x-=side*.00038*alarShoulder;
 
  // Shorten the protruding lips together around their native part line.
  const lips=(1-smoothstep(x,.018,.043))*interval(y,1.525,1.539,1.555,1.570)
@@ -54,7 +64,9 @@ function refitFace(point, shift) {
  const lids=(1-smoothstep(Math.abs(x-.0308),.0095,.0168))*smoothstep(z,.123,.138);
  const upper=(1-smoothstep(Math.abs(y-1.6230),.0015,.0069))*smoothstep(y,1.6192,1.6215);
  const lower=(1-smoothstep(Math.abs(y-1.6144),.0016,.0069))*(1-smoothstep(y,1.6163,1.6190));
- shift.y+=lids*(.00050*upper+.00008*lower);
+ shift.y+=lids*(.00091*upper+.00042*lower);
+ // Bring the lower lid forward only along its inner roll.
+ shift.z+=lids*.00058*lower;
  return shift;
 }
 
@@ -131,7 +143,9 @@ function designBrow(point,shift) {
  const x=Math.abs(point.x), y=point.y;
  const envelope=interval(x,.010,.025,.046,.059);
  const ridge=1.6288+.0015*(1-smoothstep(Math.abs(x-.032),.006,.019));
- shift.y=-(y-ridge)*.07*envelope+.00028*envelope;
+ const inner=1-smoothstep(.019,.040,x);
+ const tail=smoothstep(.039,.057,x);
+ shift.y=envelope*((y-ridge)*.075+.0006+.00035*inner+.0007*tail);
  return shift;
 }
 
@@ -143,7 +157,7 @@ function fitCollar(point,shift) {
 
 function prepareNaturalBrows(mesh) {
  const material=mesh.material.clone();
- material.color.set("#503322");
+ material.color.set("#433024");
  material.userData.optionThreeDefault=material.color.toArray();
  material.roughness=.82;
  material.opacity=.97;
@@ -153,11 +167,11 @@ function prepareNaturalBrows(mesh) {
  material.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
 #ifdef USE_MAP
-float browDense=smoothstep(.095,.47,diffuseColor.a);
+float browDense=smoothstep(.13,.58,diffuseColor.a);
 float browAngle=1137.*vMapUv.x+1564.*vMapUv.y+.44*sin(171.*vMapUv.y);
 float browFiber=smoothstep(-.71,.64,sin(browAngle));
-diffuseColor.a=mix(diffuseColor.a,browDense,.84)*mix(.85,1.,browFiber);
-diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*mix(.75,1.08,browFiber),.56);
+diffuseColor.a=mix(diffuseColor.a,browDense,.67)*mix(.76,1.,browFiber);
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*mix(.77,1.10,browFiber),.60);
 #endif
 `);
  };
@@ -176,9 +190,9 @@ export function prepareOptionThreeLikeness(root) {
  const tee=root.getObjectByName("option742_top_tee");
  if(tee?.isSkinnedMesh)reshapeSkinnedMesh(tee,fitCollar);
  body.material=body.material.clone();
- body.material.color.multiply({r:.77,g:.68,b:.57});
+ body.material.color.multiply({r:.735,g:.638,b:.539});
  body.material.userData.optionThreeDefault=body.material.color.toArray();
- body.material.roughness=.74;
+ body.material.roughness=.72;
  root.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
   if(mesh.material?.name==="Iris"){
@@ -187,7 +201,8 @@ export function prepareOptionThreeLikeness(root) {
    mesh.material.userData.optionThreeDefault=mesh.material.color.toArray();
   }else if(mesh.material?.name==="Eye"){
    mesh.material=mesh.material.clone();
-   mesh.material.roughness=.36;
+   mesh.material.color.multiply({r:.95,g:.87,b:.81});
+   mesh.material.roughness=.41;
   }else if(mesh.material?.name==="Eyebrow"){
    prepareNaturalBrows(mesh);
   }

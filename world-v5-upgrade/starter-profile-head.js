@@ -1,6 +1,7 @@
 import {starterHairMask,starterHairTint} from "./starter-hair-color.js";
 import {starterEyeMaskShader} from "./starter-profile-eyes.js";
-import {starterGroomingStyle,starterGroomingDeclarations,starterGroomingSkin,setStarterGroomingCoat} from "./starter-grooming.js";
+import {starterGroomingStyle,starterGroomingDeclarationsFor,setStarterGroomingCoat} from "./starter-grooming.js";
+import {starterHeroGrooming} from "./starter-hero-grooming.js";
 
 /**
  * The replacement head is exported in the body scene's rest coordinates.
@@ -260,7 +261,7 @@ uniform vec3 starterHair;
 uniform float starterIrisActive;
 uniform float starterHairActive;
 uniform float starterBeard;
-${starterGroomingDeclarations}
+${starterGroomingDeclarationsFor(starterHeroGrooming)}
 ${starterEyeMaskShader}`).replace("#include <color_fragment>", `#include <color_fragment>
 vec3 headColor=diffuseColor.rgb;
 float shade=dot(headColor,vec3(.2126,.7152,.0722));
@@ -270,20 +271,35 @@ float headZ=starterPosition.z;
 float neckDepth=headY+.46*(headZ+.018)-1.555;
 ${starterHairMask}
 vec2 eyeMasks=fittedEyeMasks(starterPosition,shade);
-float skinMask=smoothstep(.014,.115,headColor.r-headColor.b)*(1.-hairMask)*(1.-eyeMasks.x);
-vec3 skinColor=headColor*starterSkin/(1.+max(starterSkin-1.,vec3(0.))*headColor*.40);
+// Soften dark paint between the lash line and brow without grading the
+// eyebrows, pupil, or iris. Taper the lower lid color back into the cheek.
+float orbitX=(headX-.0332)/.0198;
+float eyeArch=max(0.,1.-orbitX*orbitX);
+float upperRim=1.6682+.0048*eyeArch;
+float lowerRim=1.6666-.0041*eyeArch;
+float orbitSpan=(1.-smoothstep(.71,1.06,abs(orbitX)))*smoothstep(.080,.092,headZ);
+float eyelidProtection=(1.-eyeMasks.x)*(1.-hairMask);
+float upperBand=smoothstep(-.00065,.0010,headY-upperRim)
+ *(1.-smoothstep(.0023,.0058,headY-upperRim))*(1.-smoothstep(1.6754,1.6790,headY));
+float lowerBand=(1.-smoothstep(.00155,.0067,abs(headY-lowerRim)))
+ *smoothstep(-.0006,.0011,lowerRim-headY);
+vec3 relaxedColor=headColor+vec3(1.31,.89,.67)*max(.086-shade,0.)*orbitSpan*upperBand*eyelidProtection*.84;
+vec3 lidTone=relaxedColor*vec3(.966,1.038,1.050);
+relaxedColor=mix(relaxedColor,lidTone,orbitSpan*lowerBand*eyelidProtection*.64);
+float skinMask=smoothstep(.014,.115,relaxedColor.r-relaxedColor.b)*(1.-hairMask)*(1.-eyeMasks.x);
+vec3 skinColor=relaxedColor*starterSkin/(1.+max(starterSkin-1.,vec3(0.))*relaxedColor*.40);
 float seamBlend=1.-smoothstep(.018,.047,neckDepth);
 vec3 seamSkin=vec3(.495,.254,.145)*starterSkin;
 float skinGrain=fract(sin(dot(floor(starterPosition.xy*9800.),vec2(32.41,61.82)))*5678.92)-.5;
 float neckContour=1.-.11*smoothstep(.018,.075,headX)+.024*skinGrain;
 skinColor=mix(skinColor,seamSkin*neckContour,seamBlend);
-diffuseColor.rgb=mix(headColor,skinColor,max(skinMask,seamBlend));
+diffuseColor.rgb=mix(relaxedColor,skinColor,max(skinMask,seamBlend));
 ${starterHairTint}
 
 vec3 irisTint=starterIris*shade/max(.03,dot(starterIris,vec3(.2126,.7152,.0722)));
 diffuseColor.rgb=mix(diffuseColor.rgb,irisTint,eyeMasks.y*starterIrisActive*.85);
 
-${starterGroomingSkin}
+${starterHeroGrooming.skin}
 `).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 normal=normalize(mix(normal,nonPerturbedNormal,seamBlend));
 `);
@@ -302,5 +318,5 @@ normal=normalize(mix(normal,nonPerturbedNormal,seamBlend));
  appearance.irisActive.value = Number(Boolean(eyes));
  appearance.hairActive.value = Number(Boolean(hair && hair !== "#151515"));
  appearance.style.value = starterGroomingStyle(facialHair);
- setStarterGroomingCoat(head,appearance);
+ setStarterGroomingCoat(head,appearance,undefined,1,starterHeroGrooming);
 }
