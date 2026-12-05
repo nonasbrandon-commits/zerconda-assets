@@ -22,7 +22,7 @@ import {addWestWoodsFloor} from "https://nonasbrandon-commits.github.io/zerconda
 import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-snags-v724.js";
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
-import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-source-clothing";
+import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
 import {profileOliveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261205-source-clothing";
 import {hasOliveShirt,hasDenimPants,oliveShirtCredit,denimPantsCredit} from "./profile-clothing-selection.js?v=20261205-source-clothing";
 import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261205-natural-eyes";
@@ -8104,7 +8104,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    draft.hair.color="#151515";
    draft.details.skin=scanSkinBaseline(model);
    draft.details.eyes="";
-   draft.details.facialHair=fourth?"mustache":"full";
+   draft.details.facialHair=fourth?"none":"full";
   }
  }
  gender.onchange=()=>{draft.gender=gender.value;resetCharacter(gender.value==="female"?"resident-0":"reference-hero-v180")};
@@ -8194,7 +8194,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   const isBasic=outfit.id==="starter-clothing"||outfit.native;
   const assetKey=isTop?"topAsset":"bottomAsset";
   const color=isTop?"shirt":"pants";
-  const next={...base,...outfit,native:false,[part]:value,[color]:base[color]};
+  // The supplied garment supplies its own texture. Keep the original skin and shoes below it.
+  const keepNativeTextures=!value&&!uploaded&&outfit.native===true;
+  const next={...base,...outfit,native:keepNativeTextures,[part]:value,[color]:base[color]};
   if(isBasic||uploaded)Object.assign(next,{id:base.id,name:base.name});
   if(value)delete next[assetKey];
   else next[assetKey]=isTop?"olive":"denim";

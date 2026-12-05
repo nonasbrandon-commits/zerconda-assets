@@ -30,6 +30,7 @@ function hasNativeRig(asset) {
 }
 
 const uploadedAvatarPath = /\/assets\/profile-scan-(gangster|beige-tee|beige-knit|casual-confidence)(?:-standing|-refined)?\.glb$/;
+const optionFourAvatarPath = /\/assets\/(?:male-option-4-v762|mobile-male-option-4)\.glb$/;
 const starterPortraitPath = /\/assets\/starter-profile-(anatomy-arms|head)\.glb$/;
 const authoredTextureFields = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'];
 
@@ -59,7 +60,7 @@ function loadAvatarImageElement(blob, limit) {
  }).finally(() => URL.revokeObjectURL(address));
 }
 
-function avatarBitmapLoader(parser, atlasLimit, supportLimit = 1024) {
+function avatarBitmapLoader(parser, atlasLimit, supportLimit = 1024, imageLimits) {
  const loadImageSource = parser.loadImageSource;
  if (typeof loadImageSource !== 'function') return;
  const textureIndex = texture => parser.json.textures?.[texture?.index]?.source;
@@ -70,9 +71,9 @@ function avatarBitmapLoader(parser, atlasLimit, supportLimit = 1024) {
  // The shared world decoder downsizes mobile atlases. Preserve the
  // face-defining color atlas while bounding the supporting maps for this scan.
  parser.loadImageSource = function (sourceIndex, source) {
-  if (!source) return loadImageSource.call(this, sourceIndex, source);
+  if (!source || imageLimits && !imageLimits.has(sourceIndex)) return loadImageSource.call(this, sourceIndex, source);
   const canUseBitmap = source.isImageBitmapLoader && typeof createImageBitmap === 'function';
-  const limit = albedo.has(sourceIndex) ? atlasLimit : emissive.has(sourceIndex) ? 256 : supportLimit;
+  const limit = imageLimits?.get(sourceIndex) ?? (albedo.has(sourceIndex) ? atlasLimit : emissive.has(sourceIndex) ? 256 : supportLimit);
   const scoped = Object.create(source);
   scoped.isImageBitmapLoader = true; // Let GLTFLoader create the texture after the image is exempted.
   scoped.load = function (url, onLoad, _onProgress, onError) {
@@ -117,16 +118,43 @@ function avatarBitmapLoader(parser, atlasLimit, supportLimit = 1024) {
  };
 }
 
-function keepAuthoredAtlases(scene) {
+function keepAuthoredAtlases(scene, include = () => true) {
  scene.traverse(object => {
   if (!object.isMesh) return;
   for (const material of [].concat(object.material || [])) {
+   if (!include(material.userData)) continue;
    for (const name of authoredTextureFields) {
     const texture = material[name];
     if (texture) texture.userData.preserveAuthoredAtlas = true;
    }
   }
  });
+}
+
+function optionFourFace(tags) {
+ return tags?.optionFourExactHead || tags?.optionFourExactNeck;
+}
+
+function optionFourAtlases(parser, portrait, reduced) {
+ const limits = new Map();
+ const support = reduced ? 512 : 1024;
+ const include = (texture, limit) => {
+  const def = parser.json.textures?.[texture?.index];
+  for (const source of [def?.source, def?.extensions?.EXT_texture_webp?.source]) {
+   if (Number.isInteger(source)) limits.set(source, Math.max(limit, limits.get(source) ?? 0));
+  }
+ };
+ for (const material of parser.json.materials ?? []) {
+  const face = optionFourFace(material.extras);
+  if (!face && !material.extras?.optionFourSourceBodyTee) continue;
+  include(material.pbrMetallicRoughness?.baseColorTexture, face && portrait ? 2048 : 1024);
+  include(material.normalTexture, support);
+  include(material.pbrMetallicRoughness?.metallicRoughnessTexture, support);
+  include(material.emissiveTexture, 256);
+ }
+ avatarBitmapLoader(parser, 2048, support, limits);
+ return {name:'ZercondaOptionFourAtlases', afterRoot:asset => keepAuthoredAtlases(asset.scene, tags =>
+  optionFourFace(tags) || tags?.optionFourSourceBodyTee)};
 }
 
 export function loadProfileGarmentAsset(loader, url) {
@@ -151,6 +179,13 @@ export function loadStarterProfilePortraitAsset(loader, url) {
 }
 
 export async function loadProfileAvatarModel(loader, url, runtimeUrl, {profilePortrait = false} = {}) {
+ if (optionFourAvatarPath.test(url.pathname)) {
+  const reduced = globalThis.document?.documentElement.dataset.zercondaMobile === 'true' ||
+   (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ||
+   new URLSearchParams(globalThis.location?.search).get('graphics') === 'low';
+  if (profilePortrait || reduced) loader.register(parser => optionFourAtlases(parser, profilePortrait, reduced));
+  return loader.loadAsync(url.href);
+ }
  if (uploadedAvatarPath.test(url.pathname)) {
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
   loader.register(parser => {
