@@ -9,15 +9,26 @@ export const uploadedProfileCharacters = [
  ["beige-tee", "Beige T-Shirt", "casual-portrait-of-a-man-in-a-beige-t-shirt-dd932052623843d0bf5de660974d84d3"],
  ["beige-knit", "Beige Knit", "casual-beige-knit-look-e92cefa2b26e47dc953cfdd16dbc076b"],
  ["casual-confidence", "Casual Confidence", "casual-confidence-603d1c4ca26b43458a992827579e05da"],
-].map(([name, label, source]) => ({
+].map(([name, label, source], index) => ({
  id: `profile-scan-${name}`,
  label,
- asset: `./assets/profile-scan-${name}.glb`,
+ option: `Male Option ${index + 6}`,
+ asset: `./assets/profile-scan-${name}.glb${name === "gangster" ? "?v=20261205-grounded-shoes" : ""}`,
  source: `https://sketchfab.com/3d-models/${source}`,
 }));
 
 export function uploadedProfileCharacter(id) {
  return uploadedProfileCharacters.find(character => character.id === id);
+}
+
+export function initializeUploadedLook(appearance) {
+ if (!uploadedProfileCharacter(appearance.model) || appearance.outfit?.scanOverrides) return appearance;
+ return {
+  ...appearance,
+  outfit: { ...appearance.outfit, scanOverrides: {} },
+  hair: { ...appearance.hair, style: "original", color: "" },
+  details: { ...appearance.details, eyes: "", skin: "", facialHair: "original" },
+ };
 }
 
 export function uploadedPlayerClips(asset) {
