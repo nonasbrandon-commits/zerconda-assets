@@ -5,14 +5,14 @@ import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v9
 import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js?v=20261205-beard-join';
 import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
-import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-profile-balance';
+import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-wardrobe-fitting';
 import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-shared-stance';
-import { hasOliveShirt, hasDenimPants, oliveShirtCredit, denimPantsCredit } from './profile-clothing-selection.js?v=20261205-source-clothing';
+import { hasLongSleeveShirt, hasDenimPants, longSleeveShirtCredit, denimPantsCredit } from './profile-clothing-selection.js?v=20261205-wardrobe-fitting';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261205-natural-eyes';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261205-natural-eyes';
 import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-refined-faces';
-import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-male-option-looks';
+import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-wardrobe-fitting';
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
   profileModelAssetCredit, starterProfileArmAsset, writeUploadedCharacterCredit,
@@ -375,14 +375,14 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
       poseMaleProfilePortrait(root, { modelId: appearance.model, stanceBaked: Boolean(portraitBody) });
       if (uploaded) fitUploadedProfileStanding(root, uploaded.id);
     }
-    const olive = hasOliveShirt(appearance.outfit);
+    const sleeves = hasLongSleeveShirt(appearance.outfit);
     const denim = hasDenimPants(appearance.outfit);
     let fittedClothing = null;
-    if (olive || denim) {
-      const fitter = await import('./olive-profile-shirt.js?v=20261205-olive-collar').catch(() => null);
+    if (sleeves || denim) {
+      const fitter = await import('./olive-profile-shirt.js?v=20261205-wardrobe-fitting').catch(() => null);
       if (fitter) {
         const [shirt, pants] = await Promise.all([
-          olive ? optional(fitter.profileOliveShirtAsset) : null,
+          sleeves ? optional(fitter.profileLongSleeveShirtAsset) : null,
           denim ? optional(fitter.profileDenimPantsAsset) : null,
         ]);
         if (shirt || pants) {
@@ -600,7 +600,7 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
 
   function renderCredits(fittedClothing) {
     const credits = [profileModelAssetCredit(draft.model)];
-    if (fittedClothing?.shirt) credits.push(oliveShirtCredit);
+    if (fittedClothing?.shirt) credits.push(longSleeveShirtCredit);
     if (fittedClothing?.pants) credits.push(denimPantsCredit);
     const lines = credits.filter(Boolean).map(credit => {
       const line = makeElement('p');

@@ -1,6 +1,6 @@
 import {Matrix4, Quaternion, Vector3} from "three";
 import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-profile-balance";
-import {MALE_PROFILE_STANCE, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-profile-balance";
+import {MALE_PROFILE_STANCE, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-wardrobe-fitting";
 
 function levelShoulders(root,joinedWrist) {
  const bones=[];
@@ -40,7 +40,7 @@ export function poseMaleProfilePortrait(root,{modelId,stanceBaked=false}={}) {
  root.updateWorldMatrix(true,true);
  levelShoulders(root,joinedWrist);
  if(!stanceBaked){
-  const stance=joinedWrist?{...MALE_PROFILE_STANCE,balanceKnees:true,floorLevel:0}:MALE_PROFILE_STANCE;
+  const stance=joinedWrist?{...MALE_PROFILE_STANCE,balanceKnees:true,floorLevel:0,levelSoleRoll:true,alignSoleYaw:true}:MALE_PROFILE_STANCE;
   poseMaleProfileStance({root},stance);
  }
  poseMaleProfileArms(root,{modelId});

@@ -1,8 +1,10 @@
 import {BufferAttribute, MathUtils, SkinnedMesh, Vector3} from "three";
+import {fitProfileDenimHems} from "./profile-denim-fit.js?v=20261205-tailored-denim";
 import {clipStarterSurface} from "./starter-profile-head.js";
 import {setStarterArmOutfit} from "./starter-profile-hands.js?v=20261205-anatomy-arm";
 
 export const profileOliveShirtAsset="./assets/olive-profile-long-sleeve.glb";
+export const profileLongSleeveShirtAsset="./assets/profile-long-sleeve-shirt.glb";
 export const profileDenimPantsAsset="./assets/profile-scan-denim.glb";
 
 const fittedByRoot=new WeakMap();
@@ -11,6 +13,8 @@ const component=["getX","getY","getZ","getW"];
 const names={shirt:"Fitted Olive Long-sleeve Shirt",pants:"Fitted Uploaded Denim Pants"};
 const oldShirts=/^(?:option742_top_(?:tee|long)|Uploaded Wardrobe (?:tee|long|arms))$/;
 const oldPants=/^(?:option742_bottom_(?:jeans|shorts)|Uploaded Wardrobe (?:pants|shorts|legs))$/;
+// These avatars have cuffs baked into their original body meshes.
+const nativeCuffOverlap={classic:.022,"resident-1":.024,"resident-3":.021,"resident-6":.040,"resident-8":.024};
 const roleAliases={pelvis:"pelvis",spine01:"spine",spine02:"spine1",spine03:"spine2",neck01:"neck"};
 
 function role(name) {
@@ -152,6 +156,7 @@ function fittedGarment(body,asset,slot,target,modelId) {
  let donor;
  asset?.scene?.traverse(mesh=>{if(!donor&&mesh.isSkinnedMesh&&mesh.geometry.index)donor=mesh});
  if(!donor)return;
+ const suppliedShirt=slot==="shirt"&&(donor.userData.sourceShirt==="eliascoptere-long-sleeve"||donor.name==="Source_Long_Sleeve_Shirt");
  const source=restRig(donor);
  if(!source)return;
  const sourceSegments=boneSegments(source,slot),targetSegments=boneSegments(target,slot);
@@ -211,8 +216,14 @@ function fittedGarment(body,asset,slot,target,modelId) {
   const y=framePoint(target,sum,local).y;
   if(bodyBlend>.64){hem=Math.min(hem,y);waist=Math.max(waist,y);}
  }
- if(slot==="shirt"&&modelId==="profile-4")fitOptionFourOliveCollar(vertices,target);
- const cuffs=slot==="shirt" ? alignCuffs(body,vertices,indices,weights,target,targetSegments) : null;
+ if(slot==="shirt"&&modelId==="profile-4"&&!suppliedShirt)fitOptionFourOliveCollar(vertices,target);
+ if(slot==="pants")fitProfileDenimHems({body,target,vertices,indices,weights,targetSegments});
+ if(suppliedShirt){
+  if(modelId==="resident-10")fitOptionThreeCrewOpening(vertices,target);
+  if(body.name==="Reference_main_character_v181"||["resident-10","profile-4","profile-5"].includes(modelId))fitLongSleeveUpperArms(body,vertices,indices,weights,target,targetSegments);
+  hem=fitSuppliedShirtHem(body,target,vertices,indices,weights,hem,modelId);
+ }
+ const cuffs=slot==="shirt" ? alignCuffs(body,vertices,indices,weights,target,targetSegments,suppliedShirt,modelId) : null;
  const geometry=donor.geometry.clone();
  geometry.setAttribute("position",new BufferAttribute(vertices,3));
  geometry.setAttribute("skinIndex",new BufferAttribute(indices,4));
@@ -223,13 +234,138 @@ function fittedGarment(body,asset,slot,target,modelId) {
  material.userData.uploadedWardrobeSharedTextures=true;
  const mesh=new SkinnedMesh(geometry,material);
  mesh.name=names[slot];
- mesh.userData.profileScanClothing=slot==="shirt" ? "olive" : "denim";
+ mesh.userData.profileScanClothing=slot==="pants" ? "denim" : suppliedShirt ? "long-sleeve" : "olive";
+ if(suppliedShirt)mesh.userData.profileScanClothingSource="eliascoptere-long-sleeve";
  mesh.userData.uploadedWardrobeSharedTextures=true;
  mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
  mesh.position.copy(body.position);mesh.quaternion.copy(body.quaternion);mesh.scale.copy(body.scale);
  body.parent.add(mesh);
  mesh.bind(body.skeleton,body.bindMatrix);
- return {mesh,asset,hem,waist,geometry,cuffs};
+ return {mesh,asset,hem,waist,geometry,cuffs,suppliedShirt};
+}
+
+function fitLongSleeveUpperArms(body,vertices,indices,weights,rig,segments) {
+ const point=new Vector3(),relative=new Vector3(),local=new Vector3();
+ const {position,skinIndex,skinWeight}=body.geometry.attributes;
+ for(const side of ["l","r"]){
+  const upper=rig.indices.get(side+"upperarm"),lower=rig.indices.get(side+"forearm");
+  const arm=segments.get(side+"upperarm");
+  const sign=side==="l"?1:-1;
+  const shoulder=framePoint(rig,arm.first,new Vector3());
+  const outward=arm.other.clone();
+  if(outward.dot(rig.width)*(side==="l" ? 1 : -1)<0)outward.negate();
+  const nativeOut=[],nativeDepth=[],fittedOut=[],fittedDepth=[];
+  for(let vertex=0;vertex<position.count;vertex++){
+   let influence=0;
+   for(const channel of component)if(skinIndex[channel](vertex)===upper)influence+=skinWeight[channel](vertex);
+   if(influence<.57)continue;
+   relative.fromBufferAttribute(position,vertex).sub(arm.first);
+   const u=relative.dot(arm.axis)/arm.length;
+   if(u<.14||u>.55)continue;
+   nativeOut.push(relative.dot(outward));nativeDepth.push(relative.dot(arm.front));
+  }
+  const upperArm=[];
+  for(let vertex=0;vertex<vertices.length/3;vertex++){
+   let influence=0;
+   for(let slot=0;slot<4;slot++)if(indices[vertex*4+slot]===upper)influence+=weights[vertex*4+slot];
+   let forearm=0;
+   for(let slot=0;slot<4;slot++)if(indices[vertex*4+slot]===lower)forearm+=weights[vertex*4+slot];
+   point.fromArray(vertices,vertex*3);
+   framePoint(rig,point,local);
+   relative.copy(point).sub(arm.first);
+   const u=relative.dot(arm.axis)/arm.length;
+   const shoulderCloth=MathUtils.smoothstep(sign*(local.x-shoulder.x),-.105,-.026)*MathUtils.smoothstep(local.y-shoulder.y,-.105,-.018);
+   if(u<-.45||u>1.22||Math.max(influence,forearm*.61,shoulderCloth)<.07)continue;
+   const width=relative.dot(outward),depth=relative.dot(arm.front);
+   upperArm.push({vertex,u,width,depth,influence:Math.max(influence,forearm*.53,shoulderCloth),shoulderCloth});
+   if(u<.14||u>.55||influence<.57)continue;
+   fittedOut.push(width);fittedDepth.push(depth);
+  }
+  const measure=values=>[percentile(values,.06),percentile(values,.94)];
+  const native=[measure(nativeOut),measure(nativeDepth)],fitted=[measure(fittedOut),measure(fittedDepth)];
+  if(nativeOut.length<12||fittedOut.length<12)continue;
+  // The rig pivots are offset from the visible arm. Center the sleeve on
+  // the measured arm surface before tapering its outer upper-arm contour.
+  const spans=native.map(([lo,hi],i)=>{
+   const [first,last]=fitted[i];
+   const scale=MathUtils.clamp((hi-lo+.022)/Math.max(last-first,.03),i===0?.66:.72,1);
+   const center=(lo+hi)*.5;
+   const estimate=(first+last)*.5;
+   return {scale,center,estimate,outer:hi};
+  });
+  for(const {vertex,u,width,depth,influence,shoulderCloth} of upperArm){
+   const cover=MathUtils.smoothstep(u,-.42,-.073)*(1-MathUtils.smoothstep(u,.63,1.22))*MathUtils.smoothstep(influence,.045,.60);
+   if(cover<.001)continue;
+   const [across,fore]=spans;
+   const widthDelta=MathUtils.clamp(across.center+(width-across.estimate)*across.scale-width,-.058,.011)*cover;
+   const upperArm=MathUtils.smoothstep(u,.04,.23)*(1-MathUtils.smoothstep(u,.57,.84))*MathUtils.smoothstep(influence,.20,.71);
+   const excess=MathUtils.clamp(width+widthDelta-across.outer-.014,0,.044);
+   const radiusDelta=widthDelta-excess*.60*upperArm;
+   const shoulderDrop=shoulderCloth*.014*(1-MathUtils.smoothstep(u,.1,.45));
+   const depthDelta=fore.center+(depth-fore.estimate)*fore.scale-depth;
+   point.fromArray(vertices,vertex*3)
+    .addScaledVector(outward,radiusDelta)
+    .addScaledVector(arm.front,MathUtils.clamp(depthDelta,-.032,.040)*cover)
+    .addScaledVector(rig.up,-shoulderDrop*cover)
+    .toArray(vertices,vertex*3);
+  }
+ }
+}
+
+function waistRole(role) {
+ return role==="pelvis"||role==="spine"||role==="spine1"||role==="spine2";
+}
+
+function fitSuppliedShirtHem(body,rig,vertices,indices,weights,hem,modelId) {
+ if(!Number.isFinite(hem))return hem;
+ const point=new Vector3(),local=new Vector3();
+ let drop=modelId==="profile-4" ? .026 : 0;
+ if(modelId?.startsWith("profile-scan-")){
+  const {position,skinIndex,skinWeight}=body.geometry.attributes;
+  const waistband=[];
+  for(const vertex of new Set(body.geometry.index.array)){
+   framePoint(rig,point.fromBufferAttribute(position,vertex),local);
+   if(local.y<-.42||local.y>.125||Math.abs(local.x)>.186)continue;
+   let support=0;
+   for(const channel of component)if(waistRole(rig.boneRoles[skinIndex[channel](vertex)]))support+=skinWeight[channel](vertex);
+   if(support>.19)waistband.push(local.y);
+  }
+  const edge=percentile(waistband,.96);
+  if(waistband.length>15)drop=MathUtils.clamp(hem-edge+.032,0,.145);
+  // This scan's original pants slope down at the front under the folded hem.
+  if(modelId==="profile-scan-gangster")drop=Math.max(drop,.079);
+ }
+ for(let vertex=0;vertex<vertices.length/3;vertex++){
+  let pelvis=0;
+  for(let slot=0;slot<4;slot++)if(waistRole(rig.boneRoles[indices[vertex*4+slot]]))pelvis+=weights[vertex*4+slot];
+  if(pelvis<.50)continue;
+  point.fromArray(vertices,vertex*3);
+  framePoint(rig,point,local);
+  const ease=(1-MathUtils.smoothstep(local.y,hem+.014,hem+(modelId==="profile-4"?.239:.157)))*MathUtils.smoothstep(pelvis,.50,.90);
+  if(ease<.001)continue;
+  point.addScaledVector(rig.up,-drop*ease)
+   .addScaledVector(rig.width,local.x*(modelId==="profile-4"?.217:.090)*ease)
+   .addScaledVector(rig.forward,local.z*(modelId==="profile-4"?.126:.071)*ease);
+  point.toArray(vertices,vertex*3);
+ }
+ return hem-drop;
+}
+
+function fitOptionThreeCrewOpening(vertices,rig) {
+ const joint=rig.points.get("neck");
+ if(!joint)return;
+ const neck=framePoint(rig,joint,new Vector3());
+ const point=new Vector3(),local=new Vector3();
+ for(let vertex=0;vertex<vertices.length/3;vertex++){
+  point.fromArray(vertices,vertex*3);
+  framePoint(rig,point,local);
+  const across=local.x-neck.x;
+  const radius=Math.hypot(across,local.z-neck.z);
+  const rim=MathUtils.smoothstep(local.y,neck.y-.145,neck.y-.031)*(1-MathUtils.smoothstep(radius,.099,.207));
+  if(rim<.001)continue;
+  point.addScaledVector(rig.up,.030*rim)
+   .addScaledVector(rig.width,-across*.33*rim).toArray(vertices,vertex*3);
+ }
 }
 
 function fitOptionFourOliveCollar(vertices,rig) {
@@ -255,7 +391,7 @@ function fitOptionFourOliveCollar(vertices,rig) {
  }
 }
 
-function wristCenter(body,rig,segment,side) {
+function wristSection(body,rig,segment,side) {
  const {position,skinIndex,skinWeight}=body.geometry.attributes;
  const wrist=segment.first.clone().addScaledVector(segment.axis,segment.length);
  const point=new Vector3();
@@ -271,16 +407,19 @@ function wristCenter(body,rig,segment,side) {
   if(point.length()>.105||Math.abs(point.dot(segment.axis))>.041)continue;
   front.push(point.dot(segment.front));across.push(point.dot(segment.other));
  }
- return wrist.addScaledVector(segment.front,sectionCenter(front)).addScaledVector(segment.other,sectionCenter(across));
+ const center=wrist.addScaledVector(segment.front,sectionCenter(front)).addScaledVector(segment.other,sectionCenter(across));
+ const opening=ring=>ring.length>8?MathUtils.clamp((percentile(ring,.91)-percentile(ring,.09))*.5+.011,.027,.071):.042;
+ return {center,depth:opening(front),width:opening(across)};
 }
 
 function sectionCenter(values) {
  return (percentile(values,.09)+percentile(values,.91))*.5;
 }
 
-function alignCuffs(body,vertices,indices,weights,rig,segments) {
+function alignCuffs(body,vertices,indices,weights,rig,segments,tailored,modelId) {
  const cuffs={};
  const relative=new Vector3();
+ const overlap=nativeCuffOverlap[modelId]??0;
  for(const side of ["l","r"]){
   const segment=segments.get(side+"forearm");
   const forearm=rig.indices.get(side+"forearm"),hand=rig.indices.get(side+"hand");
@@ -308,7 +447,7 @@ function alignCuffs(body,vertices,indices,weights,rig,segments) {
   // Preserve the donor's folds, but fit its two original sleeve lengths to
   // the destination wrists, including their offset from the rig pivots.
   const terminal=percentile(tips,.65);
-  const shift=MathUtils.clamp(.016-terminal,-.026,.210);
+  const shift=MathUtils.clamp((tailored ? .006+overlap : .016)-terminal,-.026,.210);
   const measuredEnd=segment.length+terminal;
   const front=[],across=[];
   for(const {vertex,depth} of sleeve){
@@ -316,14 +455,26 @@ function alignCuffs(body,vertices,indices,weights,rig,segments) {
    relative.fromArray(vertices,vertex*3).sub(segment.first);
    front.push(relative.dot(segment.front));across.push(relative.dot(segment.other));
   }
-  const offset=wristCenter(body,rig,segment,side).sub(segment.first)
+  const wrist=wristSection(body,rig,segment,side);
+  const centerDepth=sectionCenter(front),centerWidth=sectionCenter(across);
+  const offset=wrist.center.sub(segment.first)
    .addScaledVector(segment.axis,-segment.length)
-   .addScaledVector(segment.front,-sectionCenter(front))
-   .addScaledVector(segment.other,-sectionCenter(across))
+   .addScaledVector(segment.front,-centerDepth)
+   .addScaledVector(segment.other,-centerWidth)
    .clampLength(0,.072).addScaledVector(segment.axis,shift);
   for(const {vertex,depth} of sleeve){
    const amount=MathUtils.smoothstep(depth,Math.max(segment.length*.13,measuredEnd-.145),measuredEnd-.011);
-   relative.fromArray(vertices,vertex*3).addScaledVector(offset,amount).toArray(vertices,vertex*3);
+   relative.fromArray(vertices,vertex*3).sub(segment.first);
+   if(tailored){
+    const depthRadius=relative.dot(segment.front)-centerDepth;
+    const widthRadius=relative.dot(segment.other)-centerWidth;
+    const allowance=overlap ? .008 : 0;
+    const opening=Math.hypot(depthRadius/(wrist.depth+allowance),widthRadius/(wrist.width+allowance));
+    const ease=MathUtils.smoothstep(depth,measuredEnd-.078,measuredEnd-.006);
+    const reduction=opening>1 ? .77*ease*(1-1/opening) : 0;
+    relative.addScaledVector(segment.front,-depthRadius*reduction).addScaledVector(segment.other,-widthRadius*reduction);
+   }
+   relative.add(segment.first).addScaledVector(offset,amount).toArray(vertices,vertex*3);
   }
   cuffs[side]=MathUtils.clamp(percentile(tips,.15)+shift-.048,-.120,-.043);
  }
@@ -373,7 +524,9 @@ function maskOriginalBody(state,shirt,pants,modelId) {
  if(!shirt&&!pants)return;
  const original=body.geometry;
  const {position,skinIndex,skinWeight,profileRestFace}=original.attributes;
- const separateNeck=shirt&&modelId==="profile-4"&&profileRestFace;
+ const separateNeck=shirt&&(modelId==="profile-4"||shirt.suppliedShirt&&modelId==="profile-5")&&profileRestFace;
+ const originalCollar=shirt?.suppliedShirt&&modelId==="resident-10"&&profileRestFace;
+ const hideNativeCuffs=shirt?.suppliedShirt&&Boolean(nativeCuffOverlap[modelId]);
  const point=new Vector3(), local=new Vector3(), relative=new Vector3();
  const neck=rig.points.get("neck")??rig.points.get("spine2");
  const collar=framePoint(rig,neck,new Vector3());
@@ -392,13 +545,17 @@ function maskOriginalBody(state,shirt,pants,modelId) {
    if(/^[lr](?:clavicle|upperarm|forearm|hand|finger)/.test(key)||/^clavicle[lr]$/.test(key))arm+=skinWeight[channel](vertex);
    if(/^[lr](?:hand|finger)/.test(key)||/^(?:thumb|index|middle|ring|pinky)\d+[lr]$/.test(key))handWeight+=skinWeight[channel](vertex);
   }
-  let beyondCuff=false;
+  let beyondCuff=false,nativeCuffCut=-.10;
   const armCut=cuffs.reduce((cut,{side,segment})=>{
    relative.copy(point).sub(segment.first);
    const depth=relative.dot(segment.axis);
    const radius=relative.addScaledVector(segment.axis,-depth).length();
    if(depth<-.12||radius>.145)return cut;
    if(depth>segment.length-.020 && depth<segment.length+.17)beyondCuff=true;
+   if(hideNativeCuffs){
+    const underSleeve=Math.min(depth-segment.length*.63,segment.length+.004-depth,.099-radius,(arm-.24)*.10);
+    nativeCuffCut=Math.max(nativeCuffCut,underSleeve);
+   }
    return Math.max(cut,Math.min(segment.length+(shirt?.cuffs?.[side]??-.024)-depth,(arm-.18)*.09));
   },-.10);
   const upperCut=shoulders.reduce((cut,segment)=>{
@@ -414,14 +571,44 @@ function maskOriginalBody(state,shirt,pants,modelId) {
    .47*rig.height-Math.abs(local.x));
   // The separately fitted scan already supplies the neck. Hide the old body
   // rim exposed by the wider Olive collar and leave all head meshes intact.
+  let keepNeck=false;
   const neckline=separateNeck?Math.min(profileRestFace.getY(vertex)-1.373,.142-Math.abs(profileRestFace.getX(vertex))):-.10;
+  if(originalCollar){
+   const height=profileRestFace.getY(vertex);
+   const across=Math.abs(profileRestFace.getX(vertex));
+   keepNeck=height>1.394&&across<.179;
+  }
   const hand=handWeight>.28 || beyondCuff&&arm>.40;
-  const shirtCut=shirt&&!hand?Math.max(armCut,upperCut,torsoCut,neckline):-.10;
+  const shirtCut=shirt&&!hand&&!keepNeck?Math.max(armCut,upperCut,torsoCut,neckline):-.10;
   const pantsCut=pants&&!hand&&arm<.48 ? Math.min((pants.waist??.06)-.015-local.y,local.y-footHeight-.018) : -.10;
-  distances[vertex]=Math.max(shirtCut,pantsCut);
+  distances[vertex]=Math.max(shirtCut,pantsCut,nativeCuffCut);
  }
  const clipped=clipGarmentSurface(original,distances,12);
- if(clipped){body.geometry=clipped;state.original=original;state.mask=clipped;}
+ if(clipped){
+  if(originalCollar)tuckModularNeckRim(clipped,rig);
+  body.geometry=clipped;state.original=original;state.mask=clipped;
+ }
+}
+
+function tuckModularNeckRim(geometry,rig) {
+ // Preserve the torso connection on Option 3's fused skin. Its old crew
+ // rim moves below the fitted opening while the neck itself stays in place.
+ const {position,profileRestFace}=geometry.attributes;
+ const point=new Vector3();
+ for(let vertex=0;vertex<position.count;vertex++){
+  const x=profileRestFace.getX(vertex),y=profileRestFace.getY(vertex);
+  const shoulder=MathUtils.smoothstep(Math.abs(x),.055,.103);
+  const nearRim=MathUtils.smoothstep(y,1.383,1.424)*(1-MathUtils.smoothstep(y,1.474,1.500));
+  const tuck=shoulder*nearRim;
+  if(tuck<.001)continue;
+  const front=MathUtils.smoothstep(profileRestFace.getZ(vertex),.008,.095);
+  const extraWidth=Math.max(Math.abs(x)-.049,0);
+  point.fromBufferAttribute(position,vertex).addScaledVector(rig.up,-(.024+.044*front)*tuck)
+   .addScaledVector(rig.width,-Math.sign(x)*extraWidth*(1.02+.15*front)*nearRim);
+  position.setXYZ(vertex,point.x,point.y,point.z);
+ }
+ position.needsUpdate=true;
+ geometry.computeBoundingSphere();
 }
 
 function resetMask(state) {
