@@ -5,9 +5,9 @@ import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v9
 import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js?v=20261205-beard-join';
 import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
-import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-wardrobe-fitting';
-import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-shared-stance';
-import { hasLongSleeveShirt, hasDenimPants, longSleeveShirtCredit, denimPantsCredit } from './profile-clothing-selection.js?v=20261205-wardrobe-fitting';
+import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-hero-portrait';
+import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-hero-portrait';
+import { hasLongSleeveShirt, hasDenimPants, longSleeveShirtCredit, denimPantsCredit, modularProfileBodyMask } from './profile-clothing-selection.js?v=20261205-wardrobe-tailoring';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261205-natural-eyes';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261205-natural-eyes';
@@ -15,8 +15,8 @@ import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-re
 import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-wardrobe-hand';
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
-  profileModelAssetCredit, starterProfileArmAsset, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261205-refined-faces';
+  starterProfileArmAsset, writeUploadedCharacterCredit,
+} from './uploaded-profile-characters.js?v=20261205-asset-attribution';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const wornItemsKey = 'zerconda-worn-items-v1';
@@ -205,7 +205,7 @@ function moveSkinnedVertices(mesh, patch) {
 function fitScannedOutfit(root, state) {
   const top = state.outfit.tee === false ? 'long' : 'tee';
   const bottom = state.outfit.shorts ? 'shorts' : 'jeans';
-  const mask = 1 | (top === 'long' ? 512 : 8) | (bottom === 'shorts' ? 256 : 2);
+  const mask = modularProfileBodyMask(state.outfit, state.model);
   const useSource = state.model === 'profile-4';
   if (useSource) fitOptionFourCrewNeck(root, moveSkinnedVertices);
   root.updateMatrixWorld(true);
@@ -372,14 +372,14 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     actions.idle?.play();
     mixer.update(.2);
     if (portrait && preset[3] !== 'woman') {
-      poseMaleProfilePortrait(root, { modelId: appearance.model, stanceBaked: Boolean(portraitBody) });
+      poseMaleProfilePortrait(root, { modelId: appearance.model });
       if (uploaded) fitUploadedProfileStanding(root, uploaded.id);
     }
     const sleeves = hasLongSleeveShirt(appearance.outfit);
     const denim = hasDenimPants(appearance.outfit);
     let fittedClothing = null;
     if (sleeves || denim) {
-      const fitter = await import('./olive-profile-shirt.js?v=20261205-wardrobe-fitting').catch(() => null);
+      const fitter = await import('./olive-profile-shirt.js?v=20261205-wardrobe-tailoring').catch(() => null);
       if (fitter) {
         const [shirt, pants] = await Promise.all([
           sleeves ? optional(fitter.profileLongSleeveShirtAsset) : null,
@@ -599,7 +599,7 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
   }
 
   function renderCredits(fittedClothing) {
-    const credits = [profileModelAssetCredit(draft.model)];
+    const credits = [uploadedProfileCharacter(draft.model)];
     if (fittedClothing?.shirt) credits.push(longSleeveShirtCredit);
     if (fittedClothing?.pants) credits.push(denimPantsCredit);
     const lines = credits.filter(Boolean).map(credit => {

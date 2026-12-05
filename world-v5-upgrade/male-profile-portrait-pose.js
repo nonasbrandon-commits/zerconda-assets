@@ -1,6 +1,65 @@
 import {Matrix4, Quaternion, Vector3} from "three";
-import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-profile-balance";
-import {MALE_PROFILE_STANCE, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-wardrobe-fitting";
+import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-hero-portrait";
+import {alignMaleProfileFootwear, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-hero-portrait";
+
+export {alignMaleProfileFootwear};
+
+const referenceStance={
+ ankleSpacing:.180, toeOut:[0,0], stagger:0, forwardBias:.010,
+ balanceKnees:true, levelSoleRoll:true, alignSoleYaw:true,
+};
+
+// The scan meshes have baked facial asymmetry in their original bind pose.
+// The actual eye line corrects yaw and roll without reshaping the face.
+const faceAcross=new Map([
+ ["profile-scan-gangster",[.075,.002,-.002]],
+ ["profile-scan-beige-tee",[.0684,0,.0021]],
+ ["profile-scan-beige-knit",[.068,0,-.010]],
+ ["profile-scan-casual-confidence",[.0774,.004,-.0108]],
+]);
+
+function applyWorldRotation(bone, rotation) {
+ const inverse=bone.parent.getWorldQuaternion(new Quaternion()).invert();
+ bone.quaternion.copy(inverse.multiply(rotation));
+ bone.updateWorldMatrix(false,true);
+}
+
+function facePose(root, modelId) {
+ let head,bindRotation;
+ root.traverseVisible(mesh=>{
+  if(head||!mesh.isSkinnedMesh)return;
+  const index=mesh.skeleton.bones.findIndex(bone=>/(?:[ _]head|^head)$/i.test(bone.name));
+  if(index<0)return;
+  head=mesh.skeleton.bones[index];
+  const bind=mesh.skeleton.boneInverses[index].clone().invert();
+  bindRotation=new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(bind));
+ });
+ if(!head?.parent||!bindRotation)return;
+ if(modelId==='reference-hero-v180'||modelId==='classic'){
+  // Their tuned standing idle supplies the straight-ahead face pitch.
+  return {head,target:head.getWorldQuaternion(new Quaternion())};
+ }
+ const facing=root.getWorldQuaternion(new Quaternion());
+ const eyes=faceAcross.get(modelId);
+ if(eyes){
+  const width=new Vector3(...eyes).normalize();
+  facing.multiply(new Quaternion().setFromUnitVectors(width,new Vector3(1,0,0)));
+ }
+ return {head,target:facing.multiply(bindRotation)};
+}
+
+function faceForward(pose) {
+ if(!pose)return;
+ const {head,target}=pose;
+ const neck=head.parent;
+ const carriesShoulders=neck.children.some(bone=>/clavicle|upperarm/i.test(bone.name));
+ if(neck.isBone&&neck.parent&&/[ _]neck$/i.test(neck.name)&&!carriesShoulders){
+  const adjustment=target.clone().multiply(head.getWorldQuaternion(new Quaternion()).invert());
+  const neckPart=new Quaternion().slerp(adjustment,.34);
+  applyWorldRotation(neck,neckPart.multiply(neck.getWorldQuaternion(new Quaternion())));
+ }
+ applyWorldRotation(head,target);
+}
 
 function levelShoulders(root,joinedWrist) {
  const bones=[];
@@ -17,8 +76,8 @@ function levelShoulders(root,joinedWrist) {
  const rightShoulder=right.getWorldPosition(new Vector3());
  const center=leftShoulder.clone().lerp(rightShoulder,.5);
  if(head)center.lerp(head.getWorldPosition(new Vector3()),.65);
- const up=center.sub(pivot.getWorldPosition(new Vector3())).normalize();
- const across=leftShoulder.sub(rightShoulder).projectOnPlane(up).normalize();
+ const across=leftShoulder.sub(rightShoulder).normalize();
+ const up=center.sub(pivot.getWorldPosition(new Vector3())).projectOnPlane(across).normalize();
  if(up.lengthSq()<.9||across.lengthSq()<.9)return;
 
  const forward=across.clone().cross(up);
@@ -35,13 +94,13 @@ function levelShoulders(root,joinedWrist) {
  }
 }
 
-export function poseMaleProfilePortrait(root,{modelId,stanceBaked=false}={}) {
+export function poseMaleProfilePortrait(root,{modelId}={}) {
  const joinedWrist=modelId==="profile-scan-casual-confidence";
  root.updateWorldMatrix(true,true);
+ const headPose=facePose(root,modelId);
  levelShoulders(root,joinedWrist);
- if(!stanceBaked){
-  const stance=joinedWrist?{...MALE_PROFILE_STANCE,balanceKnees:true,floorLevel:0,levelSoleRoll:true,alignSoleYaw:true}:MALE_PROFILE_STANCE;
-  poseMaleProfileStance({root},stance);
- }
+ const stance=joinedWrist?{...referenceStance,floorLevel:0}:referenceStance;
+ poseMaleProfileStance({root},stance);
+ faceForward(headPose);
  poseMaleProfileArms(root,{modelId});
 }

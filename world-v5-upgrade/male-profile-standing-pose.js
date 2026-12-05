@@ -100,7 +100,7 @@ function soleYaw(points,sagittal,rear,length,axis,up,modelHeight) {
  const heel=center(.07,.30),forefoot=center(.73,.95);
  if(!heel||!forefoot)return 0;
  const angle=Math.atan2(forefoot[1]-heel[1],forefoot[0]-heel[0]);
- return Math.abs(angle)>MathUtils.degToRad(12)?MathUtils.clamp(angle,-.56,.56):0;
+ return Math.abs(angle)>MathUtils.degToRad(2)?MathUtils.clamp(angle,-.76,.76):0;
 }
 
 function groundFoot(leg,points,forward,up,modelHeight,levelSoleRoll,alignSoleYaw) {
@@ -127,7 +127,7 @@ function groundFoot(leg,points,forward,up,modelHeight,levelSoleRoll,alignSoleYaw
   const heel=floorBand(.17,.35), ball=floorBand(.61,.79);
   const rise=lowerSurface(ball,.05)-lowerSurface(heel,.05);
   if(Math.abs(rise)>modelHeight*.0032) {
-   const pitch=MathUtils.clamp(Math.atan2(rise,length*.44),-.12,.12);
+   const pitch=MathUtils.clamp(Math.atan2(rise,length*.44),-.22,.22);
    shell.premultiply(new Quaternion().setFromAxisAngle(new Vector3().crossVectors(up,axis).normalize(),pitch));
   }
  }
@@ -170,13 +170,7 @@ function balanceKnee(leg,modelHeight) {
 }
 
 
-export function poseMaleProfileStance(model, {
- ankleSpacing=MALE_PROFILE_STANCE.ankleSpacing, toeOut=MALE_PROFILE_STANCE.toeOut,
- stagger=MALE_PROFILE_STANCE.stagger, forwardBias=MALE_PROFILE_STANCE.forwardBias, lateralBias=0, modelHeight=1.86,
- balanceKnees=false, floorLevel, levelSoleRoll=false, alignSoleYaw=false,
-}={}) {
- const root=model.root;
- root.updateWorldMatrix(true,true);
+function profileLegs(root) {
  const bones=[];
  root.traverse(bone=>{if(bone.isBone)bones.push(bone)});
  const legs=["L","R"].map((side,index)=>{
@@ -191,7 +185,81 @@ export function poseMaleProfileStance(model, {
   return {thigh,calf,foot,toe,ankle,hip,upper:hip.distanceTo(knee),lower:knee.distanceTo(ankle),
    sign:index===0?1:-1,footRotation:foot.getWorldQuaternion(new Quaternion())};
  });
- if(legs.some(leg=>!leg||leg.upper<.08||leg.lower<.08))return false;
+ return legs.every(leg=>leg&&leg.upper>=.08&&leg.lower>=.08)?legs:null;
+}
+
+function aimFootFacing(leg, forward, up, angle) {
+ const direction=leg.toeDirection;
+ if(direction.lengthSq()<.0001)direction.copy(forward);
+ const desired=forward.clone().applyAxisAngle(up,angle);
+ const turn=Math.atan2(up.dot(new Vector3().crossVectors(direction,desired)),direction.dot(desired));
+ leg.footRotation.premultiply(new Quaternion().setFromAxisAngle(up,turn));
+ return desired;
+}
+
+// The shoe shell can have a different direction from its toe bone. The last
+// yaw correction uses the actual lower silhouette after leg posing.
+function alignShoeSilhouettes(root, legs, forward, up, height) {
+ const across=new Vector3().crossVectors(up,forward);
+ const soles=sampleFeet(root,legs,height);
+ let moved=false;
+ for(const [i,points] of soles.entries()) {
+  if(points.length<20)continue;
+  const floor=lowerSurface(points.map(point=>point.y),.015);
+  const low=points.filter(point=>point.y<floor+height*.0114);
+  if(low.length<20)continue;
+  const depth=low.map(point=>point.dot(forward));
+  const rear=lowerSurface(depth.slice(),.10);
+  const front=lowerSurface(depth.slice(),.91);
+  const length=front-rear;
+  if(length<height*.059)continue;
+  const heel=low.filter((_,index)=>depth[index]<rear+length*.27);
+  const toe=low.filter((_,index)=>depth[index]>rear+length*.67);
+  if(heel.length<8||toe.length<8)continue;
+  const center=(band,axis)=>lowerSurface(band.map(point=>point.dot(axis)),.5);
+  const yaw=Math.atan2(center(toe,across)-center(heel,across),center(toe,forward)-center(heel,forward));
+  if(Math.abs(yaw)<MathUtils.degToRad(.5))continue;
+  rotateInWorld(legs[i].foot,new Quaternion().setFromAxisAngle(up,MathUtils.clamp(-yaw,-.44,.44)));
+  moved=true;
+ }
+ return moved;
+}
+
+function settleShoeHeading(root, legs, forward, up, height) {
+ // Re-sample after a turn because part of the upper may blend into the shin.
+ if(alignShoeSilhouettes(root,legs,forward,up,height))alignShoeSilhouettes(root,legs,forward,up,height);
+}
+
+/** Update just the visible footwear after a Profile wardrobe replacement. */
+export function alignMaleProfileFootwear(root,modelHeight=1.86) {
+ root.updateWorldMatrix(true,true);
+ const legs=profileLegs(root);
+ if(!legs)return false;
+ const forward=new Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new Quaternion()));
+ const up=new Vector3(0,1,0);
+ const feet=sampleFeet(root,legs,modelHeight);
+ for(const [index,leg] of legs.entries()) {
+  if(!feet[index].length)continue;
+  groundFoot(leg,feet[index],forward,up,modelHeight,true,true);
+  aimFootFacing(leg,forward,up,0);
+  const parent=leg.foot.parent.getWorldQuaternion(new Quaternion());
+  leg.foot.quaternion.copy(parent.invert().multiply(leg.footRotation));
+  leg.foot.updateWorldMatrix(false,true);
+ }
+ settleShoeHeading(root,legs,forward,up,modelHeight);
+ return true;
+}
+
+
+export function poseMaleProfileStance(model, {
+ ankleSpacing=MALE_PROFILE_STANCE.ankleSpacing, toeOut=MALE_PROFILE_STANCE.toeOut,
+ stagger=MALE_PROFILE_STANCE.stagger, forwardBias=MALE_PROFILE_STANCE.forwardBias, lateralBias=0, modelHeight=1.86,
+ balanceKnees=false, floorLevel, levelSoleRoll=false, alignSoleYaw=false,
+}={}) {
+ const root=model.root;
+ root.updateWorldMatrix(true,true);
+ const legs=profileLegs(root);
+ if(!legs)return false;
 
  const rootRotation=root.getWorldQuaternion(new Quaternion());
  const forward=new Vector3(0,0,1).applyQuaternion(rootRotation);
@@ -228,13 +296,10 @@ export function poseMaleProfileStance(model, {
  }
  for(const [index,leg] of legs.entries()){
   if(balanceKnees)balanceKnee(leg,modelHeight);
-  const direction=leg.toeDirection;
-  if(direction.lengthSq()<.0001)direction.copy(forward);
-  const desired=forward.clone().applyAxisAngle(up,MathUtils.degToRad(toeOut[index]));
-  const turn=Math.atan2(up.dot(new Vector3().crossVectors(direction,desired)),direction.dot(desired));
-  leg.footRotation.premultiply(new Quaternion().setFromAxisAngle(up,turn));
+  const desired=aimFootFacing(leg,forward,up,MathUtils.degToRad(toeOut[index]));
   solveLeg(leg,leg.target,desired);
  }
+ if(alignSoleYaw)settleShoeHeading(root,legs,forward,up,modelHeight);
  root.updateWorldMatrix(true,true);
  return true;
 }

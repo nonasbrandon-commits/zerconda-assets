@@ -2,8 +2,8 @@ import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-obje
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
- uploadedProfileCharacters,uploadedProfileCharacter,initializeUploadedLook,uploadedPlayerClips,profileModelAssetCredit,starterProfileArmAsset,writeUploadedCharacterCredit,
-} from "./uploaded-profile-characters.js?v=20261205-refined-faces";
+ uploadedProfileCharacters,uploadedProfileCharacter,initializeUploadedLook,uploadedPlayerClips,starterProfileArmAsset,writeUploadedCharacterCredit,
+} from "./uploaded-profile-characters.js?v=20261205-asset-attribution";
 import {setUploadedProfileFace} from "./uploaded-profile-face.js?v=20261205-refined-faces";
 import {uploadedWardrobeAsset,prepareUploadedWardrobe,setUploadedWardrobe,disposeUploadedWardrobe} from "./uploaded-profile-wardrobe.js?v=20261205-wardrobe-hand";
 import {createCharacterViews} from "./character-views.js?v=20261205-first-person";
@@ -11,8 +11,8 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait} from "./male-profile-portrait-pose.js?v=20261205-wardrobe-fitting";
-import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-shared-stance";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261205-hero-portrait";
+import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
 import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261205-relaxed-reference";
@@ -26,8 +26,8 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261205-wardrobe-fitting";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit} from "./profile-clothing-selection.js?v=20261205-wardrobe-fitting";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261205-wardrobe-tailoring";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask} from "./profile-clothing-selection.js?v=20261205-wardrobe-tailoring";
 import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261205-natural-eyes";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
@@ -4620,10 +4620,10 @@ function tintOptionThreeMaterial(material,color,gain=1){
  if(/^#[\da-f]{6}$/i.test(color||""))material.color.set(color).multiplyScalar(gain);
  else if(material.userData.optionThreeDefault)material.color.fromArray(material.userData.optionThreeDefault);
 }
-function setOptionThreeOutfit(root,outfit){
+function setOptionThreeOutfit(root,outfit,modelId){
  const top=outfit.tee===false?"long":"tee";
  const bottom=outfit.shorts?"shorts":"jeans";
- const mask=1|(top==="long"?512:8)|(bottom==="shorts"?256:2);
+ const mask=modularProfileBodyMask(outfit,modelId);
  root.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
   const name=mesh.name;
@@ -4751,7 +4751,6 @@ function Va({shirt:e=4096941,pants:t=11769192,onReady:o=()=>{},modelFile:n=null,
   if(!standing)return load(original);
   return load(standing).then(asset=>{
    uploadedPlayerClips(asset);
-   i.userData.profileStanceBaked=true;
    return asset;
   }).catch(error=>{
    console.warn("The standing portrait asset could not load.",error);
@@ -4814,7 +4813,7 @@ function Va({shirt:e=4096941,pants:t=11769192,onReady:o=()=>{},modelFile:n=null,
   }).catch(error=>{wardrobeFailed=true;console.warn("Uploaded character outfit failed to load",error);return false})
    .finally(()=>{wardrobeReady=null});
  }
- let s=null,l=null,c=[],d=null,u=null,p,h,f=[],m=null,g=!1,w={shirt:e,pants:t,...a,hat:"none"},M=[];function y(){for(let S of M)S.parent?.remove(S),S.traverse(C=>{C.geometry?.dispose(),C.material&&!Array.isArray(C.material)&&C.material.dispose()});M=[]}function b(){if(!g)return;if(!useUploadedAvatar)restoreProfileScanBody(i);if(useOpenAvatar)setOptionThreeOutfit(i,w);else {
+ let s=null,l=null,c=[],d=null,u=null,p,h,f=[],m=null,g=!1,w={shirt:e,pants:t,...a,hat:"none"},M=[];function y(){for(let S of M)S.parent?.remove(S),S.traverse(C=>{C.geometry?.dispose(),C.material&&!Array.isArray(C.material)&&C.material.dispose()});M=[]}function b(){if(!g)return;if(!useUploadedAvatar)restoreProfileScanBody(i);if(useOpenAvatar)setOptionThreeOutfit(i,w,profileModelId);else {
   if(!useUploadedAvatar)i.traverse(P=>{P.isMesh&&P.userData.wardrobeBase&&(w.native?P.material=P.userData.wardrobeBase:ND(P,w.shirt,w.pants,w))});
   y();i.updateMatrixWorld(!0);
  }let S=P=>new ue({color:P,roughness:.55}),C=S(1516843),R=S(w.accessoryColor||9398853),A=S(12755306);function H(P,G,B,_,D,L){let O=new oe(G,B);return O.position.set(_,D,L),O.castShadow=!0,P.add(O),O}function k(P,G){i.add(P),i.updateMatrixWorld(!0),G?.attach(P),M.push(P)}let I=f.find(P=>/Head$/i.test(P.name)),z=Od(i,I);const cap=createWindowCap(w);if(cap&&I){cap.position.set(z.point.x,z.top-.088,z.point.z);k(cap,I);}if(w.glasses){let P=kd(w.sunglassesStyle||"wayfarer");d&&I?(I.add(P),P.matrix.copy(d),P.matrix.decompose(P.position,P.quaternion,P.scale),M.push(P)):(P.position.set(z.point.x,z.top-.148,z.point.z+.117),k(P,I))}if(w.bag&&w.bag!=="none"){let P=new pe,G=w.bag==="purse"?-.31:.22,B=w.bag==="purse"?.78:.92;H(P,new _t(.23,.21,.1,3,.025),R,G,B,.08),H(P,new Ze(.04,.03,.012),A,G,B+.02,.14);let _=H(P,new Gt(.08,.012,8,20,Math.PI),R,G,B+.11,.08);if(w.bag==="crossbody"){let D=H(P,new Ze(.025,.72,.025),R,.03,1.28,.13);D.rotation.z=.5}k(P,w.bag==="purse"?f.find(D=>/L_Hand$|L Hand$/.test(D.name)):f.find(D=>/Spine1$/.test(D.name)))}l&&s?.apply(l);if(reconstructedHead)setStarterArmOutfit(i,w);if(useUploadedAvatar)applyUploadedLook();else applySuppliedClothing()}let x=[],E=new W,T=new W,v={root:i,poseBasketball(S={}){if(g){i.updateMatrixWorld(!0);for(let C of["L","R"]){let R=S[C];if(!R)continue;let A=Y=>f.find(j=>j.name.endsWith(C+"_"+Y)||j.name.endsWith(C+" "+Y)),H=A("UpperArm"),k=A("Forearm"),I=A("Hand");if(!H||!k||!I)continue;let z=H.getWorldPosition(new W),P=k.getWorldPosition(new W),G=I.getWorldPosition(new W),B=z.distanceTo(P),_=P.distanceTo(G),D=R.clone().sub(z),L=Ve.clamp(D.length(),Math.abs(B-_)+.002,B+_-.002),O=D.normalize(),q=S[C+"Elbow"]||P,X=q.clone().sub(z).addScaledVector(O,-q.clone().sub(z).dot(O));X.lengthSq()<1e-6&&X.set(0,0,1).addScaledVector(O,-O.z),X.normalize();let J=(B*B-_*_+L*L)/(2*L),K=Math.sqrt(Math.max(0,B*B-J*J)),Q=z.clone().addScaledVector(O,J).addScaledVector(X,K);for(let[Y,j,N]of[[H,k,Q],[k,I,R]]){let U=Y.getWorldPosition(new W),F=j.getWorldPosition(new W).sub(U).normalize(),V=N.clone().sub(U).normalize(),$=new It().setFromUnitVectors(F,V),te=Y.parent.getWorldQuaternion(new It);Y.quaternion.premultiply(te.clone().invert().multiply($).multiply(te)),Y.updateWorldMatrix(!1,!0)}if(S[C+"Direction"]){let Y=I.children.find(U=>U.name.endsWith("Finger2")),j=I.children.find(U=>U.name.endsWith("Finger1")),N=I.children.find(U=>U.name.endsWith("Finger4"));if(Y&&j&&N){let U=Y.position.clone().normalize(),F=j.position.clone().sub(N.position);F.addScaledVector(U,-F.dot(U)).normalize();let V=new W().crossVectors(U,F).normalize(),$=new Tt().makeBasis(U,F,V),te=S[C+"Direction"].clone().normalize(),se=S[C+"Across"].clone();se.addScaledVector(te,-se.dot(te)).normalize();let ee=new W().crossVectors(te,se),Z=new Tt().makeBasis(te,se,ee),ae=new It().setFromRotationMatrix(Z.multiply($.invert())),xe=I.parent.getWorldQuaternion(new It);I.quaternion.copy(xe.invert().multiply(ae)),I.updateWorldMatrix(!1,!0)}}}}},poseBowling({swing:S=0}={}){if(!g)return null;i.updateMatrixWorld(!0);let C=f.find(U=>U.name.endsWith("R_Hand")||U.name.endsWith("R Hand"));if(!C)return null;let R=i.getWorldQuaternion(new It),A=i.getWorldPosition(new W),H=i.getWorldScale(new W).y,k=new W(-.18,1.22,.2),I=new W(-.3,.76,-.12),z=new W(-.25,.86,.58),P=S<.5?k.lerp(I,S*2):I.lerp(z,(S-.5)*2),G=P.multiplyScalar(H).applyQuaternion(R).add(A),B=new W(0,1,0).applyQuaternion(R),_=new W(1,0,0).applyQuaternion(R),D=new W(-.42,.75,.1).multiplyScalar(H).applyQuaternion(R).add(A);v.poseBasketball({R:G,RElbow:D}),B.copy(C.getWorldPosition(new W).sub(C.parent.getWorldPosition(new W)).normalize()),v.poseBasketball({R:G,RDirection:B,RAcross:_,RElbow:D});for(let U of C.children){if(!/Finger[0-4]$/.test(U.name))continue;let F=U;for(let V=0;V<3&&F;V++)F.userData.bowlingBase||=F.quaternion.toArray(),F.quaternion.fromArray(F.userData.bowlingBase).multiply(new It().setFromAxisAngle(new W(0,0,1),V===0?.2:.42)),F=F.children.find($=>$.isBone)}C.updateWorldMatrix(!0,!0);let L=C.children.find(U=>/Finger2$/.test(U.name)),O=C.children.find(U=>/Finger3$/.test(U.name));if(!L||!O)return null;let q=U=>{for(;U.children.some(F=>F.isBone);)U=U.children.find(F=>F.isBone);return U.getWorldPosition(new W)},X=q(L),J=q(O),K=J.clone().sub(X).normalize(),Q=B.clone().normalize();Q.addScaledVector(K,-Q.dot(K)).normalize();let Y=new W().crossVectors(Q,K).normalize(),j=new It().setFromRotationMatrix(new Tt().makeBasis(K,Y,Q)),N=new W(0,.03,-.101).applyQuaternion(j);return{position:X.add(J).multiplyScalar(.5).sub(N),quaternion:j}},handPosition(S="R"){return f.find(R=>R.name.endsWith(S+"_Hand")||R.name.endsWith(S+" Hand"))?.getWorldPosition(new W)},setHair(S={}){return l={style:S.style||"original",color:useUploadedAvatar?S.color||"":S.color||"#4a3224"},g&&useOpenAvatar&&setOptionThreeHair(i,l),g&&!useOpenAvatar&&!useUploadedAvatar&&(s?.apply(l),i.traverse(C=>{C.isMesh&&/opacity/i.test(C.material?.name||"")&&(C.visible=l.style==="original")})),{...l}},get hair(){return l?{...l}:{style:"original",color:"#4a3224"}},setOutfit(S={}){return w={shirt:e,pants:t,...S,hat:"none"},b(),{...w}},get outfit(){return{...w}},get ready(){return g},get wardrobeReady(){return wardrobeReady&&suppliedReady?Promise.all([wardrobeReady,suppliedReady]).then(results=>results.every(Boolean)):wardrobeReady||suppliedReady},get wardrobeFailed(){return suppliedFailed||wardrobeFailed&&Object.values(w.scanOverrides||{}).some(Boolean)},setUploadedDetails(details){uploadedDetails=details;applyUploadedLook()},update(S,C,R={}){if(!g)return;u?.restore();for(let _ of f)_.userData.softFingerJoint&&_.quaternion.identity();for(let _ of f)_.userData.bowlingBase&&_.quaternion.fromArray(_.userData.bowlingBase);let A=V8(i,S);if(A===null)return;S=A;let{seated:H=!1,backwards:k=!1}=R,I=C>(m==="run"?4.1:4.5),z=R.dancing?"dance":C>.08?I?"run":"walk":"idle";m!==z&&(h[z].reset().fadeIn(.22).play(),m&&h[m].fadeOut(.22),m=z),h.walk.timeScale=(k?-1:1)*Ve.clamp(C/1.35,.3,2.8),h.run.timeScale=Ve.clamp(C/3.25,.65,2.6),p.update(Math.min(S,.15));let P=f.find(_=>_.name==="Bip01");if(P&&(P.position.x=P.userData.restX,P.position.z=P.userData.restZ),u?.apply(S,!R.profilePreview&&z==="idle"&&!R.seated&&!R.driving&&!R.skating&&!R.dancing,R.starterGameplayIdle&&h.idle.getEffectiveWeight()>=.85),R.skating)for(let _ of f)/thigh$/i.test(_.name)&&(_.rotation.z+=.26),/calf$/i.test(_.name)&&(_.rotation.z-=.5),/foot$/i.test(_.name)&&(_.rotation.z+=.24),/UpperArm$/i.test(_.name)&&(_.rotation.x+=.18);i.updateWorldMatrix(!0,!1),i.updateMatrixWorld(!0);let G=1/0;for(let{mesh:_,ids:D}of x)for(let L of D)G=Math.min(G,_.getVertexPosition(L,E).applyMatrix4(_.matrixWorld).y);if(Number.isFinite(G)){let _=i.parent?.getWorldPosition(T).y||0;i.position.y+=_-G}if(H)for(let _ of f)/thigh$/i.test(_.name)&&(_.rotation.z+=1.1),/calf$/i.test(_.name)&&(_.rotation.z-=1.3);if(R.driving){i.updateMatrixWorld(!0);for(let[_,D]of[["L",1],["R",-1]]){let L=K=>f.find(Q=>Q.name.endsWith(_+"_"+K)||Q.name.endsWith(_+" "+K)),O=L("UpperArm"),q=L("Forearm"),X=L("Hand");if(!O||!q||!X)continue;let J=i.parent.localToWorld(new W(D*.28,R.dj?1.38:1.21,R.dj?.65:.37));for(let K=0;K<3;K++)for(let Q of[q,O]){let Y=Q.getWorldPosition(new W),j=X.getWorldPosition(new W).sub(Y).normalize(),N=J.clone().sub(Y).normalize();if(!j.lengthSq()||!N.lengthSq())continue;let U=new It().setFromUnitVectors(j,N),F=Q.parent.getWorldQuaternion(new It),V=F.clone().invert().multiply(U).multiply(F);Q.quaternion.premultiply(V),Q.updateWorldMatrix(!1,!0)}}}i.updateWorldMatrix(!0,!0);let B=i.parent?.getWorldPosition(T).y||0;for(let{foot:_,mesh:D}of c){if(D.visible=!H&&!R.driving&&!R.skating&&!R.dancing,!D.visible)continue;let L=_.getWorldPosition(new W),O=Math.max(0,L.y-B-.09);D.material.opacity=.34*Ve.clamp(1-O/.35,0,1);let q=i.worldToLocal(new W(L.x,B+.012,L.z));D.position.copy(q),D.scale.set(.36+O*.2,.5+O*.2,1)}}};return v.dispose=()=>{disposed=true;disposeProfileScanClothing(i);if(useUploadedAvatar)disposeUploadedWardrobe(i);p?.stopAllAction(),s?.clear();let S=new Set,C=new Set,R=new Set;i.traverse(A=>{if(A.isMesh){S.add(A.geometry);for(let H of Array.isArray(A.material)?A.material:[A.material]){C.add(H);if(!A.userData.uploadedWardrobeSharedTextures)for(let k of Object.values(H))k?.isTexture&&R.add(k)}}}),S.forEach(A=>A.dispose()),C.forEach(A=>A.dispose()),R.forEach(A=>A.dispose()),i.clear(),g=!1},v.readyPromise=K7(i).then(()=>Promise.all([useOpenAvatar||useUploadedAvatar?Promise.resolve([]):n||r?loadPlayerAnimations().then(clips=>[null,...clips]):Z1e(),loadAvatarModel(),reconstructedHead?loadStarterPart("./assets/starter-profile-head.glb").catch(error=>{console.warn("Starter head could not load.",error);return null}):null,reconstructedHead?loadStarterPart(starterProfileArmAsset).catch(error=>{console.warn("Starter anatomy arms could not load.",error);return null}):null,reconstructedHead?new lo().loadAsync(new URL("./assets/starter-field-watch.glb",import.meta.url).href).catch(error=>{console.warn("Starter watch could not load.",error);return null}):null])).then(([S,C,headAsset,handsAsset,watchAsset])=>{let[R,A,H,k,I]=S;C&&!useOpenAvatar&&!useUploadedAvatar&&(R=C,[A,H,k,I]=[A,H,k,I].map(L=>({animations:L.animations.map(O=>{let q=O.clone();return q.tracks=q.tracks.filter(X=>X.name.endsWith(".quaternion")),q})})));if(useOpenAvatar){
@@ -4837,7 +4836,7 @@ if(useOpenAvatar){
  initializeOptionThreeFace(z);
  z.traverse(mesh=>{if(["Fitted Scan Face","Profile Studio Face"].includes(mesh.material?.name))i.userData.fittedScan=true});
  z.userData.fittedScan=i.userData.fittedScan;
- setOptionThreeOutfit(z,w);
+ setOptionThreeOutfit(z,w,profileModelId);
  setOptionThreeHair(z,{style:"original",color:"#211c1a"});
  setOptionThreeFace(z,{});
 }z.updateMatrixWorld(!0);let P=new kt().setFromObject(z,!0),G=P.getSize(new W);z.scale.multiplyScalar(1.86/G.y),z.updateMatrixWorld(!0);let B=new kt().setFromObject(z,!0),_=B.getCenter(new W);z.position.set(-_.x,-B.min.y,-_.z),i.add(z),i.updateWorldMatrix(!0,!1),i.updateMatrixWorld(!0);let D=i.getWorldPosition(T).y;z.traverse(L=>{if(L.isBone&&(L.userData.restX=L.position.x,L.userData.restZ=L.position.z,f.push(L)),L.isMesh&&(r&&/hero-rigged/.test(r)&&LD(L,i),L.castShadow=!0,L.receiveShadow=!0,L.userData.wardrobeBase=L.material,(useOpenAvatar||useUploadedAvatar||w.native)||ND(L,e,t,w),L.isSkinnedMesh)){let O=[];for(let q=0;q<L.geometry.attributes.position.count;q++)L.getVertexPosition(q,E).applyMatrix4(L.matrixWorld).y<D+.16&&O.push(q);O.length&&x.push({mesh:L,ids:O})}});
@@ -8097,7 +8096,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    "Shorts":8,"Starter sneakers":10,"Watch":11,
   };
   const cell=productPhotos[label];
-  const sourcePhoto={"Long-sleeve shirt":"profile-long-sleeve-shirt.webp","Pants":"profile-denim-jeans.webp"}[label];
+  const sourcePhoto={"Long-sleeve shirt":"profile-long-sleeve-jersey-matte.webp","Pants":"profile-straight-leg-denim.webp"}[label];
   if(sourcePhoto){
    const photo=node("img","profile-source-photo",null,item);
    photo.src="./assets/"+sourcePhoto;photo.alt="";
@@ -8153,7 +8152,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   accessoryControls.hidden=true;
   const uploaded=uploadedProfileCharacter(draft.model);
   for(const [tab,item] of tabButtons)item.setAttribute("aria-pressed",String(tab===category));
-  const credits=[profileModelAssetCredit(draft.model),hasLongSleeveShirt(outfit)&&longSleeveShirtCredit,hasDenimPants(outfit)&&denimPantsCredit].filter(Boolean);
+  const credits=[uploadedProfileCharacter(draft.model),hasLongSleeveShirt(outfit)&&longSleeveShirtCredit,hasDenimPants(outfit)&&denimPantsCredit].filter(Boolean);
   scanCredit.hidden=!credits.length;
   scanCredit.replaceChildren();
   for(const credit of credits){
@@ -8260,7 +8259,17 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   if(draft.model==="reference-hero-v180")setStarterWatchVisible(actor.root,wearingWatch);
   else if(wearingWatch)attachProfileWatch(actor.root,createProfileWatch(value.slice(6)),draft.model);
  }
- let appearanceRevision=0;
+ let appearanceRevision=0,previewUsesWardrobeShoes=false;
+ function previewWardrobeShoes(){
+  return Boolean(actor.root.getObjectByName("Uploaded Wardrobe shoes")?.visible);
+ }
+ function updatePreviewFootwear(){
+  if(!actor?.ready||actorModel!==draft.model||!uploadedProfileCharacter(actorModel))return;
+  const usesWardrobeShoes=previewWardrobeShoes();
+  if(usesWardrobeShoes===previewUsesWardrobeShoes)return;
+  previewUsesWardrobeShoes=usesWardrobeShoes;
+  alignMaleProfileFootwear(actor.root);
+ }
  function changed(){
   const request=++appearanceRevision;
   if(actorModel===draft.model&&actor?.ready){
@@ -8268,6 +8277,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    actor.setHair(draft.hair);
    applyProfileDetails(actor,draft.details,draft.model);
    updatePreviewWatch();
+   updatePreviewFootwear();
   }
   syncAppearance();renderWardrobe();size();requestRender();
   const fitting=actorModel===draft.model&&actor?.wardrobeReady;
@@ -8277,7 +8287,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   if(fitting)fitting.then(ready=>{
    if(closed||request!==appearanceRevision||actorModel!==draft.model)return;
    status.textContent=ready&&!actor.wardrobeFailed?updated:failed;
-   if(ready&&!actor.wardrobeFailed)updatePreviewWatch();
+   if(ready&&!actor.wardrobeFailed){
+    updatePreviewFootwear();
+    updatePreviewWatch();
+   }
    requestRender();
   });
  }
@@ -8330,10 +8343,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   for(let step=0;step<10;step++)model.update(1/30,0,{profilePreview:true});
   if(!maleProfileModels.has(draft.model))return;
   const root=model.root;
-  poseMaleProfilePortrait(root,{
-   modelId:draft.model,
-   stanceBaked:root.userData.profileStanceBaked,
-  });
+  poseMaleProfilePortrait(root,{modelId:draft.model});
   if(draft.model==="reference-hero-v180"&&!root.getObjectByName(STARTER_LEFT_HAND))relaxHeroProfileHands(root);
   const watch=root.getObjectByName("Starter fitted watch");
   if(watch&&!watch.userData.fittedWatch){
@@ -8365,6 +8375,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   actor.setOutfit(draft.outfit);actor.setHair(draft.hair);
   posePreview(actor);
   applyProfileDetails(actor,draft.details,draft.model);
+  previewUsesWardrobeShoes=previewWardrobeShoes();
+  actor.wardrobeReady?.then(ready=>{
+   if(closed||request!==revision||!ready||model.wardrobeFailed)return;
+   updatePreviewFootwear();
+   requestRender();
+  });
   updatePreviewWatch();
   size();
   stage.dataset.ready="true";loading.hidden=true;
