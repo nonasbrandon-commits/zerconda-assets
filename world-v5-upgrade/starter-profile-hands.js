@@ -1,4 +1,4 @@
-import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js?v=20261204-option-one-arm-fit";
+import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js?v=20261205-reference-hands";
 import {clipStarterSurface} from "./starter-profile-head.js";
 
 export const STARTER_LEFT_HAND = "Fitted starter hand L";
@@ -71,7 +71,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  const shapeHands=sides.map((side,index)=>{
   const wrist=originals.get("Bip01_"+side+"_Hand");
   const pivot=root.worldToLocal(wrist.getWorldPosition(point.clone()));
-  return handFit(pivot,wristSamples[index].axis);
+  return parts[index].userData.referenceFingers ? () => {} : handFit(pivot,wristSamples[index].axis);
  });
  const fitted = new Map();
  const modelPoint = point.clone();
@@ -102,6 +102,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
    if(digit>0)digits.push({points,bones});
   }
   palm.userData.softFingerDigits=digits;
+  palm.userData.referenceFingers=parts[index].userData.referenceFingers===true;
  }
 
  const hands=[];
@@ -121,10 +122,16 @@ export function attachStarterProfileHands(root, asset, animationBones) {
    vertices.setXYZ(vertex,point.x,point.y,point.z);
    normals.setXYZ(vertex,normal.x,normal.y,normal.z);
   }
-  fitWristJoin(geometry,bindBones,wristSamples[index]);
+  const referenceCuffStart=part.userData.referenceFingers ? part.geometry.attributes.position.count : null;
+  fitWristJoin(geometry,bindBones,wristSamples[index],referenceCuffStart);
   const skeleton=new body.skeleton.constructor(bindBones);
   const material=part.material.clone();
-  material.color.setRGB(material.color.r*1.13,material.color.g*.91,material.color.b*.65);
+  const skinSamples=wristSamples[index].samples.filter(sample=>sample.color);
+  if(part.userData.referenceFingers && skinSamples.length){
+   material.color.setRGB(0,0,0);
+   for(const sample of skinSamples)material.color.add(sample.color);
+   material.color.multiplyScalar(1/skinSamples.length);
+  }else material.color.setRGB(material.color.r*1.13,material.color.g*.91,material.color.b*.65);
   material.name="Starter hand skin";
   const baseColor=material.color.clone();
   material.onBeforeCompile=shader=>{
@@ -274,7 +281,7 @@ function sampleWrist(body,sceneFromBody,start,plane,side,readSkin,readSurface) {
  return {origin,axis,first,second,samples};
 }
 
-function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples}) {
+function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples},referenceCuffStart) {
  const attrs=geometry.attributes;
  const count=attrs.position.count;
  const BufferAttribute=attrs.position.constructor;
@@ -285,13 +292,26 @@ function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples}) {
  const channels=["getX","getY","getZ","getW"];
  const point=origin.clone(), normal=origin.clone();
  const boneIndex=new Map(bindBones.map((bone,index)=>[bone,index]));
+ const cuffCenter=origin.clone();
+ const isReference=referenceCuffStart!==null;
+ if(isReference){
+  // The reference skin and the scanned arm have different offsets from
+  // their wrist bones. Match their cut rings by angle around the skin itself.
+  cuffCenter.set(0,0,0);
+  for(let vertex=referenceCuffStart;vertex<count;vertex++){
+   cuffCenter.add(point.fromBufferAttribute(attrs.position,vertex));
+  }
+  cuffCenter.divideScalar(count-referenceCuffStart);
+ }
+ const joinLength=isReference ? .095 : .049;
+ const colorLength=isReference ? .106 : .069;
  for(let vertex=0;vertex<count;vertex++){
   point.fromBufferAttribute(attrs.position,vertex);
   const radial=point.clone().sub(origin);
   const depth=radial.dot(axis);
-  const t=Math.min(1,Math.max(0,depth/.049));
+  const t=Math.min(1,Math.max(0,depth/joinLength));
   const seam=samples.length>=4?1-t*t*(3-2*t):0;
-  const skinT=Math.min(1,Math.max(0,depth/.069));
+  const skinT=Math.min(1,Math.max(0,depth/colorLength));
   const skinBlend=samples.length>=4?1-skinT*skinT*(3-2*skinT):0;
   const influences=new Map();
   for(const channel of channels){
@@ -300,6 +320,7 @@ function fitWristJoin(geometry,bindBones,{origin,axis,first,second,samples}) {
    if(weight>0)influences.set(joint,(influences.get(joint)||0)+weight);
   }
   if(skinBlend>.001){
+   radial.copy(point).sub(cuffCenter);
    const angle=Math.atan2(radial.dot(second),radial.dot(first));
    let low=0,high=samples.length-1;
    while(high-low>1){
