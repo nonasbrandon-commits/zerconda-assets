@@ -4,7 +4,7 @@ const { smoothstep } = MathUtils;
 const COMPONENTS = ["getX","getY","getZ","getW"];
 const MAXIMUM_TRIM = .022;
 const SKIN_CLEARANCE = .009;
-const FOREARM_LENGTH_SCALE = .895;
+const FOREARM_LENGTH_SCALE = .925;
 
 function armSegment(mesh, side, start, end, fromWorld) {
  const shoulder = mesh.skeleton.getBoneByName("Bip01_" + side + "_" + start);
@@ -96,8 +96,14 @@ function updateNormals(geometry, changed) {
    affected.add(a); affected.add(b); affected.add(c);
   }
  }
+ const before=new Vector3(), after=new Vector3();
  for (let vertex = 0; vertex < normals.count; vertex++) {
-  if (!affected.has(vertex))normals.setXYZ(vertex, original.getX(vertex), original.getY(vertex), original.getZ(vertex));
+  before.fromBufferAttribute(original,vertex);
+  if(affected.has(vertex)){
+   after.fromBufferAttribute(normals,vertex);
+   before.lerp(after,changed.has(vertex)?.70:.33).normalize();
+  }
+  normals.setXYZ(vertex,before.x,before.y,before.z);
  }
  normals.needsUpdate = true;
 }

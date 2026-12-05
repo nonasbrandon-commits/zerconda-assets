@@ -1,8 +1,8 @@
-import {poseMaleProfileStance,MALE_STANDING_REACH,STARTER_RELAXED_STANCE,STARTER_RELAXED_REACH,OPTION_FOUR_STANDING_STANCE,OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261204-option-one-hand-mesh";
+import {poseMaleProfileStance,MALE_STANDING_REACH,STARTER_RELAXED_STANCE,STARTER_RELAXED_REACH,OPTION_FOUR_STANDING_STANCE,OPTION_FOUR_STANDING_REACH} from "./male-profile-standing-pose.js?v=20261204-option-one-arm-fit";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
-import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261204-option-one-hand-mesh";
+import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js?v=20261204-option-one-arm-fit";
 import {fitStarterWatch} from "./starter-profile-watch.js";
-import {attachStarterProfileHands,setStarterHandTone,STARTER_LEFT_HAND} from "./starter-profile-hands.js";
+import {attachStarterProfileHands,setStarterHandTone,STARTER_LEFT_HAND} from "./starter-profile-hands.js?v=20261204-option-one-arm-fit";
 import {attachStarterProfileHead,setStarterProfileHeadAppearance} from "./starter-profile-head.js";
 import {installNorthWoodsCabin,northWoodsCabinClears} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-cabin-v733.js";
 import {createNorthWoodsAmbience} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/north-woods-ambience-v726.js";
@@ -7071,7 +7071,10 @@ function profileDetails(details,model){
  };
 }
 function normalizePlayerHands(root,model){
- // Wrist-to-middle-finger lengths measured on the three starter rigs.
+ // The fitted sculpt is sized with its digit joints before binding. Scaling
+ // the wrist afterwards would pinch vertices shared with the forearm.
+ if(model==="reference-hero-v180"&&root.getObjectByName(STARTER_LEFT_HAND)?.isSkinnedMesh)return;
+ // Keep the legacy profile adjustment for assets without the fitted sculpt.
  const handScale=model==="reference-hero-v180"?.83:model==="classic"?1.09:isModularPlayer(model)?.91:1;
  if(handScale===1)return;
  root.traverse(bone=>{

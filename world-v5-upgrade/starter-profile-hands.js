@@ -1,4 +1,4 @@
-import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js";
+import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js?v=20261204-option-one-arm-fit";
 import {clipStarterSurface} from "./starter-profile-head.js";
 
 export const STARTER_LEFT_HAND = "Fitted starter hand L";
@@ -48,6 +48,11 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  fitStarterRearSleeves(root.parent??root,body,wardrobeSampler?.isCloth);
  const readSkin=wardrobe===body.material?wardrobeSampler:skinAtlasSampler(body.material);
  const wristSamples=planes.map((plane,index)=>sampleWrist(body,sceneFromBody,position.count,plane,sides[index],readSkin));
+ const shapeHands=sides.map((side,index)=>{
+  const wrist=originals.get("Bip01_"+side+"_Hand");
+  const pivot=root.worldToLocal(wrist.getWorldPosition(point.clone()));
+  return handFit(pivot,wristSamples[index].axis);
+ });
  const fitted = new Map();
  const modelPoint = point.clone();
  for(const [index,side] of sides.entries()){
@@ -60,6 +65,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
     const name=digitNames[index][digit][joint];
     const source=sourceBones[index].get(name);
     source.getWorldPosition(modelPoint);
+    shapeHands[index](modelPoint);
     root.localToWorld(modelPoint);
     points.push(palm.worldToLocal(modelPoint.clone()));
     const bone = new palm.constructor();
@@ -85,6 +91,16 @@ export function attachStarterProfileHands(root, asset, animationBones) {
   const bindBones=part.skeleton.bones.map(bone=>bone.name==="neutral_bone"?forearm:
    fitted.get(bone.name)||originals.get(bone.name));
   const geometry=part.geometry.clone().applyMatrix4(part.matrixWorld);
+  const vertices=geometry.attributes.position;
+  const normals=geometry.attributes.normal;
+  const normal=point.clone();
+  for(let vertex=0;vertex<vertices.count;vertex++){
+   point.fromBufferAttribute(vertices,vertex);
+   normal.fromBufferAttribute(normals,vertex);
+   shapeHands[index](point,normal);
+   vertices.setXYZ(vertex,point.x,point.y,point.z);
+   normals.setXYZ(vertex,normal.x,normal.y,normal.z);
+  }
   fitWristJoin(geometry,bindBones,wristSamples[index]);
   const skeleton=new body.skeleton.constructor(bindBones);
   const material=part.material.clone();
@@ -115,6 +131,34 @@ diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandCo
  fitStarterForearmLength(root,body,hands);
  return true;
 }
+
+// Resize the sculpt and its joint locations together. Release the fit before
+// the forearm cuff so the two meshes still meet at the original seam.
+function handFit(pivot,axis) {
+ const radial=pivot.clone();
+ const lengthReduction=.225;
+ const widthReduction=.175;
+ const transition=.070;
+ return (point,normal)=>{
+  radial.copy(point).sub(pivot);
+  const depth=radial.dot(axis);
+  if(depth<=0)return;
+  radial.addScaledVector(axis,-depth);
+  const t=Math.min(1,depth/transition);
+  const blend=t*t*(3-2*t);
+  point.addScaledVector(axis,-depth*lengthReduction*blend);
+  point.addScaledVector(radial,-widthReduction*blend);
+  if(!normal)return;
+  // Transform normals by the inverse transpose of the local deformation.
+  const slope=6*t*(1-t)/transition;
+  const axial=normal.dot(axis);
+  const width=1-widthReduction*blend;
+  const length=1-lengthReduction*(blend+depth*slope);
+  normal.addScaledVector(axis,-axial).divideScalar(width);
+  normal.addScaledVector(axis,(axial+widthReduction*slope*normal.dot(radial))/length).normalize();
+ };
+}
+
 function skinAtlasSampler(material) {
  const texture=material.map;
  const source=texture?.image;
