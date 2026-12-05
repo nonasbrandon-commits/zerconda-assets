@@ -109,7 +109,7 @@ async function loadTown(){
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261205-starter-portrait-detail');
+ const world=await import('./world-runtime-v767.js?v=20261205-wardrobe-shader');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

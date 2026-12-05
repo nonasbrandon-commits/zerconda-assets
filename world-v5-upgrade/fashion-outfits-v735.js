@@ -74,8 +74,10 @@ float leg=smoothstep(.076,.094,starterCloth.y)*(1.-smoothstep(.31,.42,starterClo
 float drape=.82+.18*sin(starterCloth.y*52.+starterCloth.z*35.);
 transformed+=normalize(normal)*(${sleeves?'.007*sleeve':'0.'}+${pants?'.022*leg*drape':'0.'});
 `);
+   // Other material hooks add their own variables to this fragment shader.
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 starterCloth; uniform vec3 starterTop,starterBottom,starterShoes;')
     .replace('#include <map_fragment>',`#include <map_fragment>
+{
 float y=starterCloth.y;
 float arm=starterCloth.w;
 float x=abs(starterCloth.x);
@@ -94,6 +96,7 @@ float drape=.92+.08*sin(x*75.+y*22.);
 diffuseColor.rgb=mix(diffuseColor.rgb,starterBottom*(.74+.30*sqrt(luminance))*seam*drape*weave,trouser);
 `:''}
 ${customShoes?`diffuseColor.rgb=mix(diffuseColor.rgb,starterShoes*(.42+.58*sqrt(luminance)),1.-smoothstep(.075,.10,y));`:''}
+}
 `);
   };
   material.customProgramCacheKey=()=>colorKey;
@@ -122,6 +125,7 @@ transformed+=normalize(normal)*(bulk*max(waist,sleeve)+folds+leg*(cut==2.0?.013:
 `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 storeCloth; uniform vec3 storeTop,storeBottom,storeShoes;')
    .replace('#include <map_fragment>',`#include <map_fragment>
+{
 float x=abs(storeCloth.x),y=storeCloth.y,z=storeCloth.z;
 float original=max(.0,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
 float weave=.94+.06*sin(storeCloth.x*2120.)*sin(y*1750.);
@@ -170,6 +174,7 @@ if(y<.53&&y>.070&&x<.20&&storeCloth.w<.24&&storeCloth.w>-.22){
  diffuseColor.rgb=trousers*weave*(.80+.28*original);
 }
 if(y<.072&&x<.23)diffuseColor.rgb=storeShoes*(.63+.53*original);
+}
 `);
  };
  material.customProgramCacheKey=()=>colorKey;
