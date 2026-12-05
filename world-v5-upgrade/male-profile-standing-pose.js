@@ -329,10 +329,13 @@ export function poseMaleProfileStance(model, {
  if(alignSoleYaw)settleShoeHeading(root,legs,forward,up,modelHeight);
  root.updateWorldMatrix(true,true);
  if(hasSoles){
-  const ground=root.getWorldPosition(new Vector3()).setY(floor);
+  const localFloor=root.worldToLocal(root.getWorldPosition(new Vector3()).setY(floor)).y;
+  if(root.getObjectByName("Uploaded Wardrobe shoes")?.visible){
+   replantProfileShoes(root,legs,forward,modelHeight,localFloor);
+  }
   const rotations=legs.flatMap(({thigh,calf,foot})=>
    [thigh,calf,foot].map(bone=>[bone,bone.quaternion.clone()]));
-  profileStances.set(root,{floor:root.worldToLocal(ground).y,rotations});
+  profileStances.set(root,{floor:localFloor,rotations});
  }
  return true;
 }
