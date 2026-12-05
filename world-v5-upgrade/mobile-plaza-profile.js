@@ -2,19 +2,20 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { residentProfiles } from './resident-profiles.js?v=20261118-residents-v97';
-import { attachStarterProfileHands, setStarterHandTone } from './starter-profile-hands.js?v=20261205-creator-arm';
+import { attachStarterProfileHands, setStarterArmOutfit, setStarterHandTone } from './starter-profile-hands.js?v=20261205-anatomy-arm';
 import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './starter-profile-head.js';
-import { fitStarterWatch } from './starter-profile-watch.js?v=20261205-creator-arm';
-import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-creator-arm';
-import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-creator-arm';
+import { fitStarterWatch } from './starter-profile-watch.js?v=20261205-anatomy-arm';
+import { poseStarterProfileArms } from './starter-profile-neutral-arms.js?v=20261205-anatomy-arm';
+import { poseMaleProfileStance, STARTER_RELAXED_STANCE, STARTER_RELAXED_REACH, OPTION_FOUR_STANDING_STANCE } from './male-profile-standing-pose.js?v=20261205-anatomy-arm';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261204-option-four-crew-fit';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261204-option-four-profile';
 import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-male-option-looks';
 import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-male-option-looks';
 import {
-  initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261205-male-option-looks';
+  initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
+  profileModelAssetCredit, starterProfileArmAsset, writeUploadedCharacterCredit,
+} from './uploaded-profile-characters.js?v=20261205-anatomy-arm';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const heroModel = 'reference-hero-v180';
@@ -315,7 +316,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     let watch;
     if (hero) {
       const [hands, head, caseAsset] = await Promise.all([
-        optional('./assets/starter-profile-reference-hands.glb'),
+        optional(starterProfileArmAsset),
         optional('./assets/starter-profile-head.glb'),
         optional('./assets/starter-field-watch.glb'),
       ]);
@@ -331,6 +332,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
       }
       watch = caseAsset?.scene;
       setStarterProfileHeadAppearance(model, { ...appearance.details, hair: appearance.hair.color });
+      setStarterArmOutfit(model, appearance.outfit);
       setStarterHandTone(model, appearance.details.skin);
     }
 
@@ -547,9 +549,9 @@ export function openMobileProfile({ onAppearanceChange, onClose, renderer: share
     save.disabled = true;
     retry.hidden = true;
     status.textContent = 'Loading character…';
-    const uploaded = uploadedProfileCharacter(draft.model);
-    scanCredit.hidden = !uploaded;
-    if (uploaded) writeUploadedCharacterCredit(scanCredit, uploaded);
+    const credit = profileModelAssetCredit(draft.model);
+    scanCredit.hidden = !credit;
+    if (credit) writeUploadedCharacterCredit(scanCredit, credit);
     avatar?.dispose();
     avatar = null;
     if (!renderer) {

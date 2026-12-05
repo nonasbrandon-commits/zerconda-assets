@@ -1,10 +1,11 @@
+import {Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking, Vector3} from "three";
 import {fitStarterForearmLength, fitStarterRearSleeves} from "./starter-profile-sleeves.js?v=20261205-creator-arm";
 import {clipStarterSurface} from "./starter-profile-head.js";
 
 export const STARTER_LEFT_HAND = "Fitted starter hand L";
 
 const planeForPart = part => {
- const values = part?.userData.wristPlane;
+ const values = part?.userData.armPlane ?? part?.userData.wristPlane;
  return values?.length===6 && values.every(Number.isFinite) ? values : null;
 };
 
@@ -13,9 +14,11 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  const body = root.getObjectByName("Reference_main_character_v181");
  if (!body?.isSkinnedMesh || !body.geometry.index || !asset?.scene) return false;
  const sides = ["L","R"];
- const parts = sides.map(side => asset.scene.getObjectByName("Starter_hand_"+side));
+ const fullArms=sides.map(side=>asset.scene.getObjectByName("Starter_arm_"+side));
+ const uploaded=fullArms.every(Boolean);
+ const parts = uploaded ? fullArms : sides.map(side => asset.scene.getObjectByName("Starter_hand_"+side));
  const planes = parts.map(planeForPart).map(plane=>{
-  if(!plane)return null;
+  if(!plane || uploaded)return plane;
   const [x,y,z,u,v,w]=plane;
   // Keep the scanned forearm longer and stop before the original watch on the left.
   const offset=x<0 ? .027 : .024;
@@ -23,7 +26,8 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  });
  const originals = new Map(body.skeleton.bones.map(bone=>[bone.name,bone]));
  if (parts.some(part=>!part?.isSkinnedMesh||!part.geometry.index) || planes.some(plane=>!plane)) return false;
- if (sides.some(side=>!originals.has("Bip01_"+side+"_Hand") || !originals.has("Bip01_"+side+"_Forearm"))) return false;
+ const armJoints=uploaded ? ["UpperArm","Forearm","Hand"] : ["Forearm","Hand"];
+ if (sides.some(side=>armJoints.some(joint=>!originals.has(`Bip01_${side}_${joint}`)))) return false;
 
  const digitNames = sides.map(side=>Array.from({length:5},(_,digit)=>Array.from({length:3},(_,joint)=>
   "Starter_"+side+"_Finger"+digit+(joint||""))));
@@ -36,6 +40,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  asset.scene.updateMatrixWorld(true);
  const handSurfaces=parts.map((part,index)=>{
   const surface=part.geometry.clone().applyMatrix4(part.matrixWorld);
+  if(uploaded)return surface;
   const positions=surface.attributes.position;
   const [x,y,z,u,v,w]=planes[index];
   const cuts=new Float32Array(positions.count);
@@ -51,27 +56,29 @@ export function attachStarterProfileHands(root, asset, animationBones) {
  const sceneFromBody = root.matrixWorld.clone().invert().multiply(body.matrixWorld);
  const point = root.position.clone();
  const distances = new Float32Array(position.count);
+ const wardrobe=body.userData.wardrobeBase??body.material;
+ const wardrobeSampler=skinAtlasSampler(wardrobe);
+ const readSkin=wardrobe===body.material?wardrobeSampler:skinAtlasSampler(body.material);
+ const armCuts=uploaded ? uploadedArmCuts(body,wardrobeSampler,readSkin) : null;
  body.skeleton.update();
  for (let vertex=0;vertex<position.count;vertex++) {
   body.getVertexPosition(vertex,point).applyMatrix4(sceneFromBody);
-  const [x,y,z,u,v,w]=planes[point.x<0 ? 1 : 0];
+  const side=point.x<0 ? 1 : 0;
+  const [x,y,z,u,v,w]=planes[side];
   const length=(point.x-x)*u+(point.y-y)*v+(point.z-z)*w;
-  distances[vertex]=Math.min(length-.0006,Math.abs(point.x)-.41);
+  distances[vertex]=uploaded ? armCuts.distance(side,vertex,length) : Math.min(length-.0006,Math.abs(point.x)-.41);
  }
  const clipped=clipStarterSurface(body.geometry,distances,{},300);
  if(!clipped)return false;
 
  body.geometry=clipped;
- const wardrobe=body.userData.wardrobeBase??body.material;
- const wardrobeSampler=skinAtlasSampler(wardrobe);
- fitStarterRearSleeves(root.parent??root,body,wardrobeSampler?.isCloth);
- const readSkin=wardrobe===body.material?wardrobeSampler:skinAtlasSampler(body.material);
- const readSurface=surfaceAtlasSampler(body.material);
- const wristSamples=planes.map((plane,index)=>sampleWrist(body,sceneFromBody,position.count,plane,sides[index],readSkin,readSurface));
+ if(!uploaded)fitStarterRearSleeves(root.parent??root,body,wardrobeSampler?.isCloth);
+ const readSurface=uploaded ? null : surfaceAtlasSampler(body.material);
+ const wristSamples=uploaded ? [] : planes.map((plane,index)=>sampleWrist(body,sceneFromBody,position.count,plane,sides[index],readSkin,readSurface));
  const shapeHands=sides.map((side,index)=>{
   const wrist=originals.get("Bip01_"+side+"_Hand");
   const pivot=root.worldToLocal(wrist.getWorldPosition(point.clone()));
-  return parts[index].userData.referenceFingers ? () => {} : handFit(pivot,wristSamples[index].axis);
+  return uploaded || parts[index].userData.referenceFingers ? () => {} : handFit(pivot,wristSamples[index].axis);
  });
  const fitted = new Map();
  const modelPoint = point.clone();
@@ -103,6 +110,7 @@ export function attachStarterProfileHands(root, asset, animationBones) {
   }
   palm.userData.softFingerDigits=digits;
   palm.userData.referenceFingers=parts[index].userData.referenceFingers===true;
+  palm.userData.uploadedArm=uploaded;
  }
 
  const hands=[];
@@ -112,29 +120,32 @@ export function attachStarterProfileHands(root, asset, animationBones) {
   const bindBones=part.skeleton.bones.map(bone=>bone.name==="neutral_bone"?forearm:
    fitted.get(bone.name)||originals.get(bone.name));
   const geometry=handSurfaces[index];
-  const vertices=geometry.attributes.position;
-  const normals=geometry.attributes.normal;
-  const normal=point.clone();
-  for(let vertex=0;vertex<vertices.count;vertex++){
-   point.fromBufferAttribute(vertices,vertex);
-   normal.fromBufferAttribute(normals,vertex);
-   shapeHands[index](point,normal);
-   vertices.setXYZ(vertex,point.x,point.y,point.z);
-   normals.setXYZ(vertex,normal.x,normal.y,normal.z);
+  if(!uploaded){
+   const vertices=geometry.attributes.position;
+   const normals=geometry.attributes.normal;
+   const normal=point.clone();
+   for(let vertex=0;vertex<vertices.count;vertex++){
+    point.fromBufferAttribute(vertices,vertex);
+    normal.fromBufferAttribute(normals,vertex);
+    shapeHands[index](point,normal);
+    vertices.setXYZ(vertex,point.x,point.y,point.z);
+    normals.setXYZ(vertex,normal.x,normal.y,normal.z);
+   }
+   const referenceCuffStart=part.userData.referenceFingers ? part.geometry.attributes.position.count : null;
+   fitWristJoin(geometry,bindBones,wristSamples[index],referenceCuffStart);
   }
-  const referenceCuffStart=part.userData.referenceFingers ? part.geometry.attributes.position.count : null;
-  fitWristJoin(geometry,bindBones,wristSamples[index],referenceCuffStart);
   const skeleton=new body.skeleton.constructor(bindBones);
   const material=part.material.clone();
-  const skinSamples=wristSamples[index].samples.filter(sample=>sample.color);
-  if(part.userData.referenceFingers && skinSamples.length){
+  const skinSamples=uploaded ? [] : wristSamples[index].samples.filter(sample=>sample.color);
+  if(uploaded)matchUploadedArmSkin(material,geometry,planes[index],armCuts.colors[index]);
+  else if(part.userData.referenceFingers && skinSamples.length){
    material.color.setRGB(0,0,0);
    for(const sample of skinSamples)material.color.add(sample.color);
    material.color.multiplyScalar(1/skinSamples.length);
   }else material.color.setRGB(material.color.r*1.13,material.color.g*.91,material.color.b*.65);
   material.name="Starter hand skin";
   const baseColor=material.color.clone();
-  material.onBeforeCompile=shader=>{
+  if(!uploaded)material.onBeforeCompile=shader=>{
    shader.uniforms.starterHandColor={value:baseColor};
    shader.vertexShader=shader.vertexShader
     .replace("#include <common>","#include <common>\nattribute vec4 starterCuffColor; varying vec4 fittedCuffColor; attribute vec2 starterCuffSurface; varying vec2 fittedCuffSurface;")
@@ -148,6 +159,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandCo
   };
   const replacement=new body.constructor(geometry,material);
   replacement.name="Fitted starter hand "+side;
+  if(uploaded){
+   replacement.userData.armSource="anatomy-male-arm.glb";
+   coverUploadedShoulder(replacement,root,planes[index],originals,side);
+  }
   replacement.frustumCulled=false;
   replacement.castShadow=true;
   replacement.receiveShadow=body.receiveShadow;
@@ -157,8 +172,135 @@ diffuseColor.rgb=mix(diffuseColor.rgb,fittedCuffColor.rgb*(diffuse/starterHandCo
   handBaseColor.set(replacement,baseColor);
   hands.push(replacement);
  }
- fitStarterForearmLength(root,body,hands,parts.every(part=>part.userData.referenceFingers));
+ if(!uploaded)fitStarterForearmLength(root,body,hands,parts.every(part=>part.userData.referenceFingers));
  return true;
+}
+
+function uploadedArmCuts(body,wardrobeSampler,readSkin) {
+ const {uv,skinIndex,skinWeight}=body.geometry.attributes;
+ const jointGroups=["L","R"].map(side=>new Set(body.skeleton.bones.flatMap((bone,index)=>
+  new RegExp(`^Bip01_${side}_(?:UpperArm|Forearm|Hand|Finger)`).test(bone.name) ? [index] : [])));
+ const colors=jointGroups.map(()=>({sum:body.material.color.clone().setRGB(0,0,0),count:0}));
+ const channels=["getX","getY","getZ","getW"];
+ const distance=(side,vertex,depth)=>{
+  let armWeight=0;
+  for(const channel of channels){
+   if(jointGroups[side].has(skinIndex[channel](vertex)))armWeight+=skinWeight[channel](vertex);
+  }
+  const sleeve=uv && depth<.19 && wardrobeSampler?.isCloth(uv.getX(vertex),uv.getY(vertex));
+  if(uv && !sleeve && armWeight>.65 && depth>.075 && depth<.175 && readSkin){
+   colors[side].sum.add(readSkin(uv.getX(vertex),uv.getY(vertex)));
+   colors[side].count++;
+  }
+  // Keep a tucked overlap under the original sleeve. The weight boundary
+  // limits removal to the arm, including the original scan's hand and watch.
+  return Math.min(depth-.022,(armWeight-.40)*.095,sleeve ? -.009 : 1);
+ };
+ return {colors,distance};
+}
+
+function matchUploadedArmSkin(material,geometry,plane,target) {
+ const {position,uv}=geometry.attributes;
+ const sample=skinAtlasSampler(material);
+ if(!sample || !uv || !target.count)return;
+ const [x,y,z,u,v,w]=plane;
+ const sum=material.color.clone().setRGB(0,0,0);
+ let count=0;
+ for(let vertex=0;vertex<position.count;vertex++){
+  const depth=(position.getX(vertex)-x)*u+(position.getY(vertex)-y)*v+(position.getZ(vertex)-z)*w;
+  if(depth>.075 && depth<.175){
+   sum.add(sample(uv.getX(vertex),uv.getY(vertex)));
+   count++;
+  }
+ }
+ if(!count)return;
+ const tone=target.sum.clone().multiplyScalar(1/target.count);
+ sum.multiplyScalar(1/count);
+ for(const channel of ["r","g","b"]){
+  material.color[channel]*=Math.max(.64,Math.min(1.38,tone[channel]/Math.max(.01,sum[channel])));
+ }
+}
+
+function coverUploadedShoulder(mesh,root,plane,originals,side) {
+ const upperArm=originals.get(`Bip01_${side}_UpperArm`);
+ const forearm=originals.get(`Bip01_${side}_Forearm`);
+ const hand=originals.get(`Bip01_${side}_Hand`);
+ const shoulder=root.worldToLocal(upperArm.getWorldPosition(new Vector3()));
+ const elbow=root.worldToLocal(forearm.getWorldPosition(new Vector3()));
+ const wrist=root.worldToLocal(hand.getWorldPosition(new Vector3()));
+ const lowerAxis=wrist.clone().sub(elbow).normalize();
+ const span=shoulder.distanceTo(elbow);
+ const axis=new Vector3().fromArray(plane,3).normalize();
+ const front=new Vector3(0,0,1).addScaledVector(axis,-axis.z).normalize();
+ const outer=front.clone().cross(axis).multiplyScalar(side==="L" ? 1 : -1).normalize();
+ const {position}=mesh.geometry.attributes;
+ const points=new Array(position.count);
+ const relative=new Vector3();
+ let frontMin=Infinity,frontMax=-Infinity,outerMin=Infinity,outerMax=-Infinity;
+ for(let vertex=0;vertex<position.count;vertex++){
+  relative.fromBufferAttribute(position,vertex).sub(shoulder);
+  const depth=relative.dot(axis)/span;
+  const f=relative.dot(front),o=relative.dot(outer);
+  const toWrist=relative.add(shoulder).sub(wrist).dot(lowerAxis);
+  points[vertex]=[depth,f,o,toWrist];
+  if(depth>.58 && depth<.71){
+   frontMin=Math.min(frontMin,f);
+   frontMax=Math.max(frontMax,f);
+   outerMin=Math.min(outerMin,o);
+   outerMax=Math.max(outerMax,o);
+  }
+ }
+ const frontCenter=Number.isFinite(frontMin) ? (frontMin+frontMax)*.5 : 0;
+ const outerCenter=Number.isFinite(outerMin) ? (outerMin+outerMax)*.5 : 0;
+ // The original shirt's cuff is shallower at the inner arm. Trim visibility
+ // under that hem, leaving the complete uploaded mesh and its skinning intact.
+ const sleeveDepth=points.flatMap(([depth,f,o,toWrist])=>{
+  const innerDistance=Math.atan2(o-outerCenter,f-frontCenter)+1.745;
+  const wrapped=Math.atan2(Math.sin(innerDistance),Math.cos(innerDistance));
+  const hem=.654-.105*Math.exp(-.5*(wrapped/.39)**2);
+  return [depth-hem,toWrist];
+ });
+ const clothing={active:{value:0},color:{value:mesh.material.color.clone()}};
+ uploadedArmOutfits.set(mesh,clothing);
+ mesh.geometry.setAttribute("starterSleeveDepth",new Float32BufferAttribute(sleeveDepth,2));
+ mesh.material.onBeforeCompile=shader=>clipUnderPoloSleeve(shader,clothing,true);
+ const depthMaterial=new MeshDepthMaterial({depthPacking:RGBADepthPacking,side:mesh.material.side});
+ depthMaterial.onBeforeCompile=shader=>clipUnderPoloSleeve(shader,clothing);
+ mesh.customDepthMaterial=depthMaterial;
+ mesh.material.addEventListener("dispose",()=>depthMaterial.dispose());
+}
+
+function clipUnderPoloSleeve(shader,clothing,visible) {
+ shader.uniforms.armLongSleeve=clothing.active;
+ shader.uniforms.armSleeveColor=clothing.color;
+ shader.vertexShader=shader.vertexShader
+  .replace("#include <common>","#include <common>\nattribute vec2 starterSleeveDepth; varying vec2 sleeveDepth; uniform float armLongSleeve;")
+  .replace("#include <begin_vertex>",`#include <begin_vertex>
+sleeveDepth=starterSleeveDepth;
+transformed+=normalize(normal)*(.007*armLongSleeve*(1.-smoothstep(-.023,-.007,sleeveDepth.y)));`);
+ shader.fragmentShader=shader.fragmentShader
+  .replace("#include <common>","#include <common>\nvarying vec2 sleeveDepth; uniform float armLongSleeve; uniform vec3 armSleeveColor;")
+  .replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\nif(sleeveDepth.x<0.)discard;");
+ if(visible)shader.fragmentShader=shader.fragmentShader
+  .replace("#include <map_fragment>",`#include <map_fragment>
+float mavenSleeve=armLongSleeve*(1.-smoothstep(-.023,-.007,sleeveDepth.y));
+float fabricShade=.84+.35*sqrt(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+diffuseColor.rgb=mix(diffuseColor.rgb,armSleeveColor*fabricShade,mavenSleeve);`)
+  .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.82,mavenSleeve);")
+  .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,mavenSleeve*.72));");
+}
+
+const uploadedArmOutfits=new WeakMap();
+
+export function setStarterArmOutfit(root,outfit) {
+ const longSleeves=Boolean(outfit && !outfit.native && (outfit.tee===false || outfit.id?.startsWith("window-")));
+ for(const side of ["L","R"]){
+  const mesh=root.getObjectByName("Fitted starter hand "+side);
+  const clothing=mesh && uploadedArmOutfits.get(mesh);
+  if(!clothing)continue;
+  clothing.active.value=longSleeves ? 1 : 0;
+  if(longSleeves)clothing.color.value.set(outfit.shirt??"#24333c");
+ }
 }
 
 // Resize the sculpt and its joint locations together. Release the fit before
