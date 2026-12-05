@@ -13,7 +13,7 @@ export function poseStarterProfileArms(model) {
   const middle = joint("Starter_" + side + "_Finger2");
   const little = joint("Starter_" + side + "_Finger4");
   if (!wrist?.parent?.parent || !index || !middle || !little) return null;
-  return {side,sign,wrist,elbow:wrist.parent,shoulder:wrist.parent.parent,index,middle,little};
+  return {side,sign,wrist,elbow:wrist.parent,shoulder:wrist.parent.parent,index,middle,little,joint};
  });
  if (!arms.every(Boolean)) return false;
 
@@ -27,25 +27,26 @@ export function poseStarterProfileArms(model) {
   const hinge = elbow.getWorldPosition(new Vector3());
   const end = wrist.getWorldPosition(new Vector3());
   const reach = top.distanceTo(hinge) + hinge.distanceTo(end);
-  const hangingReach = new Vector3(sign*.078,-1,.258).normalize().applyQuaternion(rotation);
-  const elbowPole = new Vector3(sign*.11,-.45,-.12).multiplyScalar(reach).applyQuaternion(rotation);
-  targets[side] = top.clone().addScaledVector(hangingReach,reach*.992);
+  const hangingReach = new Vector3(sign*.057,-1,.211).normalize().applyQuaternion(rotation);
+  const elbowPole = new Vector3(sign*.071,-.45,-.10).multiplyScalar(reach).applyQuaternion(rotation);
+  targets[side] = top.clone().addScaledVector(hangingReach,reach*.998);
   targets[side+"Elbow"] = top.clone().add(elbowPole);
  }
  model.poseBasketball(targets);
 
- for (const {sign,wrist,elbow,index,middle,little} of arms) {
+ for (const {side,sign,wrist,elbow,index,middle,little,joint} of arms) {
   const point = wrist.getWorldPosition(new Vector3());
   const fittedAlong = middle.getWorldPosition(new Vector3()).sub(point).normalize();
   const fittedAcross = index.getWorldPosition(new Vector3()).sub(little.getWorldPosition(new Vector3()));
   const forearm = point.clone().sub(elbow.getWorldPosition(new Vector3())).normalize();
-  const along = forearm.addScaledVector(forward,-.065).normalize();
-  const across = forward.clone().addScaledVector(lateral,sign*.09);
+  const along = forearm.addScaledVector(forward,.046).addScaledVector(lateral,sign*.033).normalize();
+  const across = forward.clone().addScaledVector(lateral,-sign*.105);
   const before = orientation(fittedAlong,fittedAcross);
   const after = orientation(along,across);
   const parent = wrist.parent.getWorldQuaternion(new Quaternion());
   wrist.quaternion.premultiply(parent.clone().invert().multiply(after.multiply(before.invert())).multiply(parent));
   wrist.updateWorldMatrix(false,true);
+  relaxFingers(side,joint,along,across,lateral.clone().multiplyScalar(-sign));
  }
  return true;
 }
@@ -54,4 +55,33 @@ function orientation(along,across) {
  const width = across.addScaledVector(along,-across.dot(along)).normalize();
  const normal = new Vector3().crossVectors(along,width).normalize();
  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(along,width,normal));
+}
+
+
+// Only the static profile pose takes these mild, individual finger bends.
+// The original authored hand skin and the live animation tracks are retained.
+function relaxFingers(side,joint,along,across,palmward) {
+ const digit=(finger,section=0)=>joint(`Starter_${side}_Finger${finger}${section||""}`);
+ const spreadAxis=new Vector3().crossVectors(along,across).normalize();
+ const flexAxis=new Vector3().crossVectors(along,palmward).normalize();
+ for(const [finger,adduction] of [[1,-.049],[2,0],[3,.021],[4,.066]]) {
+  turnJoint(digit(finger),spreadAxis,adduction);
+  turnJoint(digit(finger,1),flexAxis,.075);
+  turnJoint(digit(finger,2),flexAxis,.032);
+ }
+ const thumb=digit(0), tip=digit(0,2), neighbor=digit(1,1);
+ if(!thumb||!tip||!neighbor)return;
+ const root=thumb.getWorldPosition(new Vector3());
+ const end=tip.getWorldPosition(new Vector3());
+ const limb=end.clone().sub(root);
+ const towards=neighbor.getWorldPosition(new Vector3()).sub(end);
+ const bend=new Vector3().crossVectors(limb,towards).normalize();
+ turnJoint(thumb,bend,.106);
+}
+
+function turnJoint(joint,worldAxis,radians) {
+ if(!joint?.parent||!radians||worldAxis.lengthSq()<.95)return;
+ const axis=worldAxis.clone().applyQuaternion(joint.parent.getWorldQuaternion(new Quaternion()).invert());
+ joint.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis,radians));
+ joint.updateWorldMatrix(false,true);
 }
