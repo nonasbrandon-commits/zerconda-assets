@@ -1,3 +1,5 @@
+import {poseMaleProfileStance,MALE_STANDING_REACH} from "./male-profile-standing-pose.js";
+import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {poseStarterProfileArms} from "./starter-profile-neutral-arms.js";
 import {fitStarterWatch} from "./starter-profile-watch.js";
 import {attachStarterProfileHands,setStarterHandTone,STARTER_LEFT_HAND} from "./starter-profile-hands.js";
@@ -4610,12 +4612,12 @@ function setOptionThreeOutfit(root,outfit){
   const name=mesh.name;
   if(name.startsWith("option742_top_")){
    mesh.visible=name==="option742_top_"+top;
-   tintOptionThreeMaterial(mesh.material,outfit.shirt||"#252526",2);
+   if(!tintOptionFourSourceClothing(mesh,outfit.shirt))tintOptionThreeMaterial(mesh.material,outfit.shirt||"#252526",2);
   }else if(name.startsWith("option742_bottom_")){
    mesh.visible=name==="option742_bottom_"+bottom;
-   tintOptionThreeMaterial(mesh.material,outfit.pants||"#263a56",2);
+   if(!tintOptionFourSourceClothing(mesh,outfit.pants))tintOptionThreeMaterial(mesh.material,outfit.pants||"#263a56",2);
   }else if(name==="option742_shoes"){
-   tintOptionThreeMaterial(mesh.material,outfit.shoes||"#eeeef1",1.44);
+   if(!tintOptionFourSourceClothing(mesh,outfit.shoes))tintOptionThreeMaterial(mesh.material,outfit.shoes||"#eeeef1",1.44);
   }else if(name==="Body"&&mesh.geometry.userData.optionThreeBodyIndex&&mesh.geometry.userData.optionThreeMask!==mask){
    const zone=mesh.geometry.getAttribute("_cczone");
    const raw=mesh.geometry.userData.optionThreeBodyIndex;
@@ -8083,20 +8085,23 @@ const productPhotos={
   for(let step=0;step<10;step++)model.update(1/30,0,{profilePreview:true});
   const hero=draft.model==="reference-hero-v180";
   const modular=isModularPlayer(draft.model);
-  if(!hero&&!modular)return;
+  const classic=draft.model==="classic";
+  if(!hero&&!modular&&!classic)return;
+  poseMaleProfileStance(model);
   const root=model.root,bones=new Map();
   root.traverse(bone=>{if(bone.isBone)bones.set(bone.name,bone)});
-  const bone=(side,part)=>[...bones.values()].find(joint=>joint.name.endsWith(side+"_"+part));
+  const bone=(side,part)=>[...bones.values()].find(joint=>
+   joint.name.endsWith(side+"_"+part)||joint.name.endsWith(side+" "+part));
   root.updateMatrixWorld(true);
-  const fittedPose=hero&&poseStarterProfileArms(model);
+  const fittedPose=hero&&poseStarterProfileArms(model,MALE_STANDING_REACH);
   if(!fittedPose)for(const [side,sign] of [["L",1],["R",-1]]){
    const shoulder=bone(side,"UpperArm"),elbow=bone(side,"Forearm"),hand=bone(side,"Hand");
    if(!shoulder||!elbow||!hand)continue;
    const upper=shoulder.getWorldPosition(new W()),lower=elbow.getWorldPosition(new W()),wrist=hand.getWorldPosition(new W());
    const reach=upper.distanceTo(lower)+lower.distanceTo(wrist);
-   const direction=new W(sign*(hero?.09:.06),-1,hero?-.045:-.18).normalize();
-   const target=upper.clone().addScaledVector(direction,reach*(hero?.967:.985));
-   const bend=upper.clone().add(new W(sign*(hero?.075:.16),-.28,hero?-.25:-.13));
+   const direction=new W(sign*MALE_STANDING_REACH.lateral,-1,MALE_STANDING_REACH.forward).normalize();
+   const target=upper.clone().addScaledVector(direction,reach*.995);
+   const bend=upper.clone().add(new W(sign*.059,-.28,-.117));
    model.poseBasketball({[side]:target,[side+"Elbow"]:bend});
    const forearm=hand.getWorldPosition(new W()).sub(elbow.getWorldPosition(new W())).normalize();
    const across=new W(sign*.28,0,1);
