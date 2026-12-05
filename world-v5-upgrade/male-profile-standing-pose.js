@@ -5,6 +5,12 @@ import {MathUtils, Quaternion, Vector3} from "three";
 export const MALE_STANDING_REACH = {lateral:.146, forward:.015};
 const ANKLE_SPACING=.226;
 const TOE_OUT=[26,-19];
+export const OPTION_FOUR_STANDING_STANCE = {
+ ankleSpacing:.113, toeOut:[9,-7], stagger:.012,
+};
+export const OPTION_FOUR_STANDING_REACH = {
+ lateral:.095, forward:.073, reach:.990, elbowLateral:.045, elbowDepth:-.088,
+};
 
 function joint(bones, side, name) {
  const ending=new RegExp(`${side}[ _]${name}$`,"i");
@@ -43,7 +49,9 @@ function solveLeg(leg,target,forward) {
 }
 
 
-export function poseMaleProfileStance(model, modelHeight=1.86) {
+export function poseMaleProfileStance(model, {
+ ankleSpacing=ANKLE_SPACING, toeOut=TOE_OUT, stagger=0, modelHeight=1.86,
+}={}) {
  const root=model.root;
  root.updateWorldMatrix(true,true);
  const bones=[];
@@ -70,10 +78,12 @@ export function poseMaleProfileStance(model, modelHeight=1.86) {
  const hips=legs[0].hip.clone().add(legs[1].hip).multiplyScalar(.5);
  center.addScaledVector(lateral,hips.clone().sub(center).dot(lateral));
 
- const spacing=modelHeight*ANKLE_SPACING;
+ const spacing=modelHeight*ankleSpacing;
+ const footDepth=modelHeight*stagger*.5;
  let lowering=0;
  for(const leg of legs){
-  leg.target=center.clone().addScaledVector(lateral,leg.sign*spacing/2);
+  leg.target=center.clone().addScaledVector(lateral,leg.sign*spacing/2)
+   .addScaledVector(forward,leg.sign*footDepth);
   leg.target.y=leg.ankle.y;
   const toFoot=leg.target.clone().sub(leg.hip);
   const horizontal=Math.hypot(toFoot.x,toFoot.z);
@@ -92,7 +102,7 @@ export function poseMaleProfileStance(model, modelHeight=1.86) {
   let direction=leg.toe?.getWorldPosition(new Vector3()).sub(leg.ankle)??forward.clone();
   direction.y=0;
   if(direction.lengthSq()<.0001)direction=forward.clone();
-  const desired=forward.clone().applyAxisAngle(up,MathUtils.degToRad(TOE_OUT[index]));
+  const desired=forward.clone().applyAxisAngle(up,MathUtils.degToRad(toeOut[index]));
   const turn=Math.atan2(up.dot(new Vector3().crossVectors(direction,desired)),direction.dot(desired));
   leg.footRotation.premultiply(new Quaternion().setFromAxisAngle(up,turn));
   solveLeg(leg,leg.target,desired);
