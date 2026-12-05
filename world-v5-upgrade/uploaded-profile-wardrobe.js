@@ -129,7 +129,7 @@ function rgbaData(material) {
   return (u,v)=>{
    const x=MathUtils.clamp(Math.floor(u*width),0,width-1), y=MathUtils.clamp(Math.floor(v*height),0,height-1);
    const at=(y*width+x)*4, r=data[at], g=data[at+1], b=data[at+2];
-   return {skin:r>42&&r-b>15&&r-g>Math.max(7,(g-b)*.91+3),leather:r>42&&r-g>22&&r-b>27,knit:r>65&&g>44&&r>g&&r-b>18};
+   return {skin:r>42&&r-b>15&&r-g>Math.max(7,(g-b)*.91+3),leather:r>42&&r-g>22&&r-b>27,knit:r>65&&g>44&&r>g&&r-b>18,palm:r>53&&r-g>6&&r-b>14};
   };
  } catch { return undefined; }
 }
@@ -139,6 +139,19 @@ function distanceAlong(point,seg) {
  const t=other.dot(seg.axis);
  const radial=other.addScaledVector(seg.axis,-MathUtils.clamp(t,0,seg.length)).length();
  return {t,radial};
+}
+
+// The scanner offsets the visible right hand forward of its bones where the
+// fingers rest on the pocket. Test the captured skin surface in mesh space.
+function capturedPocketHand(point, sample) {
+ if(point.y<.803||point.y>.990||point.z<.201||point.z>.318)return false;
+ const rise=MathUtils.smoothstep(point.y,.846,.980);
+ const center=MathUtils.lerp(-.168,-.219,rise);
+ const outer=Math.abs(point.x-center);
+ const spread=MathUtils.lerp(.067,.056,rise);
+ if(outer>spread)return false;
+ const shadow=point.z>.223&&outer<spread-.012;
+ return Boolean(sample?.skin||(shadow&&sample?.palm));
 }
 
 function originalCuts(mesh,rig,fit) {
@@ -198,6 +211,7 @@ function originalCuts(mesh,rig,fit) {
   cutByPart.topShort[vertex]=hasNativeHand?-.012:top;
   cutByPart.topLong[vertex]=hasNativeHand?-.012:top;
   cutByPart.bottom[vertex]=hasNativeHand||hasNativeArm?-.012:Math.min(fit.waist+.018-point.y,point.y-(fit.foot-.013));
+  if(fit.pocketWrist==='R')keepShortsHand ||= capturedPocketHand(point,sample);
   const [left,right]=footwear;
   const nearLeft=(point.x-left.ankle.x)**2+(point.z-left.ankle.z)**2;
   const nearRight=(point.x-right.ankle.x)**2+(point.z-right.ankle.z)**2;

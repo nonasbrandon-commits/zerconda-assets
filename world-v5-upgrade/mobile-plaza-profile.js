@@ -12,7 +12,7 @@ import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261205-natural-eyes';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261205-natural-eyes';
 import { setUploadedProfileFace } from './uploaded-profile-face.js?v=20261205-refined-faces';
-import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-wardrobe-fitting';
+import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, uploadedWardrobeAsset } from './uploaded-profile-wardrobe.js?v=20261205-wardrobe-hand';
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
   profileModelAssetCredit, starterProfileArmAsset, writeUploadedCharacterCredit,
