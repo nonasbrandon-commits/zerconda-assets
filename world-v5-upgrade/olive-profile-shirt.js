@@ -1,6 +1,7 @@
-import {BufferAttribute, MathUtils, SkinnedMesh, Vector3} from "three";
+import {BufferAttribute, MathUtils, Matrix4, SkinnedMesh, Vector3} from "three";
 import {fitProfileDenimHems} from "./profile-denim-fit.js?v=20261205-wardrobe-tailoring";
 import {clipStarterSurface} from "./starter-profile-head.js";
+import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-hero-portrait";
 import {setStarterArmOutfit} from "./starter-profile-hands.js?v=20261205-anatomy-arm";
 
 export const profileOliveShirtAsset="./assets/olive-profile-long-sleeve.glb";
@@ -224,6 +225,7 @@ function fittedGarment(root,body,asset,slot,target,modelId) {
   if(starterShirt||["resident-10","profile-4","profile-5"].includes(modelId))fitLongSleeveUpperArms(body,vertices,indices,weights,target,targetSegments);
   if(starterShirt)fitStarterShirtTorso(body,vertices,indices,weights,target);
   if(starterShirt||modelId==="resident-10")fitContinuousShirtSleeves(root,body,vertices,indices,weights,target);
+  if(starterShirt)relaxHeroSleeveJunction(root,body,donor.geometry,vertices,indices,weights);
   hem=fitSuppliedShirtHem(body,target,vertices,indices,weights,hem,modelId);
  }
  const cuffs=slot==="shirt" ? alignCuffs(body,vertices,indices,weights,target,targetSegments,suppliedShirt,modelId,starterShirt) : null;
@@ -455,6 +457,90 @@ function fitContinuousShirtSleeves(root,body,vertices,indices,weights,rig) {
  }
 }
 
+function relaxHeroSleeveJunction(root,body,donor,vertices,joints,weights) {
+ const source=donor.attributes.position,index=donor.index;
+ const groups=[],ids=new Uint16Array(source.count),keys=new Map();
+ for(let vertex=0;vertex<source.count;vertex++){
+  const x=source.getX(vertex),y=source.getY(vertex),z=source.getZ(vertex);
+  const key=[x,y,z].map(value=>Math.round(value*5000)).join(",");
+  let id=keys.get(key);
+  if(id===undefined){
+   id=groups.length;keys.set(key,id);
+   const side=MathUtils.smoothstep(Math.abs(x),.119,.219)*(1-MathUtils.smoothstep(Math.abs(x),.316,.411));
+   const height=MathUtils.smoothstep(y,1.343,1.419)*(1-MathUtils.smoothstep(y,1.517,1.585));
+   const rear=1-MathUtils.smoothstep(z,-.069,-.017);
+   // Keep the torso-side cloth just under the sleeve edge where the
+   // two silhouettes meet when the arm hangs.
+   const underarm=MathUtils.smoothstep(Math.abs(x),.111,.142)*(1-MathUtils.smoothstep(Math.abs(x),.155,.204))
+    *MathUtils.smoothstep(y,1.288,1.333)*(1-MathUtils.smoothstep(y,1.365,1.413));
+   groups.push({neighbors:new Set(),point:new Vector3(),start:new Vector3(),count:0,strength:side*height*rear,overlap:Math.sign(x)*.0115*underarm});
+  }
+  ids[vertex]=id;
+ }
+ for(let triangle=0;triangle<index.count;triangle+=3){
+  const a=ids[index.getX(triangle)],b=ids[index.getX(triangle+1)],c=ids[index.getX(triangle+2)];
+  if(a!==b){groups[a].neighbors.add(b);groups[b].neighbors.add(a);}
+  if(a!==c){groups[a].neighbors.add(c);groups[c].neighbors.add(a);}
+  if(b!==c){groups[b].neighbors.add(c);groups[c].neighbors.add(b);}
+ }
+ const bones=[];
+ root.traverse(node=>{if(node.isBone)bones.push([node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);});
+ try{
+  body.skeleton.pose();
+  if(!poseMaleProfileArms(root,{modelId:"reference-hero-v180"}))return;
+  root.updateWorldMatrix(true,true);
+  body.skeleton.update();
+  const matrix=new Matrix4(),joint=new Matrix4(),point=new Vector3(),offset=new Vector3();
+  const next=groups.map(()=>new Vector3());
+  function skin(vertex){
+   matrix.elements.fill(0);
+   for(let slot=0;slot<4;slot++){
+    const weight=weights[vertex*4+slot];
+    if(!weight)continue;
+    joint.fromArray(body.skeleton.boneMatrices,joints[vertex*4+slot]*16);
+    for(let component=0;component<16;component++)matrix.elements[component]+=joint.elements[component]*weight;
+   }
+   return matrix.premultiply(body.bindMatrixInverse).multiply(body.bindMatrix);
+  }
+  for(let vertex=0;vertex<source.count;vertex++){
+   const group=groups[ids[vertex]];
+   group.point.add(point.fromArray(vertices,vertex*3).applyMatrix4(skin(vertex)));
+   group.count++;
+  }
+  for(const group of groups)group.start.copy(group.point.divideScalar(group.count));
+  // Relax the posterior seam in the neutral worn pose, then return the
+  // correction to the binding space so the original rig still animates it.
+  for(let step=0;step<13;step++){
+   for(const [id,group] of groups.entries()){
+    const goal=next[id].copy(group.point);
+    if(group.strength<.001||!group.neighbors.size)continue;
+    point.set(0,0,0);let total=0;
+    for(const peer of group.neighbors){
+     const neighbor=groups[peer];
+     const weight=1/Math.max(.009,group.start.distanceTo(neighbor.start));
+     point.addScaledVector(neighbor.point,weight);total+=weight;
+    }
+    goal.lerp(point.divideScalar(total),.55*group.strength);
+    offset.copy(goal).sub(group.start).clampLength(0,.053);
+    goal.copy(group.start).add(offset);
+   }
+   for(const [id,group] of groups.entries())group.point.copy(next[id]);
+  }
+  for(let vertex=0;vertex<source.count;vertex++){
+   const group=groups[ids[vertex]];
+   if(group.strength<.001&&Math.abs(group.overlap)<.0001)continue;
+   offset.copy(group.point).sub(group.start);
+   offset.x+=group.overlap;
+   point.fromArray(vertices,vertex*3).applyMatrix4(skin(vertex)).add(offset)
+    .applyMatrix4(matrix.invert()).toArray(vertices,vertex*3);
+  }
+ }finally{
+  for(const [bone,position,rotation,scale] of bones){bone.position.copy(position);bone.quaternion.copy(rotation);bone.scale.copy(scale);}
+  root.updateWorldMatrix(true,true);
+  body.skeleton.update();
+ }
+}
+
 function waistRole(role) {
  return role==="pelvis"||role==="spine"||role==="spine1"||role==="spine2";
 }
@@ -462,6 +548,8 @@ function waistRole(role) {
 function fitSuppliedShirtHem(body,rig,vertices,indices,weights,hem,modelId) {
  if(!Number.isFinite(hem))return hem;
  const point=new Vector3(),local=new Vector3();
+ // Bring the starter jersey in toward the waistband through the lower torso.
+ const widthEase=modelId==="reference-hero-v180" ? -.065 : modelId==="profile-4" ? .217 : .090;
  let drop=modelId==="profile-4" ? .026 : 0;
  if(modelId?.startsWith("profile-scan-")){
   const {position,skinIndex,skinWeight}=body.geometry.attributes;
@@ -487,7 +575,7 @@ function fitSuppliedShirtHem(body,rig,vertices,indices,weights,hem,modelId) {
   const ease=(1-MathUtils.smoothstep(local.y,hem+.014,hem+(modelId==="profile-4"?.239:.157)))*MathUtils.smoothstep(pelvis,.50,.90);
   if(ease<.001)continue;
   point.addScaledVector(rig.up,-drop*ease)
-   .addScaledVector(rig.width,local.x*(modelId==="profile-4"?.217:.090)*ease)
+   .addScaledVector(rig.width,local.x*widthEase*ease)
    .addScaledVector(rig.forward,local.z*(modelId==="profile-4"?.126:.071)*ease);
   point.toArray(vertices,vertex*3);
  }

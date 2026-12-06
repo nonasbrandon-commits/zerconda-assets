@@ -379,7 +379,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     const denim = hasDenimPants(appearance.outfit);
     let fittedClothing = null;
     if (sleeves || denim) {
-      const fitter = await import('./olive-profile-shirt.js?v=20261205-wardrobe-tailoring').catch(() => null);
+      const fitter = await import('./olive-profile-shirt.js?v=20261205-hero-shirt-seams').catch(() => null);
       if (fitter) {
         const [shirt, pants] = await Promise.all([
           sleeves ? optional(fitter.profileLongSleeveShirtAsset) : null,
