@@ -170,7 +170,7 @@ function fitHeadProportions(point,normal,pivot,depth) {
  point.set(pivot.x+x*scale,pivot.y+y*scale,pivot.z+z*scale);
 }
 
-export function clipStarterSurface(geometry, distances, extraAttributes, minimumRemoved) {
+export function clipStarterSurface(geometry, distances, extraAttributes, minimumRemoved, allowWholeIslands = false) {
  const seam = [];
  const kept = [];
  const edges = new Map();
@@ -203,7 +203,9 @@ export function clipStarterSurface(geometry, distances, extraAttributes, minimum
   }
   for (let corner = 1; corner + 1 < face.length; corner++) kept.push(face[0],face[corner],face[corner+1]);
  }
- if (removed < minimumRemoved || !seam.length) return null;
+ // Garment masks may remove complete skin islands (a modular body's neck
+ // ring under a collar) without crossing any boundary triangle.
+ if (removed < minimumRemoved || !seam.length && !allowWholeIslands) return null;
 
  const clipped = geometry.clone();
  const attributes = {...geometry.attributes,...extraAttributes};

@@ -1,6 +1,6 @@
 import {BufferAttribute, MathUtils, Matrix4, SkinnedMesh, Vector3} from "three";
 import {fitProfileDenimHems} from "./profile-denim-fit.js?v=20261205-wardrobe-tailoring";
-import {clipStarterSurface} from "./starter-profile-head.js";
+import {clipStarterSurface} from "./starter-profile-head.js?v=20261206-fitted-clothing";
 import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-hero-portrait";
 import {setStarterArmOutfit} from "./starter-profile-hands.js?v=20261205-anatomy-arm";
 
@@ -83,7 +83,7 @@ function clipGarmentSurface(geometry,distances,minimumRemoved) {
   }
   source.setAttribute(name,new BufferAttribute(array,attribute.itemSize));
  }
- const clipped=clipStarterSurface(source,distances,{},minimumRemoved);
+ const clipped=clipStarterSurface(source,distances,{},minimumRemoved,true);
  if(source!==geometry)source.dispose();
  return clipped;
 }
@@ -229,6 +229,12 @@ function fittedGarment(root,body,asset,slot,target,modelId) {
   hem=fitSuppliedShirtHem(body,target,vertices,indices,weights,hem,modelId);
  }
  const cuffs=slot==="shirt" ? alignCuffs(body,vertices,indices,weights,target,targetSegments,suppliedShirt,modelId,starterShirt) : null;
+ // Settle the shell last so cuff alignment cannot push the sleeve back out.
+ const restBody=fittedByRoot.get(root)?.original??body.geometry;
+ // A body modelled with its own clothes (Option 1's cargo pants) would press
+ // its pockets through the denim; the mask already removes that layer.
+ const clothedBody=[body.material].flat().some(material=>/clothing/i.test(material?.name??""));
+ if(restBody.index&&donor.geometry.index&&!(clothedBody&&slot==="pants"))conformGarmentToBody(restBody,donor.geometry,vertices,indices,weights,target,slot,hem)();
  const geometry=donor.geometry.clone();
  geometry.setAttribute("position",new BufferAttribute(vertices,3));
  geometry.setAttribute("skinIndex",new BufferAttribute(indices,4));
@@ -248,6 +254,237 @@ function fittedGarment(root,body,asset,slot,target,modelId) {
  body.parent.add(mesh);
  mesh.bind(body.skeleton,body.bindMatrix);
  return {mesh,asset,hem,waist,geometry,cuffs,suppliedShirt};
+}
+
+// Conform a retargeted garment to the destination body's real surface.
+// Earlier width ratios only scale the donor; this pass measures the skin
+// beneath every garment vertex so loose shells settle onto the shoulders,
+// chest and limbs while anything sinking into the body is lifted clear.
+const garmentGroups=["torso","larm","rarm","lleg","rleg","hand","foot","head"];
+function garmentGroup(key) {
+ if(/^(?:thumb|index|middle|ring|pinky)\d*[lr]$|^[lr](?:hand|finger|thumb|index|middle|ring|pinky)/.test(key))return 5;
+ if(/^[lr](?:foot|toe|ball)|^ball[lr]$/.test(key))return 6;
+ if(/^(?:head|neck|jaw|eye)/.test(key))return 7;
+ if(/^l(?:upperarm|forearm)/.test(key))return 1;
+ if(/^r(?:upperarm|forearm)/.test(key))return 2;
+ if(/^l(?:thigh|calf)/.test(key))return 3;
+ if(/^r(?:thigh|calf)/.test(key))return 4;
+ return 0;
+}
+function dominantGroup(rig,joints,amounts,offset,get) {
+ const totals=new Float32Array(garmentGroups.length);
+ for(let slot=0;slot<4;slot++){
+  const amount=get?amounts[get[slot]](offset):amounts[offset*4+slot];
+  if(!amount)continue;
+  const joint=get?joints[get[slot]](offset):joints[offset*4+slot];
+  totals[garmentGroup(rig.boneRoles[joint]??"")]+=amount;
+ }
+ let best=0;
+ for(let g=1;g<totals.length;g++)if(totals[g]>totals[best])best=g;
+ return best;
+}
+const scratchPoint=new Vector3();
+function surfaceGrids(geometry,rig,cell) {
+ const {position,skinIndex,skinWeight}=geometry.attributes;
+ let normal=geometry.attributes.normal;
+ if(!normal){const copy=geometry.clone();copy.computeVertexNormals();normal=copy.attributes.normal;}
+ const grids=garmentGroups.map(()=>new Map());
+ // Modular bodies keep their complete index aside while clothing hides skin.
+ const full=geometry.userData.optionThreeBodyIndex??geometry.index?.array;
+ const used=full ? new Set(full) : null;
+ for(let vertex=0;vertex<position.count;vertex++){
+  if(used&&!used.has(vertex))continue;
+  let group=dominantGroup(rig,skinIndex,skinWeight,vertex,component);
+  const x=position.getX(vertex),y=position.getY(vertex),z=position.getZ(vertex);
+  if(group===5){
+   // Keep the wrist itself in the arm surface so cuffs close around it.
+   const key=rig.boneRoles[skinIndex.getX(vertex)]??"";
+   const side=/^l|l$/.test(key) ? "l" : /^r|r$/.test(key) ? "r" : "";
+   const hand=side&&rig.points.get(side+"hand");
+   if(!hand||hand.distanceToSquared(scratchPoint.set(x,y,z))>.055*.055)continue;
+   group=side==="l" ? 1 : 2;
+  }
+  if(group>4)continue;
+  const key=`${Math.floor(x/cell)},${Math.floor(y/cell)},${Math.floor(z/cell)}`;
+  let bucket=grids[group].get(key);
+  if(!bucket)grids[group].set(key,bucket=[]);
+  bucket.push(x,y,z,normal.getX(vertex),normal.getY(vertex),normal.getZ(vertex),vertex);
+ }
+ return grids;
+}
+function nearestSurface(grid,cell,p,out,normalOut,samples=6,found=null) {
+ const cx=Math.floor(p.x/cell),cy=Math.floor(p.y/cell),cz=Math.floor(p.z/cell);
+ const best=[];
+ for(let r=1;r<=7&&best.length<samples;r++){
+  best.length=0;
+  for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){
+   const bucket=grid.get(`${cx+i},${cy+j},${cz+k}`);
+   if(!bucket)continue;
+   for(let n=0;n<bucket.length;n+=7){
+    const dx=bucket[n]-p.x,dy=bucket[n+1]-p.y,dz=bucket[n+2]-p.z;
+    best.push([dx*dx+dy*dy+dz*dz,n,bucket]);
+   }
+  }
+ }
+ if(!best.length)return false;
+ best.sort((a,b)=>a[0]-b[0]);
+ if(found){found.length=0;for(const [distance,n,bucket] of best.slice(0,4))found.push(bucket[n+6],distance);}
+ out.set(0,0,0);normalOut.set(0,0,0);
+ let total=0;
+ for(const [distance,n,bucket] of best.slice(0,samples)){
+  // Favour the closest skin so averaging around a thin limb cannot cancel
+  // its normals or drag the surface point inside the arm.
+  const w=1/(distance*distance+1e-9);
+  out.x+=bucket[n]*w;out.y+=bucket[n+1]*w;out.z+=bucket[n+2]*w;
+  normalOut.x+=bucket[n+3]*w;normalOut.y+=bucket[n+4]*w;normalOut.z+=bucket[n+5]*w;
+  total+=w;
+ }
+ out.divideScalar(total);
+ if(normalOut.lengthSq()<1e-10)return false;
+ normalOut.normalize();
+ return Math.sqrt(best[0][0]);
+}
+function weldedNeighbours(geometry) {
+ const position=geometry.attributes.position;
+ const ids=new Int32Array(position.count),keys=new Map();
+ for(let vertex=0;vertex<position.count;vertex++){
+  const key=`${Math.round(position.getX(vertex)*2e4)},${Math.round(position.getY(vertex)*2e4)},${Math.round(position.getZ(vertex)*2e4)}`;
+  let id=keys.get(key);
+  if(id===undefined)keys.set(key,id=keys.size);
+  ids[vertex]=id;
+ }
+ const links=Array.from({length:keys.size},()=>new Set());
+ const index=geometry.index.array;
+ for(let i=0;i<index.length;i+=3){
+  const a=ids[index[i]],b=ids[index[i+1]],c=ids[index[i+2]];
+  links[a].add(b);links[a].add(c);links[b].add(a);links[b].add(c);links[c].add(a);links[c].add(b);
+ }
+ return {ids,links:links.map(set=>Int32Array.from(set))};
+}
+function conformGarmentToBody(bodyGeometry,donorGeometry,vertices,indices,weights,rig,slot,hem) {
+ const cell=.025;
+ const grids=surfaceGrids(bodyGeometry,rig,cell);
+ const {ids,links}=weldedNeighbours(donorGeometry);
+ const count=links.length;
+ const shift=new Float32Array(count*3),normals=new Float32Array(count*3),minimum=new Float32Array(count),hits=new Uint16Array(count);
+ const point=new Vector3(),surface=new Vector3(),normal=new Vector3(),local=new Vector3();
+ const pinned=new Uint8Array(count);
+ const neck=rig.points.get("neck")??rig.points.get("spine2");
+ const collar=neck&&framePoint(rig,neck,new Vector3());
+ const shoulderY=["lupperarm","rupperarm"].map(key=>rig.points.get(key)).filter(Boolean).reduce((y,p)=>Math.max(y,framePoint(rig,p,local).y),-Infinity);
+ for(let vertex=0;vertex<vertices.length/3;vertex++){
+  const group=dominantGroup(rig,indices,weights,vertex);
+  point.fromArray(vertices,vertex*3);
+  framePoint(rig,point,local);
+  // Leave the authored crew neck and anything over the hands or feet alone.
+  if(group>4){pinned[ids[vertex]]=1;continue;}
+  let freedom=1;
+  if(slot==="shirt"&&collar){
+   const neckZone=(1-MathUtils.smoothstep(Math.hypot(local.x-collar.x,local.z-collar.z),.10,.19))*MathUtils.smoothstep(local.y,shoulderY-.10,shoulderY-.025);
+   freedom=1-neckZone;
+  }
+  if(slot==="shirt"&&group>2||slot==="pants"&&(group===1||group===2))continue;
+  const distance=nearestSurface(grids[group],cell,point,surface,normal,group===0||slot==="pants" ? 6 : 3);
+  if(distance===false||distance>.19)continue;
+  const gap=point.clone().sub(surface).dot(normal);
+  let low=.0045,high,keep;
+  if(slot==="shirt"){
+   if(group===0){
+    // Close over the shoulders and chest, a little easier around the waist.
+    const waist=Number.isFinite(hem) ? MathUtils.smoothstep(local.y,hem+.20,hem+.02) : 0;
+    high=MathUtils.lerp(.012,.026,waist);keep=MathUtils.lerp(.12,.28,waist);low=.006;
+   }else{high=.011;keep=.12;low=.0055;}
+  }else{
+   // Denim keeps its own drape; only lift it clear of the body and take in
+   // very loose panels so the legs read as straight-leg jeans.
+   low=.006;high=group===0 ? .022 : .034;keep=.55;
+  }
+  let target=gap;
+  if(gap<low)target=low;
+  else if(gap>high)target=high+(gap-high)*keep;
+  const id=ids[vertex];
+  const delta=(target-gap)*(target>gap ? 1 : freedom);
+  shift[id*3]+=normal.x*delta;shift[id*3+1]+=normal.y*delta;shift[id*3+2]+=normal.z*delta;
+  normals[id*3]+=normal.x;normals[id*3+1]+=normal.y;normals[id*3+2]+=normal.z;
+  minimum[id]+=low-gap;
+  hits[id]++;
+ }
+ for(let id=0;id<count;id++)if(hits[id]){
+  for(let c=0;c<3;c++){shift[id*3+c]/=hits[id];normals[id*3+c]/=hits[id];}
+  minimum[id]/=hits[id];
+ }
+ // Spread the correction across the cloth so folds and seams stay intact.
+ const next=new Float32Array(count*3);
+ for(let pass=0;pass<10;pass++){
+  for(let id=0;id<count;id++){
+   const around=links[id];
+   let x=0,y=0,z=0,n=0;
+   for(const other of around){x+=shift[other*3];y+=shift[other*3+1];z+=shift[other*3+2];n++;}
+   if(pinned[id]){next[id*3]=next[id*3+1]=next[id*3+2]=0;continue;}
+   const own=hits[id] ? .45 : 0;
+   if(!n){next[id*3]=shift[id*3];next[id*3+1]=shift[id*3+1];next[id*3+2]=shift[id*3+2];continue;}
+   next[id*3]=shift[id*3]*own+x/n*(1-own);
+   next[id*3+1]=shift[id*3+1]*own+y/n*(1-own);
+   next[id*3+2]=shift[id*3+2]*own+z/n*(1-own);
+  }
+  shift.set(next);
+ }
+ for(let id=0;id<count;id++){
+  if(!hits[id])continue;
+  // Never leave the smoothed shell below the skin.
+  normal.fromArray(normals,id*3);
+  const length=normal.length();
+  if(length<1e-5)continue;
+  normal.divideScalar(length);
+  const along=shift[id*3]*normal.x+shift[id*3+1]*normal.y+shift[id*3+2]*normal.z;
+  if(along<minimum[id]){
+   const lift=minimum[id]-along;
+   shift[id*3]+=normal.x*lift;shift[id*3+1]+=normal.y*lift;shift[id*3+2]+=normal.z*lift;
+  }
+ }
+ for(let vertex=0;vertex<vertices.length/3;vertex++){
+  const id=ids[vertex];
+  vertices[vertex*3]+=shift[id*3];vertices[vertex*3+1]+=shift[id*3+1];vertices[vertex*3+2]+=shift[id*3+2];
+ }
+ return ()=>transferBodyWeights(bodyGeometry,grids,cell,vertices,indices,weights,rig,ids,pinned);
+}
+// Borrow skin weights from the body directly under each garment vertex so
+// sleeves and legs bend with the arm and knee instead of lagging behind.
+function transferBodyWeights(bodyGeometry,grids,cell,vertices,indices,weights,rig,ids,pinned) {
+ const {skinIndex,skinWeight}=bodyGeometry.attributes;
+ const point=new Vector3(),surface=new Vector3(),normal=new Vector3(),found=[];
+ const welded=new Map();
+ for(let vertex=0;vertex<vertices.length/3;vertex++){
+  const id=ids[vertex];
+  if(pinned[id])continue;
+  let blended=welded.get(id);
+  if(!blended){
+   const group=dominantGroup(rig,indices,weights,vertex);
+   if(group>4)continue;
+   point.fromArray(vertices,vertex*3);
+   const distance=nearestSurface(grids[group],cell,point,surface,normal,4,found);
+   if(distance===false||distance>.09)continue;
+   const totals=new Map();
+   for(let i=0;i<found.length;i+=2){
+    const source=found[i],w=1/(found[i+1]+1e-6);
+    for(let slot=0;slot<4;slot++){
+     const amount=skinWeight[component[slot]](source);
+     if(!amount)continue;
+     const joint=skinIndex[component[slot]](source);
+     totals.set(joint,(totals.get(joint)??0)+amount*w);
+    }
+   }
+   blended=[...totals].sort((a,b)=>b[1]-a[1]).slice(0,4);
+   const norm=blended.reduce((t,[,v])=>t+v,0);
+   if(norm<1e-6)continue;
+   blended=blended.map(([joint,v])=>[joint,v/norm]);
+   welded.set(id,blended);
+  }
+  for(let slot=0;slot<4;slot++){
+   indices[vertex*4+slot]=blended[slot]?.[0]??0;
+   weights[vertex*4+slot]=blended[slot]?.[1]??0;
+  }
+ }
 }
 
 function fitLongSleeveUpperArms(body,vertices,indices,weights,rig,segments) {
