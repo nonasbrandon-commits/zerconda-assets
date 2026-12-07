@@ -58,8 +58,9 @@ for a,b,c in tris:
   val=w0[...,None]*F[a]+w1[...,None]*F[b]+w2[...,None]*F[c]
   img[ys[m],xs[m]]=np.maximum(img[ys[m],xs[m]],val[m])
 for ch in range(7):
-  img[...,ch]=grey_dilation(img[...,ch],size=(5,5))  # pad across UV seams
+  img[...,ch]=grey_dilation(img[...,ch],size=(15,15))  # pad well past the UV seams (mipmaps sample outside the island)
   img[...,ch]=gaussian_filter(img[...,ch],1.6)
+  img[...,ch]=grey_dilation(img[...,ch],size=(7,7))
 Image.fromarray((np.clip(img[...,:3],0,1)*255).astype(np.uint8)).save(out,quality=92)
 # The scalp goes in its own greyscale image: browsers may drop colour where alpha is 0.
 Image.fromarray((np.clip(np.stack([img[...,3],img[...,4],img[...,5]],-1),0,1)*255).astype(np.uint8)).save(out.replace('beard-mask','scalp-mask'),quality=92)  # R scalp, G brows, B lips
