@@ -1,4 +1,4 @@
-import {BufferAttribute, MathUtils, Matrix4, SkinnedMesh, Vector3} from "three";
+import {BufferAttribute, MathUtils, Matrix3, Matrix4, SkinnedMesh, Vector3} from "three";
 import {fitProfileDenimHems} from "./profile-denim-fit.js?v=20261205-wardrobe-tailoring";
 import {clipStarterSurface} from "./starter-profile-head.js?v=20261206-fitted-clothing";
 import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-hero-portrait";
@@ -234,7 +234,7 @@ function fittedGarment(root,body,asset,slot,target,modelId) {
  // A body modelled with its own clothes (Option 1's cargo pants) would press
  // its pockets through the denim; the mask already removes that layer.
  const clothedBody=[body.material].flat().some(material=>/clothing/i.test(material?.name??""));
- if(restBody.index&&donor.geometry.index&&!(clothedBody&&slot==="pants"))conformGarmentToBody(restBody,donor.geometry,vertices,indices,weights,target,slot,hem)();
+ if(restBody.index&&donor.geometry.index&&!(clothedBody&&slot==="pants"))conformGarmentToBody(restBody,donor.geometry,vertices,indices,weights,target,slot,hem,slot==="shirt" ? fittedArmSurfaces(root,body,target) : null)();
  const geometry=donor.geometry.clone();
  geometry.setAttribute("position",new BufferAttribute(vertices,3));
  geometry.setAttribute("skinIndex",new BufferAttribute(indices,4));
@@ -284,7 +284,7 @@ function dominantGroup(rig,joints,amounts,offset,get) {
  return best;
 }
 const scratchPoint=new Vector3();
-function surfaceGrids(geometry,rig,cell) {
+function surfaceGrids(geometry,rig,cell,armSurfaces=null) {
  const {position,skinIndex,skinWeight}=geometry.attributes;
  let normal=geometry.attributes.normal;
  if(!normal){const copy=geometry.clone();copy.computeVertexNormals();normal=copy.attributes.normal;}
@@ -304,13 +304,44 @@ function surfaceGrids(geometry,rig,cell) {
    if(!hand||hand.distanceToSquared(scratchPoint.set(x,y,z))>.055*.055)continue;
    group=side==="l" ? 1 : 2;
   }
-  if(group>4)continue;
+  if(group>4||armSurfaces&&(group===1||group===2))continue;
   const key=`${Math.floor(x/cell)},${Math.floor(y/cell)},${Math.floor(z/cell)}`;
   let bucket=grids[group].get(key);
   if(!bucket)grids[group].set(key,bucket=[]);
   bucket.push(x,y,z,normal.getX(vertex),normal.getY(vertex),normal.getZ(vertex),vertex);
  }
+ // Separately fitted arms (Option 1) replace the body's own sleeve surface.
+ for(const {group,points,normals} of armSurfaces??[]){
+  for(let i=0;i<points.length;i+=3){
+   const x=points[i],y=points[i+1],z=points[i+2];
+   const key=`${Math.floor(x/cell)},${Math.floor(y/cell)},${Math.floor(z/cell)}`;
+   let bucket=grids[group].get(key);
+   if(!bucket)grids[group].set(key,bucket=[]);
+   bucket.push(x,y,z,normals[i],normals[i+1],normals[i+2],-1);
+  }
+ }
  return grids;
+}
+function fittedArmSurfaces(root,body,rig) {
+ const surfaces=[];
+ for(const side of ["l","r"]){
+  const arm=root.getObjectByName("Fitted starter hand "+side.toUpperCase());
+  if(arm?.userData.armSource!=="anatomy-male-arm.glb")continue;
+  const hand=rig.points.get(side+"hand");
+  const intoBody=body.matrixWorld.clone().invert().multiply(arm.matrixWorld);
+  const normalMatrix=new Matrix3().getNormalMatrix(intoBody);
+  const {position,normal}=arm.geometry.attributes;
+  const points=[],normals=[],p=new Vector3(),n=new Vector3();
+  for(let vertex=0;vertex<position.count;vertex++){
+   p.fromBufferAttribute(position,vertex).applyMatrix4(intoBody);
+   // Stop at the wrist so cuffs never wrap the palm or fingers.
+   if(hand&&p.distanceTo(hand)<.06&&p.clone().sub(hand).dot(hand.clone().sub(rig.points.get(side+"forearm")??hand))>0)continue;
+   n.fromBufferAttribute(normal,vertex).applyMatrix3(normalMatrix).normalize();
+   points.push(p.x,p.y,p.z);normals.push(n.x,n.y,n.z);
+  }
+  if(points.length>300)surfaces.push({group:side==="l"?1:2,points,normals});
+ }
+ return surfaces.length===2 ? surfaces : null;
 }
 function nearestSurface(grid,cell,p,out,normalOut,samples=6,found=null) {
  const cx=Math.floor(p.x/cell),cy=Math.floor(p.y/cell),cz=Math.floor(p.z/cell);
@@ -361,9 +392,9 @@ function weldedNeighbours(geometry) {
  }
  return {ids,links:links.map(set=>Int32Array.from(set))};
 }
-function conformGarmentToBody(bodyGeometry,donorGeometry,vertices,indices,weights,rig,slot,hem) {
+function conformGarmentToBody(bodyGeometry,donorGeometry,vertices,indices,weights,rig,slot,hem,armSurfaces=null) {
  const cell=.025;
- const grids=surfaceGrids(bodyGeometry,rig,cell);
+ const grids=surfaceGrids(bodyGeometry,rig,cell,armSurfaces);
  const {ids,links}=weldedNeighbours(donorGeometry);
  const count=links.length;
  const shift=new Float32Array(count*3),normals=new Float32Array(count*3),minimum=new Float32Array(count),hits=new Uint16Array(count);
@@ -465,6 +496,7 @@ function transferBodyWeights(bodyGeometry,grids,cell,vertices,indices,weights,ri
    const distance=nearestSurface(grids[group],cell,point,surface,normal,4,found);
    if(distance===false||distance>.09)continue;
    const totals=new Map();
+   if(found.some((source,i)=>i%2===0&&source<0))continue;
    for(let i=0;i<found.length;i+=2){
     const source=found[i],w=1/(found[i+1]+1e-6);
     for(let slot=0;slot<4;slot++){
