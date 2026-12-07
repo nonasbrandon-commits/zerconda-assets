@@ -5,7 +5,7 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-mhhair";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-beard2";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -61,9 +61,9 @@ export const MALE_PRESETS = [
  preset("zm-03", "Kenji", {heritage_asian: 1, build_thin: .5, eye_size_low: .2}, {skinMap: "bronze", tint: "#f4e3cf", skin: "#cf9b7d", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "none"}),
  preset("zm-04", "Diego", {heritage_european: .5, heritage_african: .2, build_heavy: 1, body_fat: .45, nose_width_high: .3}, {skinMap: "bronze", tint: "#e2c1a6", skin: "#b98260", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "full"}),
  preset("zm-05", "Andre", {heritage_african: 1, build_heavy: 1, body_fat: 1, belly_high: .25, neck_thickness_high: .4, cheek_volume_high: .6}, {skinMap: "africanMiddleage", tint: "#e0cfc4", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "goatee"}),
- preset("zm-06", "Liam", {heritage_european: 1, muscle_high: 1.3, muscle_bulk: .9, shoulders_high: .4, arm_upper_shape: 1.05, arm_lower_shape: .9, neck_thickness_high: .25, nose_length_high: .3}, {skinMap: "ginger", skin: "#e0b89e", eyes: "#657348", hair: "short", hairColor: "#8a4430", facialHair: "none"}),
+ preset("zm-06", "Liam", {heritage_european: 1, muscle_high: 1.3, muscle_bulk: .9, shoulders_high: .4, arm_upper_shape: 1.05, arm_lower_shape: .9, neck_thickness_high: .25, nose_length_high: .3}, {skinMap: "ginger", skin: "#e0b89e", eyes: "#657348", hair: "textured", hairColor: "#8a4430", facialHair: "none"}),
  preset("zm-07", "Omar", {heritage_african: .3, heritage_european: .5, muscle_high: 1.15, muscle_bulk: .85, shoulders_high: .25, nose_bridge_high: .5, arm_upper_shape: .9}, {skinMap: "bronze", tint: "#d1a98c", skin: "#986647", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "medium-beard"}),
- preset("zm-08", "Walter", {heritage_european: 1, build_heavy: 1, body_fat: 1.15, belly_high: .3, age_old: .9, neck_thickness_high: .4, cheek_volume_high: .7}, {skinMap: "slavicOld", skin: "#e0b89e", eyes: "#526f8b", hair: "fade", hairColor: "#bdc0b8", facialHair: "mustache"}),
+ preset("zm-08", "Walter", {heritage_european: 1, build_heavy: 1, body_fat: 1.15, belly_high: .3, age_old: .9, neck_thickness_high: .4, cheek_volume_high: .7}, {skinMap: "slavicOld", skin: "#e0b89e", eyes: "#526f8b", hair: "slick", hairColor: "#bdc0b8", facialHair: "heavy-stubble"}),
  preset("zm-09", "Raj", {heritage_asian: .5, heritage_european: .3, muscle_high: .3, nose_tip_low: .3}, {skinMap: "bronze", tint: "#c99c7e", skin: "#986647", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "heavy-stubble"}),
  preset("zm-10", "Jamal", {heritage_african: 1, build_thin: .4, muscle_high: .5, lips_high: .4}, {skinMap: "africanMiddleage", tint: "#cdb9ab", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
  preset("zm-11", "Mateo", {heritage_european: .7, heritage_african: .1, build_heavy: .4, body_fat: .25, chin_width_high: .4}, {skinMap: "bronze", tint: "#e8cbb2", skin: "#cf9b7d", eyes: "#58402e", hair: "curls", hairColor: "#4a3224", facialHair: "mustache-goatee"}),
@@ -154,7 +154,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-mhhair", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-beard2", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -169,7 +169,7 @@ function texture(file, color = true) {
 const STRANDS = {
  none: [], stubble: [], "heavy-stubble": [],
  mustache: ["wild_moustache"], goatee: ["goatee"], "mustache-goatee": ["wild_moustache", "goatee"],
- full: ["wild_beard"], "medium-beard": ["wild_beard", "wild_moustache"], "thick-beard": ["wild_thick_beard", "wild_thick_moustache"],
+ full: ["short_beard", "short_moustache"],  // short and neatly trimmed "medium-beard": ["wild_beard", "wild_moustache"], "thick-beard": ["wild_thick_beard", "wild_thick_moustache"],
 };
 
 // Beard shadow and stubble on the skin. The mask is in the body's UV layout:
@@ -182,7 +182,7 @@ const BEARD_SKIN = {
  mustache: [[0, 1, 0], .3, .35],
  goatee: [[0, 0, 1], .3, .35],
  "mustache-goatee": [[0, 1, 1], .3, .35],
- full: [[1, 1, 1], .42, .45],
+ full: [[1, 1, 1], 1.05, .25],  // dense: the skin under a trimmed beard reads as beard
  "medium-beard": [[1, 1, 1], .42, .45],
  "thick-beard": [[1, 1, 1], .5, .5],
 };
@@ -211,16 +211,16 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   vec2 cell = vMapUv * 2600.0;
   float seed = fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453);
   float hair = smoothstep(.42, .16, length(fract(cell) - .5)) * step(.38, seed);
-  float amount = clamp(area * (zmBeardShade + zmBeardDots * hair), 0.0, .92);
-  diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .55 + diffuseColor.rgb * .18, amount);
+  float amount = clamp(area * (zmBeardShade + zmBeardDots * hair), 0.0, .95);
+  diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .45 + diffuseColor.rgb * .12, amount);
   // short head hair: the scalp takes the hair colour under the strands
   vec3 head = texture2D(zmScalpMask, vMapUv).rgb;
   // soft shadow under the brow hairs so they read as one brow
   diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .5 + diffuseColor.rgb * .25, head.g * zmBrowShade);
   vec3 fadeMask = texture2D(zmFadeMask, vMapUv).rgb;
   float cover = zmFade < .5 ? head.r : zmFade < 1.5 ? fadeMask.r : fadeMask.g;
-  float scalp = clamp(cover * zmScalp * (.8 + .2 * hair), 0.0, .96);
-  diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .45, scalp);
+  float scalp = clamp(cover * zmScalp * (.84 + .16 * hair), 0.0, .97);
+  diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .36, scalp);  // dense, dark short hair
  }
 #endif`);
  };
@@ -347,12 +347,12 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
 // buzz cut and a shaved head painted on the scalp (hairline mask built by
 // tools/avatar-pipeline/make_beard_mask.py).
 export const SHARED_HAIR_STYLES = [
- ["short", "Short"], ["fade", "Fade"], ["slick", "Slicked Back"], ["curls", "Curls"], ["afro", "Afro Fade"],
+ ["short", "Short"], ["textured", "Textured Quiff"], ["fade", "Fade"], ["slick", "Slicked Back"], ["curls", "Curls"], ["afro", "Afro Fade"],
  ["buzz", "Buzz Cut"], ["shaved", "Shaved"],
 ];
 // MakeHuman system hair (CC0) fitted to the shared body; the fade cuts drop
 // the back and sides, where the painted skin fade takes over.
-const HAIR_MESH = {short: "mh_short01", fade: "mh_short01_fade", slick: "mh_short04", afro: "mh_afro01_fade"};
+const HAIR_MESH = {textured: "mh_short02", short: "mh_short01", fade: "mh_short01_fade", slick: "mh_short04", afro: "mh_afro01_fade"};
 // Older saved styles map onto the new cuts.
 const OLD_STYLE = {original: "short", crop: "fade", coils: "afro"};
 export function sharedHairStyle(style) { return HAIR_MESH[style] || PAINT_ONLY.has(style) || style === "curls" ? style : OLD_STYLE[style] ?? "short"; }
@@ -360,11 +360,11 @@ export function sharedHairStyle(style) { return HAIR_MESH[style] || PAINT_ONLY.h
 export function sharedHairMesh(style) { return HAIR_MESH[sharedHairStyle(style)] ?? null; }
 // Scalp paint under each style: it carries the buzz cut and the shaved head on
 // its own, and softens the hairline under the cut meshes (the curly top has a fade).
-const PAINTED_HAIR = {buzz: .93, shaved: .3, fade: .97, afro: .97, short: .9, slick: .9, curls: .9};
+const PAINTED_HAIR = {buzz: 1, shaved: .3, fade: .97, afro: .97, short: .9, slick: .9, textured: .9, curls: .9};
 // Short back and sides: the paint under the cut fades toward the ears and nape,
 // so the cut's edge sits on hair, not on bare skin.
 // 1 = full fade (the curly top), 2 = back and sides only under the cut meshes
-const FADED = {fade: 1, afro: 1, short: 2, slick: 2, curls: 2};
+const FADED = {fade: 1, afro: 1, short: 2, slick: 2, textured: 2, curls: 2};
 const PAINT_ONLY = new Set(["buzz", "shaved"]);
 
 /** Buzz cut / shaved: hide the cut meshes and paint the scalp. */

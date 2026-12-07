@@ -187,6 +187,48 @@ for (const mesh of A.getRoot().listMeshes()) {
   mesh.setWeights(new Array(morphs.length).fill(0)).setExtras({...mesh.getExtras(), targetNames: morphNames});
 }
 
+// Skin under the short-sleeve tee (zone bit 8) also covers the armpits and the
+// upper arms inside the sleeves, so no skin shows through there when he moves.
+{
+  const teeNd = A.getRoot().listNodes().find(nd => nd.getName() === 'option742_top_tee');
+  const zone = pa.getAttribute('_CCZONE');
+  if (teeNd && zone) {
+    const tp = teeNd.getMesh().listPrimitives()[0], TP = tp.getAttribute('POSITION').getArray(), TN = tp.getAttribute('NORMAL')?.getArray();
+    const tc = 0.03, tg = new Map();
+    for (let v = 0; v < TP.length / 3; v++) { const k2 = key(Math.floor(TP[v*3]/tc), Math.floor(TP[v*3+1]/tc), Math.floor(TP[v*3+2]/tc)); (tg.get(k2) ?? tg.set(k2, []).get(k2)).push(v); }
+    const z = zone.getArray().slice(); let added = 0;
+    for (let i = 0; i < n; i++) {
+      if (z[i] & 8) continue;
+      const x = bPosA[i*3], y = bPosA[i*3+1], zz = bPosA[i*3+2];
+      let best = Infinity, bv = -1;
+      for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) for (let c2 = -1; c2 <= 1; c2++) for (const v of tg.get(key(Math.floor(x/tc)+a2, Math.floor(y/tc)+b2, Math.floor(zz/tc)+c2)) ?? []) { const d = (TP[v*3]-x)**2 + (TP[v*3+1]-y)**2 + (TP[v*3+2]-zz)**2; if (d < best) { best = d; bv = v; } }
+      if (bv < 0 || best > 0.03 * 0.03) continue;
+      const inside = !TN || (x - TP[bv*3]) * TN[bv*3] + (y - TP[bv*3+1]) * TN[bv*3+1] + (zz - TP[bv*3+2]) * TN[bv*3+2] < 0.002;
+      if (inside) { z[i] |= 8; added++; }
+    }
+    zone.setArray(z); console.log('tee zone added', added);
+  }
+}
+
+// The template trousers and shorts pinch into a crumpled fly once fitted to the
+// base body; relax that patch so the front hangs loose.
+{
+  const thighY = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_L_Thigh')).y;
+  for (const nd of A.getRoot().listNodes()) {
+    if (!/^option742_bottom_(jeans|shorts)$/.test(nd.getName()) || !nd.getMesh()) continue;
+    for (const prim of nd.getMesh().listPrimitives()) {
+      const P = prim.getAttribute('POSITION').getArray().slice(), I = prim.getIndices()?.getArray(); if (!I) continue;
+      const count = P.length / 3, nb = Array.from({length: count}, () => new Set());
+      for (let t = 0; t < I.length; t += 3) for (let a2 = 0; a2 < 3; a2++) { nb[I[t+a2]].add(I[t+(a2+1)%3]); nb[I[t+a2]].add(I[t+(a2+2)%3]); }
+      const w = new Float32Array(count); let hits = 0;
+      for (let v = 0; v < count; v++) { const x = Math.abs(P[v*3]), y = P[v*3+1];
+        if (x < 0.09 && y > thighY - 0.17 && y < thighY + 0.08) { w[v] = Math.min(1, (0.09 - x) / 0.03) * Math.min(1, (y - thighY + 0.17) / 0.04, (thighY + 0.08 - y) / 0.04); hits++; } }
+      for (let it = 0; it < 30; it++) { const S = P.slice(); for (let v = 0; v < count; v++) { if (!w[v] || !nb[v].size) continue; let a0 = 0, a1 = 0, a3 = 0; for (const j of nb[v]) { a0 += P[j*3]; a1 += P[j*3+1]; a3 += P[j*3+2]; } const k = nb[v].size, f = 0.55 * w[v]; S[v*3] += f * (a0/k - P[v*3]); S[v*3+1] += f * (a1/k - P[v*3+1]); S[v*3+2] += f * (a3/k - P[v*3+2]); } P.set(S); }
+      prim.setAttribute('POSITION', acc('VEC3', P));
+      console.log('relaxed fly', nd.getName(), hits);
+    }
+  }
+}
 
 // --- sneakers (original geometry built around each foot, CC0) ---
 // A lofted upper and sole sized from the body's own foot sections; vertices
@@ -228,7 +270,7 @@ for (const mesh of A.getRoot().listMeshes()) {
         for (let s = 0; s < N; s++) {
           const sc = sections[s], t = sc.t, f = end(t);
           const cx = (xmin[s] + xmax[s]) / 2, {half, y0, y1} = shape(s, t);
-          const hw = half * Math.max(f, shape.endMin ?? 0.12), top = y0 + (y1 - y0) * (t > 0.78 ? 0.3 + 0.7 * f : 1);
+          const hw = half * Math.max(f, shape.endMin ?? 0.12), top = y0 + (y1 - y0) * (t > 0.78 ? (shape.toeHeight ?? 0.3) + (1 - (shape.toeHeight ?? 0.3)) * f : 1);
           for (let r = 0; r <= R; r++) {
             const ang = r / R * Math.PI * 2;              // 0 = bottom centre, PI = top centre
             const cs = -Math.cos(ang), sn = Math.sin(ang);
@@ -248,16 +290,17 @@ for (const mesh of A.getRoot().listMeshes()) {
         for (const s of [0, N - 1]) {
           const c = P.length / 3, ring = base + s * (R + 1);
           let mx = 0, my = 0, mz = 0; for (let r = 0; r < R; r++) { mx += P[(ring + r)*3]; my += P[(ring + r)*3+1]; mz += P[(ring + r)*3+2]; }
-          P.push(mx / R, my / R + (s && shape.u0 === 0 ? 0.004 : 0), mz / R + (s ? (shape.u0 ? 0 : 0.0015) : -0.002)); UV.push(shape.u0 + shape.du * (shape.u0 ? 0.3 : 0.5), s ? 0.98 : 0.02);  // cap colour: the sole side wall, not the seam line
+          P.push(mx / R, my / R, mz / R + (s ? (shape.u0 ? 0 : 0.0015) : -0.002)); UV.push(shape.u0 + shape.du * (shape.u0 ? 0.3 : 0.5), s ? 0.98 : 0.02);  // cap colour: the sole side wall, not the seam line
           for (let r = 0; r < R; r++) { const flip = (s === 0) !== (sideSign < 0); flip ? I.push(c, ring + r + 1, ring + r) : I.push(c, ring + r, ring + r + 1); }
         }
       };
       const upper = (s, t) => {
-        const collar = t < 0.40 ? 0.080 : 0.080 + Math.min(1, (t - 0.40) / 0.08) * 0.012;
-        return {half: (xmax[s] - xmin[s]) / 2 + 0.013, y0: 0.018, y1: Math.max(0.05, Math.min(ymax[s] + 0.009, collar))};
+        // a court shoe: collar under the ankle, a padded tongue over the instep, a full rounded toe box
+        const collar = t < 0.38 ? 0.078 : 0.078 + Math.min(1, (t - 0.38) / 0.08) * 0.02;
+        return {half: (xmax[s] - xmin[s]) / 2 + 0.011, y0: 0.012, y1: Math.max(0.052, Math.min(ymax[s] + 0.013, collar))};
       };
-      upper.u0 = 0; upper.du = 0.75; upper.ex = 3.0; upper.zInset = 0.008;  // the upper toe stays inside the sole front
-      const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.019, y0: -0.004, y1: 0.030 + 0.004 * Math.max(0, 1 - t * 1.6)});  // chunky platform cupsole
+      upper.u0 = 0; upper.du = 0.75; upper.ex = 3.6; upper.zInset = 0.006; upper.endMin = 0.1; upper.toeHeight = 0.5;  // the upper toe stays inside the sole front
+      const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.0155, y0: -0.004, y1: 0.022 + 0.005 * Math.max(0, 1 - t * 1.6)});  // a slim cupsole with a small lip
       sole.u0 = 0.75; sole.du = 0.25; sole.ex = 6; sole.endMin = 0.08; sole.spring = 0.006; sole.roundTip = true;  // the sole keeps a broad rounded front
       loft(upper); loft(sole);
     }
@@ -696,7 +739,14 @@ for (const mesh of A.getRoot().listMeshes()) {
       if (hairName) {
         // MakeHuman hair cards: their own diffuse+alpha texture, alpha-tested
         const png = `${process.argv[11]}/${hairName}/` + (fs.readdirSync(`${process.argv[11]}/${hairName}`).find(f => /diffuse\.png$/.test(f)));
-        const small = await (await import('sharp')).default(fs.readFileSync(png)).resize(1024, 1024, {fit: 'inside'}).png({compressionLevel: 9, palette: true, quality: 90}).toBuffer();
+        // Grey the hair texture around 0.5 (alpha kept) so the game's hair-colour tint
+        // (colour x 2) gives the chosen colour with the strand detail intact.
+        const sharpMod = (await import('sharp')).default;
+        const {data: hd, info: hi} = await sharpMod(fs.readFileSync(png)).resize(1024, 1024, {fit: 'inside'}).ensureAlpha().raw().toBuffer({resolveWithObject: true});
+        let sum = 0, cnt = 0; for (let o = 0; o < hd.length; o += 4) if (hd[o+3] > 128) { sum += (hd[o] + hd[o+1] + hd[o+2]) / 3; cnt++; }
+        const mean = sum / Math.max(1, cnt);
+        for (let o = 0; o < hd.length; o += 4) { const L = (hd[o] + hd[o+1] + hd[o+2]) / 3; const g = Math.max(0, Math.min(255, Math.round(128 * Math.pow(L / mean, 0.8)))); hd[o] = hd[o+1] = hd[o+2] = g; }
+        const small = await sharpMod(hd, {raw: {width: hi.width, height: hi.height, channels: 4}}).png({compressionLevel: 9, palette: true, quality: 90}).toBuffer();
         const tex = A.createTexture(hairName).setImage(small).setMimeType('image/png').setURI(hairName + '.png');
         useMat = A.createMaterial('MH hair ' + hairName).setBaseColorTexture(tex).setAlphaMode('MASK').setAlphaCutoff(0.4).setRoughnessFactor(0.7).setMetallicFactor(0).setDoubleSided(true);
       }
@@ -803,8 +853,12 @@ if (strandsPath && fs.existsSync(strandsPath)) {
   }).map((st, i) => st.slice(0, 3 + ((i * 2654435761) >>> 0) % 3));  // ragged, natural lower edge
   console.log('goatee strands', sets.goatee.length);
   // The hedgehog groom is long and wild; keep it as a short spiky cut.
+  // a short, neatly trimmed full beard: the thick groom cut down close to the skin
+  const trim = (st, f) => st.map(p => p.map((v, c) => st[0][c] + (v - st[0][c]) * f));
+  sets.short_beard = sets.wild_thick_beard.map(st => trim(st, 0.32));
+  sets.short_moustache = sets.wild_thick_moustache.map(st => trim(st, 0.4));
   if (sets.hair_spiky) sets.hair_spiky = sets.hair_spiky.map(st => st.map(p => p.map((v, c) => st[0][c] + (v - st[0][c]) * 0.5)));
-  const widths = {hair_buzz: .0006, hair_short: .00075, hair_spiky: .0008, wild_beard: .00042, wild_thick_beard: .00045, wild_moustache: .00036, wild_thick_moustache: .0004, goatee: .00042, wild_eyebrow: .00022, wild_thick_eyebrow: .00026};
+  const widths = {short_beard: .0008, short_moustache: .0006, hair_buzz: .0006, hair_short: .00075, hair_spiky: .0008, wild_beard: .00042, wild_thick_beard: .00045, wild_moustache: .00036, wild_thick_moustache: .0004, goatee: .00042, wild_eyebrow: .00022, wild_thick_eyebrow: .00026};
   for (const [name, strands] of Object.entries(sets)) {
     const P = [], UV = [], J = [], W = [], R = [], I = [];
     const t = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3(), p = new THREE.Vector3();

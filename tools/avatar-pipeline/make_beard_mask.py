@@ -21,7 +21,7 @@ def scalp_field():
   # hairline height above the brows by angle around the head
   ang=np.array([0,30,55,75,95,120,150,180]); hy=np.array([.052,.050,.036,.022,.010,-.030,-.075,-.085])
   line=browY+np.interp(a,ang,hy)
-  t=np.clip((P[:,1]-(line-.003))/.012,0,1); t=t*t*(3-2*t)
+  t=np.clip((P[:,1]-(line-.002))/.006,0,1); t=t*t*(3-2*t)  # a crisp, barber-edged hairline
   r=np.hypot(dx,dz); band=(P[:,1]>browY-.06)&(P[:,1]<browY+.03)
   rr=np.median(r[head&(P[:,1]>browY+.02)&(P[:,1]<browY+.05)])
   ear=band&(r>rr+.008)&(a>60)&(a<130)
