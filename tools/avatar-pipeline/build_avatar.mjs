@@ -209,7 +209,7 @@ for (const mesh of A.getRoot().listMeshes()) {
         if (fw > 0.3 || y < 0.1) foot.push([x, y, z]);
       }
       const zs = foot.map(p => p[2]);
-      const zHeel = Math.min(...zs) - 0.011, zToe = Math.max(...zs) + 0.017;
+      const zHeel = Math.min(...zs) - 0.016, zToe = Math.max(...zs) + 0.030;
       const sections = [];
       for (let s = 0; s < N; s++) {
         const t = s / (N - 1), z = zHeel + (zToe - zHeel) * t;
@@ -233,7 +233,8 @@ for (const mesh of A.getRoot().listMeshes()) {
             const ang = r / R * Math.PI * 2;              // 0 = bottom centre, PI = top centre
             const cs = -Math.cos(ang), sn = Math.sin(ang);
             const ex = shape.ex ?? 3.2, px = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / ex), py = Math.sign(cs) * Math.pow(Math.abs(cs), 2 / ex);
-            P.push(cx + px * hw * sideSign, y0 + (py * 0.5 + 0.5) * (top - y0), sc.z);
+            const spring = 0.013 * Math.pow(Math.max(0, (t - 0.80) / 0.20), 2) * (0.5 - 0.5 * py);  // toe spring: the sole curves up at the front
+            P.push(cx + px * hw * sideSign, y0 + (py * 0.5 + 0.5) * (top - y0) + spring, sc.z);
             UV.push(shape.u0 + shape.du * (r / R), t);
           }
         }
@@ -251,10 +252,10 @@ for (const mesh of A.getRoot().listMeshes()) {
       };
       const upper = (s, t) => {
         const collar = t < 0.40 ? 0.080 : 0.080 + Math.min(1, (t - 0.40) / 0.08) * 0.012;
-        return {half: (xmax[s] - xmin[s]) / 2 + 0.009, y0: 0.018, y1: Math.max(0.05, Math.min(ymax[s] + 0.009, collar))};
+        return {half: (xmax[s] - xmin[s]) / 2 + 0.013, y0: 0.018, y1: Math.max(0.05, Math.min(ymax[s] + 0.009, collar))};
       };
       upper.u0 = 0; upper.du = 0.75; upper.ex = 3.0;
-      const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.0145, y0: -0.004, y1: 0.030 + 0.004 * Math.max(0, 1 - t * 1.6)});  // chunky platform cupsole
+      const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.019, y0: -0.004, y1: 0.030 + 0.004 * Math.max(0, 1 - t * 1.6)});  // chunky platform cupsole
       sole.u0 = 0.75; sole.du = 0.25; sole.ex = 9;
       loft(upper); loft(sole);
     }

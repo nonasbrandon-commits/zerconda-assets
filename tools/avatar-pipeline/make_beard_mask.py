@@ -27,12 +27,19 @@ def scalp_field():
   ear=band&(r>rr+.008)&(a>60)&(a<130)
   t[ear]=0; t[~head]=0
   return t
+def lips_field():
+  mo=np.array(d['zm_strands_wild_moustache'],int); cy=P[mo,1].mean()-.013
+  band=(np.abs(P[:,1]-cy)<.03)&(np.abs(P[:,0])<.05); front=P[band,2].max()
+  e=(P[:,0]/.030)**2+((P[:,1]-cy)/.014)**2
+  t=np.clip(1.3-e,0,1); t[P[:,2]<front-.025]=0
+  return np.minimum(t,1)
 F=np.stack([field(['wild_thick_beard','wild_thick_moustache','wild_beard','wild_moustache']),
             field(['wild_moustache','wild_thick_moustache']),
             field(['goatee']),
             scalp_field(),
-            field(['wild_eyebrow','wild_thick_eyebrow'],.0015,.0055)],1)
-img=np.zeros((S,S,5),np.float32)
+            field(['wild_eyebrow','wild_thick_eyebrow'],.0015,.0055),
+            lips_field()],1)
+img=np.zeros((S,S,6),np.float32)
 tris=I[(F[I].max(axis=(1,2))>0)]
 for a,b,c in tris:
   pts=UV[[a,b,c]]*S; x0,y0=np.floor(pts.min(0)).astype(int); x1,y1=np.ceil(pts.max(0)).astype(int)
@@ -44,10 +51,10 @@ for a,b,c in tris:
   m=(w0>=-.02)&(w1>=-.02)&(w2>=-.02)
   val=w0[...,None]*F[a]+w1[...,None]*F[b]+w2[...,None]*F[c]
   img[ys[m],xs[m]]=np.maximum(img[ys[m],xs[m]],val[m])
-for ch in range(5):
+for ch in range(6):
   img[...,ch]=grey_dilation(img[...,ch],size=(5,5))  # pad across UV seams
   img[...,ch]=gaussian_filter(img[...,ch],1.6)
 Image.fromarray((np.clip(img[...,:3],0,1)*255).astype(np.uint8)).save(out,quality=92)
 # The scalp goes in its own greyscale image: browsers may drop colour where alpha is 0.
-Image.fromarray((np.clip(np.stack([img[...,3],img[...,4],img[...,4]*0],-1),0,1)*255).astype(np.uint8)).save(out.replace('beard-mask','scalp-mask'),quality=92)  # R scalp, G brows
+Image.fromarray((np.clip(np.stack([img[...,3],img[...,4],img[...,5]],-1),0,1)*255).astype(np.uint8)).save(out.replace('beard-mask','scalp-mask'),quality=92)  # R scalp, G brows, B lips
 print('triangles',len(tris),'coverage px',(img[...,0]>.05).sum())

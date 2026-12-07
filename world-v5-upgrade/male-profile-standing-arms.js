@@ -115,23 +115,28 @@ export function poseMaleProfileArms(root,{modelId}={}) {
 // the measured hips with soft elbows, palms turned toward the thighs and the
 // fingers loosely curled (the proportions of a natural standing reference).
 const armBone=/(?:clavicle|upperarm|forearm|hand|finger|thumb|index|middle|ring|pinky)/i;
+// Widest point of the body and the visible trousers/shorts over the height
+// the hand hangs across (wrist down to the fingertips).
 function hipHalfWidth(root,lateral,height) {
- let body=null;
- root.traverse(mesh=>{if(!body&&mesh.isSkinnedMesh&&mesh.name==="Body")body=mesh;});
- if(!body)return null;
- const bones=body.skeleton.bones,skinIndex=body.geometry.attributes.skinIndex,skinWeight=body.geometry.attributes.skinWeight;
+ const meshes=[];
+ root.traverse(mesh=>{if(mesh.isSkinnedMesh&&mesh.visible&&(mesh.name==="Body"||/^option742_bottom_|Uploaded Wardrobe (?:pants|shorts)|Fitted Uploaded Denim/.test(mesh.name)))meshes.push(mesh);});
+ if(!meshes.length)return null;
  const centre=root.getWorldPosition(new Vector3());
  const point=new Vector3();
  let left=0,right=0;
- for(let i=0;i<body.geometry.attributes.position.count;i+=2){
-  let arm=0;
-  for(let c=0;c<4;c++)if(armBone.test(bones[skinIndex.getComponent(i,c)]?.name??""))arm+=skinWeight.getComponent(i,c);
-  if(arm>.2)continue;
-  body.getVertexPosition(i,point);body.localToWorld(point);
-  if(Math.abs(point.y-height)>.05)continue;
-  const across=point.sub(centre).dot(lateral);
-  if(across>left)left=across;
-  if(-across>right)right=-across;
+ for(const mesh of meshes){
+  const bones=mesh.skeleton.bones,skinIndex=mesh.geometry.attributes.skinIndex,skinWeight=mesh.geometry.attributes.skinWeight;
+  const count=mesh.geometry.attributes.position.count,step=count>20000?3:2;
+  for(let i=0;i<count;i+=step){
+   let arm=0;
+   for(let c=0;c<4;c++)if(armBone.test(bones[skinIndex.getComponent(i,c)]?.name??""))arm+=skinWeight.getComponent(i,c);
+   if(arm>.2)continue;
+   mesh.getVertexPosition(i,point);mesh.localToWorld(point);
+   if(point.y>height+.03||point.y<height-.19)continue;
+   const across=point.sub(centre).dot(lateral);
+   if(across>left)left=across;
+   if(-across>right)right=-across;
+  }
  }
  return left&&right?{L:left,R:right}:null;
 }
@@ -148,7 +153,7 @@ function relaxedSharedArms(root,arms,forward,lateral) {
   const wristHeight=upper.y-length*.955;
   const hips=hipHalfWidth(root,lateral,wristHeight);
   // clear the trousers too: hips plus the cloth and the curled thumb
-  const outward=(hips?.[side]??Math.abs(upper.clone().sub(centre).dot(lateral))*.78)+.082;
+  const outward=(hips?.[side]??Math.abs(upper.clone().sub(centre).dot(lateral))*.78)+.048;
   const target=centre.clone().addScaledVector(lateral,sign*outward)
    .addScaledVector(forward,upper.clone().sub(centre).dot(forward)+.018);
   target.y=wristHeight;

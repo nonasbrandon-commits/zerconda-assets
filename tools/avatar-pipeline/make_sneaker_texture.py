@@ -10,19 +10,19 @@ img=np.zeros((H,W,3),np.float32)
 noise=np.asarray(Image.fromarray((rng.random((H//2,W//2))*255).astype(np.uint8)).resize((W,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(1.2)),np.float32)/255-.5
 grain=np.asarray(Image.fromarray((rng.random((H,W))*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)),np.float32)/255-.5
 upper=u<.75; U=u/.75   # 0..1 around the upper profile, top centre at .5
-leather=np.array([.86,.86,.85])
+leather=np.array([.80,.80,.79])
 img[upper]=leather
 top=np.abs(U-.5)  # distance from the top centre line
 # heel counter and toe cap panels (slightly greyer leather)
 panel=((v<.13)&(top<.42)) | ((v>.84)&(top<.30))
-img[upper&panel]*=.93
+img[upper&panel]*=.90
 # side overlay band, curving from the heel up to the lace line
 band_centre=.33+.12*np.clip((v-.25)/.45,0,1)
 side=(np.abs(top-band_centre)<.045)&(v>.22)&(v<.74)
-img[upper&side]=np.array([.86,.86,.85])
+img[upper&side]=np.array([.74,.74,.74])
 # collar lining where the ankle leaves the shoe
 lining=(v<.36)&(top<.20)
-img[upper&lining]=np.array([.80,.80,.80])
+img[upper&lining]=np.array([.30,.30,.32])
 collar=(v<.38)&(np.abs(top-.21)<.025)
 img[upper&collar]=np.array([.90,.90,.89])
 # tongue and laces
@@ -50,11 +50,13 @@ S=(u-.75)/.25; sole=~upper
 sv=np.abs(S-.5)   # 0 at the side top edge centre ... .5 at the bottom
 img[sole]=np.array([.93,.92,.89])
 mid=(np.abs(sv-.18)<.03)
-img[sole&mid]=np.array([.84,.84,.83])
+img[sole&mid]=np.array([.80,.80,.79])
 bottom=sv>.40
 img[sole&bottom]=np.array([.80,.80,.79])
 tread=bottom&((np.floor(v*90)%2)==0)
 img[sole&tread]=np.array([.74,.74,.73])
+seam=sv<.035
+img[sole&seam]=np.array([.42,.42,.43])   # shadow line where the upper meets the sole
 img[sole]+=(grain[sole]*.04)[:,None]
 im=Image.fromarray((np.clip(img,0,1)*255).astype(np.uint8))
 im.save(out,quality=90)
