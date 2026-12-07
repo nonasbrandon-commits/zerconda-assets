@@ -262,7 +262,7 @@ bmesh.ops.delete(bm, geom=cut, context='FACES_ONLY')
 uv = bm.loops.layers.uv.active
 old_faces = set(bm.faces)
 bnd = [e for e in bm.edges if e.is_boundary]
-bmesh.ops.holes_fill(bm, edges=bnd, sides=24)
+bmesh.ops.holes_fill(bm, edges=bnd, sides=64)
 filled = [f for f in bm.faces if f not in old_faces]
 tri = bmesh.ops.triangulate(bm, faces=filled)['faces'] if filled else []
 flip = []
@@ -285,6 +285,32 @@ for f in tri:
     if pick is not None:
         for lp in f.loops: lp[uv].uv = pick
 print('holes filled', len(filled), 'tris', len(tri))
+# arm weight must form one piece per arm: scraps left on the hips and sides
+# after the cut (scan surface where the arm rested) go back to the body
+bm.verts.ensure_lookup_table()
+arm_cols = [ix[n] for n in names if any(k in n for k in ('Arm', 'Hand'))]
+isarm = armw > .5
+seen = np.zeros(N, bool); scraps = 0
+for side in ('Left', 'Right'):
+    sgn = 1 if side == 'Left' else -1
+    comps = []
+    for s0 in np.where(isarm & ~seen & (sgn * x > 0))[0]:
+        if seen[s0]: continue
+        stack = [int(s0)]; seen[s0] = True; comp = []
+        while stack:
+            v = stack.pop(); comp.append(v)
+            for e in bm.verts[v].link_edges:
+                o = e.other_vert(bm.verts[v]).index
+                if isarm[o] and not seen[o]: seen[o] = True; stack.append(o)
+        comps.append(comp)
+    comps.sort(key=len, reverse=True)
+    for comp in [c for c in comps if len(c) < 200]:
+        for v in comp:
+            W[v, arm_cols] = 0
+            if W[v].sum() < 1e-3: W[v, ix['Hips' if y[v] < .97 else 'Spine']] = 1
+            scraps += 1
+    print(side, 'arm pieces', [len(c) for c in comps[:6]])
+print('arm scrap verts returned to body', scraps)
 bm.to_mesh(body.data); bm.free()
 print('arm/body bridge faces cut', len(cut))
 for n in names:
@@ -316,6 +342,7 @@ child = {'Hips': 'Spine', 'Spine': 'Spine1', 'Spine1': 'Spine2', 'Spine2': 'Neck
 for side in ('Left', 'Right'):
     child.update({side + 'Shoulder': side + 'Arm', side + 'Arm': side + 'ForeArm', side + 'ForeArm': side + 'Hand', side + 'Hand': None,
                   side + 'UpLeg': side + 'Leg', side + 'Leg': side + 'Foot', side + 'Foot': side + 'ToeBase', side + 'ToeBase': side + 'Toe_End'})
+ARM_DAMP = {'Shoulder': .3, 'Arm': .45, 'ForeArm': .6, 'Hand': .6}
 FULL = {'Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'}
 order = [b.name for b in arm_data.bones]  # parents are created before children
 def src_dir(n):
@@ -358,6 +385,10 @@ for f in range(f0, f1 + 1):
         else:
             d0 = Vector(cur.col[1][:3]).normalized(); d1 = src_dir(n)
             q = d0.rotation_difference(d1)
+            # the scan's arms were fused to her sides: a gentle swing keeps the
+            # torso-side surface from tearing away with the arm
+            damp = ARM_DAMP.get(n.replace('Left', '').replace('Right', ''))
+            if damp is not None: q = Quaternion().slerp(q, damp)
             R = (q.to_matrix() @ cur.to_3x3()).to_4x4(); R.translation = head
         p.matrix = R
         bpy.context.view_layer.update()
