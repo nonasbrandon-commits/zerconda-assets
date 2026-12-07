@@ -1,0 +1,195 @@
+// Build the shared Zerconda male avatar: take the Option 3 MakeHuman character
+// (body + eyes/brows/lashes/teeth/tongue + beards + hair + clothes + shoes +
+// clips) and replace its body with the MPFB base body that carries the build,
+// age, heritage and face morph targets. Every other mesh follows the body
+// through the same morphs, so clothes fit every preset.
+import {NodeIO} from '@gltf-transform/core';
+import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
+import {MeshoptDecoder, MeshoptEncoder} from 'meshoptimizer';
+import {prune, dedup, dequantize, sparse, quantize, meshopt} from '@gltf-transform/functions';
+import * as THREE from 'three';
+import fs from 'fs';
+
+await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder});
+const [templatePath, basePath, outPath] = process.argv.slice(2);
+const A = await io.read(templatePath);
+const B = await io.read(basePath);
+await A.transform(dequantize());
+await B.transform(dequantize());
+// gltfpack folds the position quantization of skinned meshes into their
+// inverse bind matrices. Bake it back into the vertices so every mesh is in
+// plain bind space (IBMs are recomputed at the end).
+for (const doc of [A, B]) for (const node of doc.getRoot().listNodes()) {
+  const skin = node.getSkin(), mesh = node.getMesh();
+  if (!skin || !mesh) continue;
+  const j0 = skin.listJoints()[0];
+  const Q = new THREE.Matrix4().fromArray(j0.getWorldMatrix()).multiply(new THREE.Matrix4().fromArray(skin.getInverseBindMatrices().getElement(0, [])));
+  const isIdentity = Q.elements.every((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) < 1e-5);
+  if (isIdentity) continue;
+  const N = new THREE.Matrix3().getNormalMatrix(Q), v = new THREE.Vector3();
+  for (const prim of mesh.listPrimitives()) {
+    const P = prim.getAttribute('POSITION'), Nn = prim.getAttribute('NORMAL');
+    const pa2 = new Float32Array(P.getCount() * 3);
+    for (let i = 0; i < P.getCount(); i++) v.fromArray(P.getElement(i, [])).applyMatrix4(Q).toArray(pa2, i * 3);
+    P.setArray(pa2).setNormalized(false);
+    if (Nn) { const na = new Float32Array(Nn.getCount() * 3); for (let i = 0; i < Nn.getCount(); i++) v.fromArray(Nn.getElement(i, [])).applyMatrix3(N).normalize().toArray(na, i * 3); Nn.setArray(na).setNormalized(false); }
+    for (const t of prim.listTargets()) { const tp = t.getAttribute('POSITION'); if (!tp) continue; const L = new THREE.Matrix3().setFromMatrix4(Q); const ta = new Float32Array(tp.getCount() * 3); for (let i = 0; i < tp.getCount(); i++) v.fromArray(tp.getElement(i, [])).applyMatrix3(L).toArray(ta, i * 3); tp.setArray(ta); }
+  }
+  console.log('baked quantization for', node.getName());
+}
+for (const doc of [A, B]) for (const node of doc.getRoot().listNodes()) if (node.getMesh() && node.getSkin()) {
+  const m = node.getMatrix(); if (m.some((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) > 1e-6)) console.log('non-identity skinned node', node.getName(), m.map(v => +v.toFixed(3)).join(','));
+}
+
+const bodyMeshOf = doc => doc.getRoot().listNodes().find(n => n.getName() === 'Body' && n.getMesh()).getMesh();
+const bodyPrim = doc => bodyMeshOf(doc).listPrimitives()[0];
+const pa = bodyPrim(A), pb = bodyPrim(B);
+const arr = (p, s) => p.getAttribute(s)?.getArray();
+const aPos = arr(pa, 'POSITION'), bPos = arr(pb, 'POSITION');
+const aUV = arr(pa, 'TEXCOORD_0'), bUV = arr(pb, 'TEXCOORD_0');
+const n = aPos.length / 3;
+if (bPos.length / 3 !== n) throw new Error('vertex count mismatch ' + n + ' vs ' + bPos.length / 3);
+
+// --- correspondence by UV (same MakeHuman UV map), nearest position on ties ---
+const uvA = pa.getAttribute('TEXCOORD_0'), uvB = pb.getAttribute('TEXCOORD_0');
+const ea = [], eb = [];
+const uvKey = (u, v) => `${Math.round(u * 2000)},${Math.round(v * 2000)}`;
+const byUV = new Map();
+for (let i = 0; i < n; i++) { uvB.getElement(i, eb); const k = uvKey(eb[0], eb[1]); (byUV.get(k) ?? byUV.set(k, []).get(k)).push(i); }
+const match = new Int32Array(n).fill(-1);
+let worst = 0, missingUV = 0;
+for (let i = 0; i < n; i++) {
+  uvA.getElement(i, ea);
+  const u = Math.round(ea[0] * 2000), v = Math.round(ea[1] * 2000);
+  let best = -1, bd = Infinity;
+  for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) for (const j of byUV.get(`${u + du},${v + dv}`) ?? []) {
+    const dx = aPos[i*3]-bPos[j*3], dy = aPos[i*3+1]-bPos[j*3+1], dz = aPos[i*3+2]-bPos[j*3+2];
+    const d = dx*dx+dy*dy+dz*dz; if (d < bd) { bd = d; best = j; }
+  }
+  if (best < 0) { missingUV++; continue; }
+  match[i] = best; worst = Math.max(worst, Math.sqrt(bd));
+}
+console.log('uv matched', n - missingUV, 'of', n, 'worst position gap', worst.toFixed(3));
+// Reorder B's body attributes into A's vertex order.
+const reorder = (array, size) => { const out = new Float32Array(n * size); for (let i = 0; i < n; i++) { const j = match[i] < 0 ? 0 : match[i]; for (let c = 0; c < size; c++) out[i*size+c] = array[j*size+c]; } return out; };
+// Both documents are in glTF Y-up metres. Body displacement A -> B:
+const D = new Float32Array(n * 3);
+const bPosA = reorder(bPos, 3);
+for (let i = 0; i < n * 3; i++) D[i] = bPosA[i] - aPos[i];
+const morphNames = bodyMeshOf(B).getExtras()?.targetNames;
+const morphs = pb.listTargets().map(t => reorder(t.getAttribute('POSITION').getArray(), 3));
+console.log('morphs', morphs.length, (morphNames || []).slice(0, 5));
+
+// --- skeleton: move template joints to the base rig's rest ---
+const jointsA = new Map(), jointsB = new Map();
+for (const s of A.getRoot().listSkins()) for (const j of s.listJoints()) jointsA.set(j.getName(), j);
+for (const s of B.getRoot().listSkins()) for (const j of s.listJoints()) jointsB.set(j.getName(), j);
+const worldB = new Map();
+for (const [name, j] of jointsB) worldB.set(name, new THREE.Matrix4().fromArray(j.getWorldMatrix()));
+// Template armature parent world matrix (joint parents above the skeleton root).
+let moved = 0;
+// Set local transforms so each A joint's world matches B's world.
+const order = [...jointsA.values()].sort((x, y) => depth(x) - depth(y));
+function depth(node) { let d = 0, p = node.getParentNode(); while (p) { d++; p = p.getParentNode(); } return d; }
+for (const j of order) {
+  const wb = worldB.get(j.getName());
+  if (!wb) { console.log('no base joint for', j.getName()); continue; }
+  const parent = j.getParentNode();
+  const pw = parent ? new THREE.Matrix4().fromArray(parent.getWorldMatrix()) : new THREE.Matrix4();
+  const local = pw.clone().invert().multiply(wb);
+  const t = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  local.decompose(t, q, s);
+  j.setTranslation(t.toArray()).setRotation(q.toArray()).setScale(s.toArray());
+  moved++;
+}
+console.log('joints moved', moved);
+
+// --- body: B geometry, B weights remapped to A joint order, B morphs ---
+const skinA = A.getRoot().listSkins()[0];
+const nameIndexA = new Map(skinA.listJoints().map((j, i) => [j.getName(), i]));
+const skinB = B.getRoot().listSkins()[0];
+const jointNamesB = skinB.listJoints().map(j => j.getName());
+const bJ = pb.getAttribute('JOINTS_0'), bW = pb.getAttribute('WEIGHTS_0');
+const newJ = new Uint16Array(n * 4), newW = new Float32Array(n * 4);
+const tj = [], tw = [];
+for (let i = 0; i < n; i++) {
+  bJ.getElement(Math.max(0, match[i]), tj); bW.getElement(Math.max(0, match[i]), tw);
+  for (let c = 0; c < 4; c++) { newJ[i * 4 + c] = tw[c] ? nameIndexA.get(jointNamesB[tj[c]]) ?? 0 : 0; newW[i * 4 + c] = tw[c]; }
+}
+const bufA = A.getRoot().listBuffers()[0];
+const acc = (type, array) => A.createAccessor().setType(type).setArray(array).setBuffer(bufA);
+pa.setAttribute('POSITION', acc('VEC3', bPosA))
+  .setAttribute('NORMAL', acc('VEC3', reorder(arr(pb, 'NORMAL'), 3)))
+  .setAttribute('JOINTS_0', acc('VEC4', newJ))
+  .setAttribute('WEIGHTS_0', acc('VEC4', newW));
+for (const t of pa.listTargets()) pa.removeTarget(t);
+const addTargets = (prim, deltas) => {
+  deltas.forEach((d, k) => prim.addTarget(A.createPrimitiveTarget(morphNames[k]).setAttribute('POSITION', acc('VEC3', d))));
+};
+addTargets(pa, morphs);
+const bodyMeshA = bodyMeshOf(A);
+bodyMeshA.setWeights(new Array(morphs.length).fill(0)).setExtras({...bodyMeshA.getExtras(), targetNames: morphNames});
+
+// --- every other mesh follows the body ---
+// Spatial hash over the template body's original positions.
+const cell = 0.03, grid = new Map();
+const key = (x, y, z) => `${x},${y},${z}`;
+for (let i = 0; i < n; i++) {
+  const k = key(Math.floor(aPos[i * 3] / cell), Math.floor(aPos[i * 3 + 1] / cell), Math.floor(aPos[i * 3 + 2] / cell));
+  (grid.get(k) ?? grid.set(k, []).get(k)).push(i);
+}
+function nearest(x, y, z, k = 6) {
+  const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+  for (let r = 1; r <= 6; r++) {
+    const found = [];
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++) {
+      for (const v of grid.get(key(cx + i, cy + j, cz + l)) ?? []) {
+        const dx = aPos[v * 3] - x, dy = aPos[v * 3 + 1] - y, dz = aPos[v * 3 + 2] - z;
+        found.push([dx * dx + dy * dy + dz * dz, v]);
+      }
+    }
+    if (found.length >= k) { found.sort((a, b) => a[0] - b[0]); return found.slice(0, k); }
+  }
+  return [];
+}
+for (const mesh of A.getRoot().listMeshes()) {
+  if (mesh === bodyMeshA) continue;
+  for (const prim of mesh.listPrimitives()) {
+    const P = prim.getAttribute('POSITION');
+    if (!P) continue;
+    const src = P.getArray(), out = new Float32Array(src.length);
+    const deltas = morphs.map(() => new Float32Array(src.length));
+    for (let v = 0; v < src.length / 3; v++) {
+      const x = src[v * 3], y = src[v * 3 + 1], z = src[v * 3 + 2];
+      const near = nearest(x, y, z);
+      let tot = 0; const d = [0, 0, 0]; const md = morphs.map(() => [0, 0, 0]);
+      for (const [dist, i] of near) {
+        const w = 1 / (dist + 1e-8); tot += w;
+        for (let c = 0; c < 3; c++) { d[c] += D[i * 3 + c] * w; morphs.forEach((m, k) => { md[k][c] += m[i * 3 + c] * w; }); }
+      }
+      for (let c = 0; c < 3; c++) {
+        out[v * 3 + c] = src[v * 3 + c] + (tot ? d[c] / tot : 0);
+        morphs.forEach((m, k) => { deltas[k][v * 3 + c] = tot ? md[k][c] / tot : 0; });
+      }
+    }
+    prim.setAttribute('POSITION', acc('VEC3', out));
+    for (const t of prim.listTargets()) prim.removeTarget(t);
+    addTargets(prim, deltas);
+  }
+  mesh.setWeights(new Array(morphs.length).fill(0)).setExtras({...mesh.getExtras(), targetNames: morphNames});
+}
+
+// --- inverse bind matrices from the moved joints ---
+for (const skin of A.getRoot().listSkins()) {
+  const ibm = new Float32Array(skin.listJoints().length * 16);
+  skin.listJoints().forEach((j, i) => new THREE.Matrix4().fromArray(j.getWorldMatrix()).invert().toArray(ibm, i * 16));
+  skin.setInverseBindMatrices(acc('MAT4', ibm));
+}
+A.getRoot().getAsset().generator = 'Zerconda avatar builder (MPFB base + MakeHuman proxies)';
+A.getRoot().getAsset().copyright = 'MakeHuman community, CC0 1.0';
+await A.transform(prune(), dedup(), sparse({ratio: 1 / 3}), quantize({quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12}), meshopt({encoder: MeshoptEncoder, level: 'medium'}));
+// Normals of non-body meshes are fine as authored (proxies follow the body).
+await io.write(outPath, A);
+console.log('wrote', outPath, fs.statSync(outPath).size);

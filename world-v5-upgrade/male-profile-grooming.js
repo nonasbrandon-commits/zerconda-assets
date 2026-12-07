@@ -12,6 +12,7 @@ import {optionFourFaceColor,optionFourFaceNormal,optionFourEyeColor} from "./mal
 import {optionFiveGrooming} from "./male-option-five-grooming.js";
 import {optionFiveScanSurface,optionFiveScanNormal,optionFiveIris,optionFiveJawLight} from "./male-option-five-face.js";
 import {makeOptionFiveHeadReference} from "./male-option-five-reconstructed-face.js";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261206-shared-body";
 
 // Mouth center and measured scale from each avatar's unposed face.
 // Map the cheeks, mouth and chin into the coordinates used by the groom.
@@ -206,6 +207,7 @@ diffuseColor.rgb*=mix(vec3(1.),classicHandSkin,skinMask);
 }
 
 export function setOtherMaleProfileFace(root,{skin,eyes,facialHair},model,hair) {
+ model=avatarBaseModel(model);
  const base=faces[model];
  if(!base)return;
  if(model==="resident-10")applyMaleModularBrows(root,hair);

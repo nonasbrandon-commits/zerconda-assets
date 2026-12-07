@@ -3,6 +3,7 @@ import {fitProfileDenimHems} from "./profile-denim-fit.js?v=20261205-wardrobe-ta
 import {clipStarterSurface} from "./starter-profile-head.js?v=20261206-fitted-clothing";
 import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-hero-portrait";
 import {setStarterArmOutfit} from "./starter-profile-hands.js?v=20261205-anatomy-arm";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261206-shared-body";
 
 export const profileOliveShirtAsset="./assets/olive-profile-long-sleeve.glb";
 export const profileLongSleeveShirtAsset="./assets/profile-long-sleeve-jersey-matte.glb";
@@ -1329,6 +1330,7 @@ function coverOriginalStarterSleeves(root,shirt) {
 
 /** Call after the existing wardrobe selection has applied its usual layers. */
 export function setProfileScanClothing(root,{shirt,pants,modelId}={}) {
+ modelId=avatarBaseModel(modelId);
  let state=fittedByRoot.get(root);
  if(!state && !shirt && !pants)return {shirt:false,pants:false};
  if(!state){
