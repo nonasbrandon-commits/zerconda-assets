@@ -219,20 +219,42 @@ for (const mesh of A.getRoot().listMeshes()) {
     tp.setAttribute('JOINTS_0', acc('VEC4', J));
     tp.setAttribute('WEIGHTS_0', acc('VEC4', W));
     console.log('tee reskinned', done, 'missing joint refs', missing, 'joints tee/body', tJoints.length, bJoints.length);
-    if (process.env.ZPREFIX && process.env.ZPREFIX !== 'zm') {
-      // Women's cut: the tee hugs the body (at most ~1.2 cm off the skin).
+    {
+      // Fitted cut: the tee follows the body (a little looser on men) so it shows
+      // the shoulders and back the body has, with no lumps of its own.
+      const CL = process.env.ZPREFIX && process.env.ZPREFIX !== 'zm' ? .012 : .009;
       const PA2 = tp.getAttribute('POSITION'), Q = PA2.getArray().slice(), nV = Q.length / 3; let fitted = 0;
       for (let v = 0; v < nV; v++) {
         const x = Q[v*3], y = Q[v*3+1], z = Q[v*3+2]; let best = Infinity, bi = -1;
         for (let r = 1; r <= 4 && bi < 0; r++) for (let a2 = -r; a2 <= r; a2++) for (let b2 = -r; b2 <= r; b2++) for (let c2 = -r; c2 <= r; c2++) for (const i of bg.get(key(Math.floor(x/bc)+a2, Math.floor(y/bc)+b2, Math.floor(z/bc)+c2)) ?? []) { const d = (bPosA[i*3]-x)**2 + (bPosA[i*3+1]-y)**2 + (bPosA[i*3+2]-z)**2; if (d < best) { best = d; bi = i; } }
-        if (bi < 0) continue; const d = Math.sqrt(best); if (d <= .012) continue;
-        const nd = .012 + (d - .012) * .25, f = nd / d;
+        if (bi < 0) continue; const d = Math.sqrt(best);
+        // men: snug over the chest and back, roomier at the hem so belts and waistbands stay under it
+        const cl = CL === .009 ? .009 + .009 * Math.min(1, Math.max(0, (1.16 - y) / .12)) : CL; if (d <= cl) continue;
+        const nd = cl + (d - cl) * .25, f = nd / d;
         for (let c = 0; c < 3; c++) Q[v*3+c] = bPosA[bi*3+c] + (Q[v*3+c] - bPosA[bi*3+c]) * f; fitted++;
       }
-      PA2.setArray(Q); console.log('tee fitted for women', fitted);
+      PA2.setArray(Q); { let lo = 9, hi = -9; for (let v = 0; v < nV; v++) { lo = Math.min(lo, Q[v*3+1]); hi = Math.max(hi, Q[v*3+1]); } console.log('tee fitted', fitted, 'y', lo.toFixed(2), hi.toFixed(2)); }
     }
-    if (!process.env.ZPREFIX || process.env.ZPREFIX === 'zm')
-    // Let the tee fall straight from the armpit like real cotton instead of
+    if (process.env.ZPREFIX && process.env.ZPREFIX !== 'zm') {
+      // Women's slim jeans: high-waisted and close through the hips and legs,
+      // a few millimetres off the skin, straight down to the ankle.
+      for (const name of ['option742_bottom_jeans']) {
+        const jn = A.getRoot().listNodes().find(nd => nd.getName() === name); if (!jn) continue;
+        for (const jp of jn.getMesh().listPrimitives()) {
+          const PJ = jp.getAttribute('POSITION'), Q = PJ.getArray().slice(), nV = Q.length / 3; let fitted = 0;
+          for (let v = 0; v < nV; v++) {
+            const x = Q[v*3], y = Q[v*3+1], z = Q[v*3+2]; let best = Infinity, bi = -1;
+            for (let r = 1; r <= 4 && bi < 0; r++) for (let a2 = -r; a2 <= r; a2++) for (let b2 = -r; b2 <= r; b2++) for (let c2 = -r; c2 <= r; c2++) for (const i of bg.get(key(Math.floor(x/bc)+a2, Math.floor(y/bc)+b2, Math.floor(z/bc)+c2)) ?? []) { const d = (bPosA[i*3]-x)**2 + (bPosA[i*3+1]-y)**2 + (bPosA[i*3+2]-z)**2; if (d < best) { best = d; bi = i; } }
+            if (bi < 0) continue; const d = Math.sqrt(best), cl = .006; if (d <= cl) continue;
+            const nd = cl + (d - cl) * .12, f = nd / d;
+            for (let c = 0; c < 3; c++) Q[v*3+c] = bPosA[bi*3+c] + (Q[v*3+c] - bPosA[bi*3+c]) * f; fitted++;
+          }
+          PJ.setArray(Q); PJ.setNormalized(false); console.log('slim jeans fitted', name, fitted, 'of', nV);
+        }
+      }
+    }
+    if (false)
+    // (retired) Let the tee fall straight from the armpit like real cotton instead of
     // shrink-wrapping in under the shoulder blades: below the armpit, the sides
     // keep (almost) the armpit width.
     {

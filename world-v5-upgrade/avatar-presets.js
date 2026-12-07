@@ -5,8 +5,8 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-men2";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-men2";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v3";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v3";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -75,23 +75,27 @@ const MALE_OUTFITS = Object.fromEntries(Object.entries({
  "zm-10": ["#c43d5a", "cargo", "#3a3a32"], "zm-11": ["#6f7d5a", "jeans", "#34507a"], "zm-12": ["#1f1f24", "cargo", "#d8d2c4"],
  "zm-13": ["#5b4e6b", "jeans", "#2f3540"], "zm-14": ["#f2f2ee", "jeans", "#1e1e22"], "zm-15": ["#9bc7e8", "shorts", "#e8e2d4"],
 }).map(([id, [shirt, bottom, pants]]) => [id, {shirt, bottom, pants, shoes: "sneakers"}]));
+// Realistic adult proportions for every man; the lean and muscular builds also
+// get the broad-shouldered, narrow-waisted V shape of a fit body.
+const ATHLETIC = m => m.build_heavy || m.body_fat ? {proportions_ideal: .8} :
+ {proportions_ideal: .8, belly_low: .4, armpit_shape: .5, muscle_high: 1.25, muscle_bulk: .8, arm_upper_shape: 1.2, arm_lower_shape: 1};
 export const MALE_PRESETS = [
- preset("zm-01", "Marcus", {heritage_african: 1, muscle_high: 1.25, muscle_bulk: .8, shoulders_high: .35, jaw_width_high: .7, arm_upper_shape: 1, arm_lower_shape: .9}, {skinMap: "africanMiddleage", tint: "#f2e6df", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
+ preset("zm-01", "Marcus", {heritage_african: 1, muscle_high: 1.25, muscle_bulk: .8, shoulders_high: .15, jaw_width_high: .7, arm_upper_shape: 1, arm_lower_shape: .9}, {skinMap: "africanMiddleage", tint: "#f2e6df", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
  preset("zm-02", "Ethan", {heritage_european: 1, muscle_high: .5, muscle_bulk: .3, chin_forward_high: .3, arm_upper_shape: .6}, {skinMap: "freckles", skin: "#e0b89e", eyes: "#526f8b", hair: "short", hairColor: "#4a3224", facialHair: "none"}),
  preset("zm-03", "Kenji", {heritage_asian: 1, build_thin: .5, eye_size_low: .2}, {skinMap: "bronze", tint: "#f4e3cf", skin: "#cf9b7d", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "none"}),
  preset("zm-04", "Diego", {heritage_european: .5, heritage_african: .2, build_heavy: 1, body_fat: .45, nose_width_high: .3}, {skinMap: "bronze", tint: "#e2c1a6", skin: "#b98260", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "full"}),
  preset("zm-05", "Andre", {heritage_african: 1, build_heavy: 1, body_fat: 1, belly_high: .25, neck_thickness_high: .4, cheek_volume_high: .6}, {skinMap: "africanMiddleage", tint: "#e0cfc4", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "goatee"}),
- preset("zm-06", "Liam", {heritage_european: 1, muscle_high: 1.3, muscle_bulk: .9, shoulders_high: .4, arm_upper_shape: 1.05, arm_lower_shape: .9, neck_thickness_high: .25, nose_length_high: .3}, {skinMap: "ginger", skin: "#e0b89e", eyes: "#657348", hair: "textured", hairColor: "#8a4430", facialHair: "none"}),
- preset("zm-07", "Omar", {heritage_african: .3, heritage_european: .5, muscle_high: 1.15, muscle_bulk: .85, shoulders_high: .25, nose_bridge_high: .5, arm_upper_shape: .9}, {skinMap: "bronze", tint: "#d1a98c", skin: "#986647", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "medium-beard"}),
+ preset("zm-06", "Liam", {heritage_european: 1, muscle_high: 1.3, muscle_bulk: .9, shoulders_high: .15, arm_upper_shape: 1.05, arm_lower_shape: .9, neck_thickness_high: .25, nose_length_high: .3}, {skinMap: "ginger", skin: "#e0b89e", eyes: "#657348", hair: "textured", hairColor: "#8a4430", facialHair: "none"}),
+ preset("zm-07", "Omar", {heritage_african: .3, heritage_european: .5, muscle_high: 1.15, muscle_bulk: .85, shoulders_high: .1, nose_bridge_high: .5, arm_upper_shape: .9}, {skinMap: "bronze", tint: "#c4a394", skin: "#986647", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "medium-beard"}),
  preset("zm-08", "Walter", {heritage_european: 1, build_heavy: 1, body_fat: 1.15, belly_high: .3, age_old: .9, neck_thickness_high: .4, cheek_volume_high: .7}, {skinMap: "slavicOld", tint: "#f6d9c4", skin: "#e0b89e", eyes: "#526f8b", hair: "slick", hairColor: "#bdc0b8", facialHair: "heavy-stubble"}),
  preset("zm-09", "Raj", {heritage_asian: .5, heritage_european: .3, muscle_high: .3, nose_tip_low: .3}, {skinMap: "bronze", tint: "#c99c7e", skin: "#986647", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "heavy-stubble"}),
  preset("zm-10", "Jamal", {heritage_african: 1, build_thin: .4, muscle_high: .5, lips_high: .4}, {skinMap: "africanMiddleage", tint: "#cdb9ab", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
  preset("zm-11", "Mateo", {heritage_european: .7, heritage_african: .1, build_heavy: .4, body_fat: .25, chin_width_high: .4}, {skinMap: "bronze", tint: "#e8cbb2", skin: "#cf9b7d", eyes: "#58402e", hair: "curls", hairColor: "#4a3224", facialHair: "mustache-goatee"}),
- preset("zm-12", "Hiro", {heritage_asian: 1, muscle_high: 1.1, muscle_bulk: .6, shoulders_high: .2, jaw_width_high: .3, arm_upper_shape: .7}, {skinMap: "oldEurasian", skin: "#cf9b7d", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "stubble"}),
+ preset("zm-12", "Hiro", {heritage_asian: 1, muscle_high: 1.1, muscle_bulk: .6, shoulders_high: .1, jaw_width_high: .3, arm_upper_shape: .7}, {skinMap: "oldEurasian", skin: "#cf9b7d", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "stubble"}),
  preset("zm-13", "Frank", {heritage_european: 1, build_heavy: 1, body_fat: .8, belly_high: .15, age_old: .5, nose_width_high: .4, cheek_volume_high: .4}, {skinMap: "slavicMiddleage", tint: "#f6dcc8", skin: "#e0b89e", eyes: "#526f8b", hair: "fade", hairColor: "#4a3224", facialHair: "thick-beard"}),
- preset("zm-14", "Malik", {heritage_african: .8, muscle_high: 1.5, muscle_bulk: 1.1, shoulders_high: .6, arm_upper_shape: 1.2, arm_lower_shape: 1.1, neck_thickness_high: .4}, {skinMap: "africanMiddleage", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "full"}),
+ preset("zm-14", "Malik", {heritage_african: .8, muscle_high: 1.5, muscle_bulk: 1.1, shoulders_high: .3, arm_upper_shape: 1.2, arm_lower_shape: 1.1, neck_thickness_high: .4}, {skinMap: "africanMiddleage", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "full"}),
  preset("zm-15", "Noah", {heritage_european: .6, heritage_asian: .3, build_thin: .3, eye_spacing_high: .2}, {skinMap: "freckles", tint: "#f6eadf", skin: "#e0b89e", eyes: "#657348", hair: "short", hairColor: "#79543a", facialHair: "none"}),
-].map((entry, index) => ({...entry, outfit: MALE_OUTFITS[entry.id], morphs: {...FACES[entry.id], ...entry.morphs}, option: `Male Option ${index + 1}`}));
+].map((entry, index) => ({...entry, outfit: MALE_OUTFITS[entry.id], morphs: {...ATHLETIC(entry.morphs), ...FACES[entry.id], ...entry.morphs}, option: `Male Option ${index + 1}`}));
 
 // The women share one MakeHuman female body (assets/zerconda-female-v1.glb) with
 // fitted MakeHuman community hair, skirts and flats. outfit: shirt colour,
@@ -115,21 +119,21 @@ const FEMALE_FACES = {
  "zf-15": {cheekbones_high: .5, jaw_width_high: .2, lips_high: .5, nose_width_high: .3},
 };
 export const FEMALE_PRESETS = [
- preset("zf-01", "Ava", {heritage_european: .6, age_young: .4}, {skinMap: "fYoungLight", skin: "#e0b89e", eyes: "#526f8b", hair: "bob-bangs", hairColor: "#4a3224", outfit: {shirt: "#f2f2ee", bottom: "jeans", pants: "#34507a", shoes: "sneakers"}}),
+ preset("zf-01", "Ava", {heritage_european: .6, age_young: .4}, {skinMap: "fYoungLight", skin: "#e0b89e", eyes: "#526f8b", hair: "bob-bangs", hairColor: "#4a3224", outfit: {shirt: "#f2f2ee", bottom: "jeans", pants: "#34507a", shoes: "flats"}}),
  preset("zf-02", "Zara", {heritage_african: .7, age_young: .5, build_thin: .3}, {skinMap: "fYoungDark", skin: "#784a32", eyes: "#58402e", hair: "long-straight", hairColor: "#211c1a", outfit: {shirt: "#c43d5a", bottom: "skirt-mini", pants: "#ffffff", shoes: "flats"}}),
  preset("zf-03", "Imani", {heritage_african: .8, build_heavy: .45, body_fat: .3}, {skinMap: "fMiddleDark", skin: "#573724", eyes: "#58402e", hair: "afro-puffs", hairColor: "#211c1a", outfit: {shirt: "#e6c34a", bottom: "skirt-pencil", pants: "#2a2a2e", shoes: "flats"}}),
- preset("zf-04", "Mei", {heritage_asian: .8, age_young: .5, build_thin: .4}, {skinMap: "fYoungAsian", skin: "#e0b89e", eyes: "#58402e", hair: "long-wavy", hairColor: "#211c1a", outfit: {shirt: "#9bc7e8", bottom: "jeans", pants: "#34507a", shoes: "sneakers"}}),
- preset("zf-05", "Ruth", {heritage_european: .7, age_old: .8, build_heavy: .3, body_fat: .3}, {skinMap: "fOldLight", skin: "#e0b89e", eyes: "#526f8b", hair: "bun", hairColor: "#bdc0b8", outfit: {shirt: "#6f7d5a", bottom: "skirt-long", pants: "#5b4e6b", shoes: "flats"}}),
- preset("zf-06", "Sofia", {heritage_european: .5, age_young: .3, muscle_high: .3}, {skinMap: "fYoungLight2", skin: "#cf9b7d", eyes: "#657348", hair: "layered", hairColor: "#79543a", outfit: {shirt: "#2d2f36", bottom: "shorts", pants: "#e8e2d4", shoes: "sneakers"}}),
- preset("zf-07", "Nia", {heritage_african: .6, age_young: .4, muscle_high: .5}, {skinMap: "fYoungDark", skin: "#784a32", eyes: "#58402e", hair: "braids", hairColor: "#211c1a", outfit: {shirt: "#f2f2ee", bottom: "jeans", pants: "#34507a", shoes: "sneakers"}}),
+ preset("zf-04", "Mei", {heritage_asian: .8, age_young: .5, build_thin: .4}, {skinMap: "fYoungAsian", skin: "#e0b89e", eyes: "#58402e", hair: "natural-long", hairColor: "#211c1a", outfit: {shirt: "#9bc7e8", bottom: "jeans", pants: "#34507a", shoes: "flats"}}),
+ preset("zf-05", "Ruth", {heritage_european: .7, age_old: .8, build_heavy: .3, body_fat: .3}, {skinMap: "fOldLight", skin: "#e0b89e", eyes: "#526f8b", hair: "bun", hairColor: "#bdc0b8", outfit: {shirt: "#6f7d5a", bottom: "jeans", pants: "#2f3540", shoes: "flats"}}),
+ preset("zf-06", "Sofia", {heritage_european: .5, age_young: .3, muscle_high: .3}, {skinMap: "fYoungLight2", skin: "#cf9b7d", eyes: "#657348", hair: "natural-long", hairColor: "#79543a", outfit: {shirt: "#2d2f36", bottom: "jeans", pants: "#34507a", shoes: "flats"}}),
+ preset("zf-07", "Nia", {heritage_african: .6, age_young: .4, muscle_high: .5}, {skinMap: "fYoungDark", skin: "#784a32", eyes: "#58402e", hair: "braids", hairColor: "#211c1a", outfit: {shirt: "#6b7a8c", top: "sports-bra", bottom: "leggings", pants: "#3a3d44", shoes: "flats"}}),
  preset("zf-08", "Hana", {heritage_asian: .7, age_young: .6}, {skinMap: "fYoungAsian", skin: "#e0b89e", eyes: "#58402e", hair: "curled-bob", hairColor: "#211c1a", outfit: {shirt: "#e8b4c2", bottom: "skirt-mini", pants: "#ffffff", shoes: "flats"}}),
- preset("zf-09", "Grace", {heritage_european: .7, build_heavy: .25}, {skinMap: "fMiddleLight", skin: "#e0b89e", eyes: "#4e8c9d", hair: "curly-bob", hairColor: "#b08950", outfit: {shirt: "#3f6e9e", bottom: "jeans", pants: "#f4f4f1", shoes: "sneakers"}}),
- preset("zf-10", "Layla", {heritage_asian: .3, heritage_european: .3}, {skinMap: "fMiddleAsian", skin: "#cf9b7d", eyes: "#8f7146", hair: "french-braid", hairColor: "#4a3224", outfit: {shirt: "#b0473a", bottom: "skirt-long", pants: "#2f4a3c", shoes: "flats"}}),
- preset("zf-11", "Chloe", {heritage_european: .8, age_young: .6, build_thin: .2}, {skinMap: "fYoungLight", skin: "#e0b89e", eyes: "#526f8b", hair: "long-straight", hairColor: "#d8c391", outfit: {shirt: "#f2f2ee", bottom: "shorts", pants: "#34507a", shoes: "sneakers"}}),
+ preset("zf-09", "Grace", {heritage_european: .7, build_heavy: .25}, {skinMap: "fMiddleLight", skin: "#e0b89e", eyes: "#4e8c9d", hair: "curly-bob", hairColor: "#b08950", outfit: {shirt: "#3f6e9e", bottom: "jeans", pants: "#f4f4f1", shoes: "flats"}}),
+ preset("zf-10", "Layla", {heritage_asian: .3, heritage_european: .3}, {skinMap: "fMiddleAsian", skin: "#cf9b7d", eyes: "#8f7146", hair: "french-braid", hairColor: "#4a3224", outfit: {shirt: "#b0473a", bottom: "skirt-pencil", pants: "#2f4a3c", shoes: "flats"}}),
+ preset("zf-11", "Chloe", {heritage_european: .8, age_young: .6, build_thin: .2}, {skinMap: "fYoungLight", skin: "#e0b89e", eyes: "#526f8b", hair: "natural-long", hairColor: "#d8c391", outfit: {shirt: "#f2f2ee", bottom: "jeans", pants: "#34507a", shoes: "flats"}}),
  preset("zf-12", "Amara", {heritage_african: .7, age_old: .7, build_heavy: .55, body_fat: .45}, {skinMap: "fOldDark", skin: "#573724", eyes: "#58402e", hair: "curled-bob", hairColor: "#bdc0b8", outfit: {shirt: "#5c3f6e", bottom: "skirt-pencil", pants: "#1e1e22", shoes: "flats"}}),
- preset("zf-13", "Elena", {heritage_european: .4, build_heavy: .8, body_fat: .7}, {skinMap: "fMiddleLight", skin: "#cf9b7d", eyes: "#58402e", hair: "long-wavy", hairColor: "#4a3224", outfit: {shirt: "#7a9a8c", bottom: "jeans", pants: "#34507a", shoes: "sneakers"}}),
- preset("zf-14", "Keiko", {heritage_asian: .8, age_old: .75, build_thin: .3}, {skinMap: "fOldAsian", skin: "#e0b89e", eyes: "#58402e", hair: "bob-bangs", hairColor: "#bdc0b8", outfit: {shirt: "#d9cba8", bottom: "skirt-long", pants: "#3a4658", shoes: "flats"}}),
- preset("zf-15", "Tasha", {heritage_african: .5, muscle_high: .9, muscle_bulk: .4}, {skinMap: "fMiddleDark", skin: "#784a32", eyes: "#58402e", hair: "braids", hairColor: "#4a3224", outfit: {shirt: "#1f1f24", bottom: "cargo", pants: "#d8d2c4", shoes: "sneakers"}}),
+ preset("zf-13", "Elena", {heritage_european: .4, build_heavy: .8, body_fat: .7}, {skinMap: "fMiddleLight", skin: "#cf9b7d", eyes: "#58402e", hair: "natural-long", hairColor: "#4a3224", outfit: {shirt: "#7a9a8c", bottom: "jeans", pants: "#34507a", shoes: "flats"}}),
+ preset("zf-14", "Keiko", {heritage_asian: .8, age_old: .75, build_thin: .3}, {skinMap: "fOldAsian", skin: "#e0b89e", eyes: "#58402e", hair: "bob-bangs", hairColor: "#bdc0b8", outfit: {shirt: "#d9cba8", bottom: "jeans", pants: "#34507a", shoes: "flats"}}),
+ preset("zf-15", "Tasha", {heritage_african: .5, muscle_high: .9, muscle_bulk: .4}, {skinMap: "fMiddleDark", skin: "#784a32", eyes: "#58402e", hair: "braids", hairColor: "#4a3224", outfit: {shirt: "#38383e", top: "sports-bra", bottom: "leggings", pants: "#2b2b30", shoes: "flats"}}),
 ].map((entry, index) => ({...entry, female: true, facialHair: "none", morphs: {...FEMALE_FACES[entry.id], ...entry.morphs}, option: `Female Option ${index + 1}`}));
 
 const byId = new Map([...MALE_PRESETS, ...FEMALE_PRESETS].map(entry => [entry.id, entry]));
@@ -216,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-men2", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v3", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -416,14 +420,14 @@ export const SHARED_HAIR_STYLES = [
 ];
 // Women's hair: MakeHuman community hair (CC0 and CC BY, see assets/ATTRIBUTION.md).
 export const SHARED_FEMALE_HAIR_STYLES = [
- ["bob-bangs", "Bob with Bangs"], ["curled-bob", "Curled Bob"], ["curly-bob", "Curly Bob"], ["long-straight", "Long Straight"],
+ ["bob-bangs", "Bob with Bangs"], ["curled-bob", "Curled Bob"], ["curly-bob", "Wavy Bob"], ["long-straight", "Long Straight"],
  ["long-wavy", "Long Wavy"], ["layered", "Long Layers"], ["french-braid", "French Braid"], ["braids", "Box Braids"],
- ["afro-puffs", "Afro Puffs"], ["bun", "Bun"],
+ ["afro-puffs", "Afro Puffs"], ["bun", "Bun"], ["natural-long", "Long Natural"],
 ];
 const FEMALE_HAIR_MESH = {
- "bob-bangs": "toigo_blunt_bob_with_bangs", "curled-bob": "toigo_curled_under_bob", "curly-bob": "elvs_inverted_curly_bob",
+ "bob-bangs": "toigo_blunt_bob_with_bangs", "curled-bob": "toigo_curled_under_bob", "curly-bob": "elvs_wavy_bob",
  "long-straight": "elvs_katherine_hair", "long-wavy": "elvs_daisy_hair", layered: "elvs_adrienne_hair",
- "french-braid": "elvs_french_braid_variation", braids: "elvs_braided_rows", "afro-puffs": "elvs_micky_afro", bun: "rehmanpolanski_hair_bun_brown",
+ "french-braid": "elvs_french_braid_variation", braids: "elvs_braided_rows", "afro-puffs": "elvs_micky_afro", bun: "rehmanpolanski_hair_bun_brown", "natural-long": "carlos_long",
 };
 /** Hair Style buttons for a preset. */
 export const sharedHairStylesFor = id => (byId.get(id)?.female ? SHARED_FEMALE_HAIR_STYLES : SHARED_HAIR_STYLES);
@@ -459,6 +463,16 @@ export function applySharedAvatarHair(root, hair = {}) {
    // the hair textures are grey around 0.5: twice the colour gives the colour
    mesh.material.color.copy(tone).multiplyScalar(2);
    if (!mesh.material.alphaToCoverage && mesh.material.alphaTest > 0) { mesh.material.alphaToCoverage = true; mesh.material.needsUpdate = true; }
+  });
+  // paint the scalp in the hair colour under every cut so the hairline never
+  // shows bare skin between the hair cards
+  root.userData.zmHair = {amount: .92, color: hair.color || entry?.hairColor || "#211c1a", fade: 0};
+  root.traverse(mesh => {
+   for (const material of [mesh.material].flat()) {
+    const beard = material?.userData?.zmBeard;
+    if (!beard) continue;
+    beard.zmScalp.value = .92; beard.zmFade.value = 0; beard.zmScalpColor.value.set(root.userData.zmHair.color);
+   }
   });
   return false;
  }
@@ -520,10 +534,10 @@ export function sharedAvatarDefaults(id) {
 }
 
 // A preset's clothing in the profile's outfit fields.
-function sharedOutfit({shirt, bottom, pants, shoes}) {
- const skirt = bottom.startsWith("skirt-");
+function sharedOutfit({shirt, top, bottom, pants, shoes}) {
+ const skirt = bottom.startsWith("skirt-") || bottom === "leggings";
  return {
-  shirt, pants, tee: true, topStyle: undefined,
+  shirt, pants, tee: true, topStyle: top,
   shorts: bottom !== "jeans", bottomStyle: bottom === "cargo" || skirt ? bottom : undefined,
   shoeStyle: shoes === "flats" ? "flats" : undefined, shoes: shoes === "flats" ? "#1d1c20" : "#eeeeef",
  };
@@ -533,9 +547,10 @@ function sharedOutfit({shirt, bottom, pants, shoes}) {
 export const FEMALE_SKIRTS = {
  "skirt-mini": ["zf_cloth_scsouza_mini_denin_skirt", "Denim mini skirt"],
  "skirt-pencil": ["zf_cloth_elvs_pencil_skirt", "Pencil skirt"],
- "skirt-long": ["zf_cloth_toigo_long_full_skirt", "Long skirt"],
+ "leggings": ["zf_cloth_active_leggings", "Leggings"],
 };
 export const FEMALE_FLATS = "zf_cloth_toigo_ballet_flats";
+export const FEMALE_ACTIVE_TOP = "zf_cloth_active_top";
 /** Show the chosen skirt and flats on the women's body; returns whether a skirt is on. */
 export function applySharedSkirtAndShoes(root, outfit = {}) {
  if (!root?.getObjectByName(FEMALE_FLATS)) return false;
@@ -543,9 +558,15 @@ export function applySharedSkirtAndShoes(root, outfit = {}) {
  const flats = outfit.shoeStyle === "flats";
  root.traverse(mesh => {
   if (!mesh.isMesh) return;
+  if (mesh.name === FEMALE_ACTIVE_TOP) {
+   mesh.visible = outfit.topStyle === "sports-bra";
+   if (mesh.visible) { ownMaterials(mesh); mesh.material.color.set(outfit.shirt || "#38383e"); mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = -2; mesh.material.polygonOffsetUnits = -2; }
+   return;
+  }
+  if (outfit.topStyle === "sports-bra" && mesh.name.startsWith("option742_top_")) mesh.visible = false;
   if (mesh.name.startsWith("zf_cloth_") && mesh.name !== FEMALE_FLATS) {
    mesh.visible = mesh.name === skirt;
-   if (mesh.visible) { ownMaterials(mesh); if (mesh.name === FEMALE_SKIRTS["skirt-long"][0] && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map ? .35 : 0); }
+   if (mesh.visible) { ownMaterials(mesh); const tight = mesh.name === FEMALE_SKIRTS.leggings[0]; mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = tight ? -2 : 3; mesh.material.polygonOffsetUnits = tight ? -2 : 3; if (mesh.name === "zf_cloth_toigo_long_full_skirt" && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map ? .35 : 0); }
   }
   if (mesh.name === FEMALE_FLATS) { mesh.visible = flats; if (flats) { ownMaterials(mesh); mesh.material.color.set(outfit.shoes || "#1d1c20"); } }
   if (skirt && mesh.name.startsWith("option742_bottom_")) mesh.visible = false;

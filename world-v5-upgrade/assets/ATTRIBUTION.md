@@ -21,3 +21,7 @@ The shared avatars' haircuts (short01, short04, afro01 and the fade cuts made fr
 - CC BY 4.0 by scsouza: mini denim skirt.
 
 Asset packs: https://static.makehumancommunity.org/assets/assetpacks.html. The long skirt's printed texture is replaced with a plain colour in game.
+
+The women's "Long Natural" hair adapts **Long reddish hair for game** by CarlosTorresVFX: fitted to the women's head, rigged and greyed so the game can tint it (tools/avatar-pipeline/add_hair_carlos.mjs). [Original model](https://sketchfab.com/3d-models/long-reddish-hair-for-game-0664c544ecd149d48067e3c54a90a638) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The "Wavy Bob" is elvs' wavy bob (MakeHuman community, CC BY 4.0).
+
+The women's leggings and active top are cut from the shared body itself (original, CC0), modelled on **Upward Gaze in Gray Activewear** by restore50 ([source](https://sketchfab.com/3d-models/upward-gaze-in-gray-activewear-343a01169fe64e78a12045118310f938), CC BY 4.0), and the slim jeans fit follows **Gray Knit Sweater With Blue Jeans** by restore50 ([source](https://sketchfab.com/3d-models/gray-knit-sweater-with-blue-jeans-3ec86460b1d24b3690e819c4fce8d700), CC BY 4.0). Both were used as visual references only.
