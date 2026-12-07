@@ -9,7 +9,7 @@ Run from the repository root:  python3 tools/build_about.py
 import glob, html, json, os, re, struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "world-v5-upgrade", "about.html")
+OUT = os.path.join(ROOT, "about.html")
 os.chdir(ROOT)
 
 def glb_asset(path):
@@ -138,8 +138,8 @@ details.file summary{{cursor:pointer;color:var(--gold);font-family:ui-monospace,
 footer{{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);font-size:14px;text-align:center}}
 </style></head>
 <body>
-<header><a class="brand" href="./index.html?avatars=shared">ZER<span>CONDA</span></a>
-<nav><a href="./index.html?avatars=shared">Play</a><a href="#about">About</a><a href="#credits">Credits</a></nav></header>
+<header><a class="brand" href="./">ZER<span>CONDA</span></a>
+<nav><a href="./">Home</a><a href="./world-v5-upgrade/index.html?avatars=shared">Play</a><a href="#about">About</a><a href="#credits">Credits</a></nav></header>
 <main>
 <section id="about">
 <h1>About <span>Zerconda</span></h1>

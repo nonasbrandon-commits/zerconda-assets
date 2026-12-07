@@ -1,10 +1,7 @@
 Zerconda character credits · v415
 
-Maya, store clerk: Festival F34 by PixelForge Sandbox, licensed for use in this game under the Fab Standard License. Model copyright remains with its creator. Not licensed for standalone redistribution or reuse outside this project.
-Base body, rig, expressions and other MakeHuman / MPFB assets: MakeHuman community, CC0 1.0.
-Motion capture data used in the conversation gestures of this product was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
-Source: https://www.fab.com/ (Festival F34 · PixelForge Sandbox)
-License: https://www.fab.com/eula
+Maya, store clerk: Microsoft Rocketbox Female_Adult_01, posed standing for Zerconda (replaced the earlier Fab-licensed model on 2026-12-07).
+Copyright (c) 2020 Microsoft Corporation. MIT License (see Nolan below for the full notice).
 
 Nolan, store clerk: native Microsoft Rocketbox Wood_Male_01 body and Male_Adult_19 bald/bearded head and textures, with fitted crown closure and relaxed standing pose for Zerconda.
 Copyright (c) 2020 Microsoft Corporation. MIT License.
