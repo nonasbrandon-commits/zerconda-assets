@@ -13,7 +13,7 @@ import fs from 'fs';
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder});
-const [templatePath, basePath, outPath] = process.argv.slice(2);
+const [templatePath, basePath, outPath] = process.argv.slice(2, 5);
 const A = await io.read(templatePath);
 const B = await io.read(basePath);
 await A.transform(dequantize());
@@ -181,6 +181,71 @@ for (const mesh of A.getRoot().listMeshes()) {
   mesh.setWeights(new Array(morphs.length).fill(0)).setExtras({...mesh.getExtras(), targetNames: morphNames});
 }
 
+
+// --- strand facial hair (MPFB hair-editor grooms, CC0) ---
+// Ribbons follow the body through a per-strand root vertex; the game moves
+// them with the body's morphs on the CPU instead of storing 58 morph targets.
+const strandsPath = process.argv[5];
+if (strandsPath && fs.existsSync(strandsPath)) {
+  const grooms = JSON.parse(fs.readFileSync(strandsPath, 'utf8'));
+  const head = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_Head'));
+  const bodyNode = A.getRoot().listNodes().find(nd => nd.getName() === 'Body' && nd.getMesh());
+  const parent = bodyNode.getParentNode();
+  const material = A.createMaterial('Strand facial hair').setBaseColorFactor([0.045, 0.03, 0.022, 1])
+    .setRoughnessFactor(0.62).setMetallicFactor(0).setDoubleSided(true);
+  // Body vertex lookup in the male (B) space, A vertex order.
+  const bcell = 0.02, bgrid = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = key(Math.floor(bPosA[i*3]/bcell), Math.floor(bPosA[i*3+1]/bcell), Math.floor(bPosA[i*3+2]/bcell));
+    (bgrid.get(k) ?? bgrid.set(k, []).get(k)).push(i);
+  }
+  const nearestBody = (x, y, z) => {
+    const cx = Math.floor(x/bcell), cy = Math.floor(y/bcell), cz = Math.floor(z/bcell);
+    let best = -1, bd = Infinity;
+    for (let r = 1; r <= 4 && best < 0; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++)
+      for (const v of bgrid.get(key(cx+i, cy+j, cz+l)) ?? []) { const dx = bPosA[v*3]-x, dy = bPosA[v*3+1]-y, dz = bPosA[v*3+2]-z, d = dx*dx+dy*dy+dz*dz; if (d < bd) { bd = d; best = v; } }
+    return best;
+  };
+  const sets = {...grooms};
+  // A goatee: the chin strands of the full beard.
+  sets.goatee = grooms.wild_beard.filter(st => st[0][1] < head.y - 0.085 && Math.abs(st[0][0]) < 0.034);
+  const widths = {wild_beard: .00042, wild_thick_beard: .00045, wild_moustache: .00036, wild_thick_moustache: .0004, goatee: .00042, wild_eyebrow: .00022, wild_thick_eyebrow: .00026};
+  for (const [name, strands] of Object.entries(sets)) {
+    const P = [], UV = [], J = [], W = [], R = [], I = [];
+    const t = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3(), p = new THREE.Vector3();
+    for (const st of strands) {
+      const root = nearestBody(...st[0]);
+      if (root < 0) continue;
+      const base = P.length / 3, k = st.length;
+      for (let i = 0; i < k; i++) {
+        p.fromArray(st[i]);
+        t.fromArray(st[Math.min(k - 1, i + 1)]).sub(new THREE.Vector3().fromArray(st[Math.max(0, i - 1)])).normalize();
+        out.copy(p).sub(head).normalize();
+        side.crossVectors(t, out); if (side.lengthSq() < 1e-8) side.set(1, 0, 0); side.normalize();
+        const half = (widths[name] ?? .0004) * (1 - 0.8 * i / (k - 1));
+        for (const sgn of [-1, 1]) {
+          P.push(p.x + side.x * half * sgn, p.y + side.y * half * sgn, p.z + side.z * half * sgn);
+          UV.push(sgn < 0 ? 0 : 1, i / (k - 1));
+          for (let c = 0; c < 4; c++) { J.push(newJ[root*4+c]); W.push(newW[root*4+c]); }
+          R.push(root);
+        }
+        if (i < k - 1) { const a = base + i*2; I.push(a, a+1, a+2, a+1, a+3, a+2); }
+      }
+    }
+    const prim = A.createPrimitive().setMaterial(material)
+      .setAttribute('POSITION', acc('VEC3', new Float32Array(P)))
+      .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UV)))
+      .setAttribute('JOINTS_0', acc('VEC4', new Uint16Array(J)))
+      .setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(W)))
+      .setAttribute('_ROOT', acc('SCALAR', new Float32Array(R)))
+      .setIndices(acc('SCALAR', new Uint32Array(I)));
+    const mesh = A.createMesh('zm_strands_' + name).addPrimitive(prim);
+    const node = A.createNode('zm_strands_' + name).setMesh(mesh).setSkin(bodyNode.getSkin());
+    (parent ?? A.getRoot().listScenes()[0]).addChild(node);
+    console.log('strands', name, strands.length, 'verts', P.length / 3);
+  }
+}
+
 // --- inverse bind matrices from the moved joints ---
 for (const skin of A.getRoot().listSkins()) {
   const ibm = new Float32Array(skin.listJoints().length * 16);
@@ -189,7 +254,7 @@ for (const skin of A.getRoot().listSkins()) {
 }
 A.getRoot().getAsset().generator = 'Zerconda avatar builder (MPFB base + MakeHuman proxies)';
 A.getRoot().getAsset().copyright = 'MakeHuman community, CC0 1.0';
-await A.transform(prune(), dedup(), sparse({ratio: 1 / 3}), quantize({quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12}), meshopt({encoder: MeshoptEncoder, level: 'medium'}));
+await A.transform(prune(), dedup(), sparse({ratio: 1 / 3}), quantize({pattern: /^(NORMAL|TEXCOORD_\d+)$/, patternTargets: /^NORMAL$/, quantizeNormal: 10, quantizeTexcoord: 12}), meshopt({encoder: MeshoptEncoder, level: 'medium'}));
 // Normals of non-body meshes are fine as authored (proxies follow the body).
 await io.write(outPath, A);
 console.log('wrote', outPath, fs.statSync(outPath).size);

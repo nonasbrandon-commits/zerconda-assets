@@ -111,6 +111,20 @@ for name, (lo, hi) in pairs.items():
         if ok:
             detail[f"{name}_{side}"] = total
 print("missing targets:", missing)
+# Community arm shape targets (Arms 01 pack, Mindfront, CC0): plain .target files.
+EXTRA = os.environ.get("ARMS01", "/home/claude/inbox/arms01/targets/arms")
+for name, fn in {"arm_upper_shape": "mindfront_arm_upper_shape", "arm_lower_shape": "mindfront_arm_lower_shape",
+                 "wrist_bone": "mindfront_arm_wrist_ulna", "armpit_shape": "mindfront_armpit"}.items():
+    path = os.path.join(EXTRA, fn + ".target")
+    if not os.path.exists(path):
+        missing.append(path); continue
+    d = np.zeros_like(P0)
+    for line in open(path):
+        p = line.split()
+        if len(p) == 4 and not line.startswith("#"):
+            d[int(p[0])] = (float(p[1]), float(p[2]), float(p[3]))
+    detail[name] = d
+print("extra targets ok", [k for k in detail if k.startswith(("arm_", "wrist", "armpit"))])
 
 # MakeHuman targets are Y-up decimetres; Blender is Z-up metres.
 M = np.array([[.1, 0, 0], [0, 0, .1], [0, -.1, 0]])

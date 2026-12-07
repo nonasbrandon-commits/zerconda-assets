@@ -1,5 +1,5 @@
 import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-objectives";
-import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,sharedAvatarDefaults} from "./avatar-presets.js?v=20261206-shared-body";
+import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults} from "./avatar-presets.js?v=20261206-skins";
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
@@ -4740,7 +4740,7 @@ function profileGarmentSource(path){
  return source;
 }
 
-function Va({shirt:e=4096941,pants:t=11769192,onReady:o=()=>{},modelFile:n=null,modelUrl:r=null,initialOutfit:a={},reconstructedHead=false,classicProfile=false,profilePortrait=false,profileModelId}={}){let i=new pe;i.name="Textured realistic human";const useOpenAvatar=!!r&&/(?:male-option-(?:3-v747|[45]-v762)|zerconda-male-v\d+)\.glb$/.test(r);
+function Va({shirt:e=4096941,pants:t=11769192,onReady:o=()=>{},modelFile:n=null,modelUrl:r=null,initialOutfit:a={},reconstructedHead=false,classicProfile=false,profilePortrait=false,profileModelId}={}){let i=new pe;i.name="Textured realistic human";const useOpenAvatar=!!r&&/(?:male-option-(?:3-v747|[45]-v762)|zerconda-male-v\d+)\.glb(?:\?.*)?$/.test(r);
  const uploadedCharacter=uploadedProfileCharacters.find(character=>character.asset===r);
  const useUploadedAvatar=!!uploadedCharacter;
  function loadAvatarModel(){
@@ -7222,7 +7222,11 @@ function applyProfileDetails(actor,details,model){
  normalizePlayerHands(actor.root,model);
 
  if(isModularPlayer(model)){
-  if(isSharedAvatar(model))applySharedAvatarShape(actor.root,model);
+  if(isSharedAvatar(model)){
+   applySharedAvatarShape(actor.root,model);
+   applySharedAvatarLook(actor.root,model,{skin,eyes,facialHair,hairColor:actor.hair?.color});
+   return;
+  }
   const scan=scannedPlayerModels.has(model);
   setOptionThreeFace(actor.root,{eyes,skin:skin||(scan?scanSkinBaseline(model):""),sourceBodyColor:model==="profile-4"});
   setFittedProfileFace(actor.root,{facialHair,skin,eyes},model,actor.hair.color,actor.hair);
