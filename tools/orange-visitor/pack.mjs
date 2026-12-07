@@ -1,0 +1,11 @@
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
+import { meshopt, prune, dedup, textureCompress, resample } from '@gltf-transform/functions';
+import sharp from 'sharp';
+await MeshoptEncoder.ready; await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder': MeshoptEncoder,'meshopt.decoder': MeshoptDecoder});
+const doc = await io.read(process.argv[2]);
+doc.getRoot().setExtras({source:'Orange Crop Top And White Denim Skirt by restore50 (CC BY 4.0), rigged and animated for Zerconda'});
+await doc.transform(resample(), prune(), dedup(), textureCompress({encoder: sharp, targetFormat: 'webp', quality: 86}), meshopt({encoder: MeshoptEncoder, level: 'medium'}));
+await io.write(process.argv[3], doc);

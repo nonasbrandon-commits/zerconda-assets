@@ -11,3 +11,5 @@
 The shared avatars' eyebrows are Mindfront's **Eyebrows 01** pack (MakeHuman community asset packs, CC0), fitted to the base body with MPFB. [Asset packs](https://static.makehumancommunity.org/assets/assetpacks/index.html) · CC0.
 
 The shared avatars' haircuts (short01, short04, afro01 and the fade cuts made from them) are MakeHuman system hair (CC0), fitted to the base body with MPFB.
+
+`needle-orange-visitor-rigged-v1.glb` adapts **Orange Crop Top And White Denim Skirt** by restore50. The scan was given a skeleton, its raised arm was replaced with a mirror of the lowered one, and it was animated with the walk cycle already used by the Needle plaid walker (tools/orange-visitor/rig_orange.py). [Original model](https://sketchfab.com/3d-models/orange-crop-top-and-white-denim-skirt-3d63cba7edc942f2aa27836f6c0d6047) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

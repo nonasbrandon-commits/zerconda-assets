@@ -219,6 +219,34 @@ for (const mesh of A.getRoot().listMeshes()) {
     tp.setAttribute('JOINTS_0', acc('VEC4', J));
     tp.setAttribute('WEIGHTS_0', acc('VEC4', W));
     console.log('tee reskinned', done, 'missing joint refs', missing, 'joints tee/body', tJoints.length, bJoints.length);
+    // Let the tee fall straight from the armpit like real cotton instead of
+    // shrink-wrapping in under the shoulder blades: below the armpit, the sides
+    // keep (almost) the armpit width.
+    {
+      const PA2 = tp.getAttribute('POSITION'), Q = PA2.getArray().slice(), nV = Q.length / 3;
+      const armIdx = new Set(tJoints.map((j, i) => /upperarm|forearm|clavicle/i.test(j.getName().replace(/[ _]/g, '')) ? i : -1).filter(i => i >= 0));
+      const armW = new Float32Array(nV); for (let v = 0; v < nV; v++) for (let c = 0; c < 4; c++) if (armIdx.has(J[v*4+c])) armW[v] += W[v*4+c];
+      const band = new Map(); for (let v = 0; v < nV; v++) { if (armW[v] > .15) continue; const b = Math.round(Q[v*3+1] / .01); band.set(b, Math.max(band.get(b) ?? 0, Math.abs(Q[v*3]))); }
+      const ys = [...band.keys()].sort((a, b) => a - b), top = ys[ys.length - 1];
+      // armpit: widest torso band in the upper third
+      let armB = top, armWd = 0; for (const b of ys) if (b > top - 22 && b < top - 6 && band.get(b) > armWd) { armWd = band.get(b); armB = b; }
+      let moved2 = 0;
+      for (let v = 0; v < nV; v++) {
+        const y = Q[v*3+1], b = Math.round(y / .01); if (b >= armB || armW[v] > .3) continue;
+        const w = band.get(b); if (!w) continue;
+        const target = Math.max(w, armWd * (1 - 0.18 * (armB - b) / 100) - .004);
+        const side = Math.min(1, Math.max(0, (Math.abs(Q[v*3]) / w - .45) / .4));
+        const free = 1 - armW[v] / .3;
+        const k = 1 + (target / w - 1) * side * side * free;
+        // broad back: the lats fill the shirt out below the armpit
+        const sm2 = (a, c, x) => { const t = Math.min(1, Math.max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t); };
+        const lat = sm2(armB - 30, armB - 12, b) * (1 - sm2(armB - 5, armB, b));
+        const out = .024 * lat * side * side * free;
+        if (k > 1.001 || out > 1e-4) { Q[v*3] = Q[v*3] * k + Math.sign(Q[v*3]) * out; if (Q[v*3+2] < -.02) Q[v*3+2] -= .4 * out; moved2++; }
+      }
+      PA2.setArray(Q);
+      console.log('tee sides straightened', moved2, 'armpit width', armWd.toFixed(3));
+    }
   }
 }
 
@@ -254,11 +282,17 @@ for (const mesh of A.getRoot().listMeshes()) {
     for (const prim of nd.getMesh().listPrimitives()) {
       const P = prim.getAttribute('POSITION').getArray().slice(), I = prim.getIndices()?.getArray(); if (!I) continue;
       const count = P.length / 3, nb = Array.from({length: count}, () => new Set());
-      for (let t = 0; t < I.length; t += 3) for (let a2 = 0; a2 < 3; a2++) { nb[I[t+a2]].add(I[t+(a2+1)%3]); nb[I[t+a2]].add(I[t+(a2+2)%3]); }
+      // UV seams split vertices that share a position; smooth them as one so the
+      // seams (inseam, fly) cannot pull apart into holes
+      const canon = new Int32Array(count), seen = new Map();
+      for (let v = 0; v < count; v++) { const k = Math.round(P[v*3]*1e5)+','+Math.round(P[v*3+1]*1e5)+','+Math.round(P[v*3+2]*1e5); if (!seen.has(k)) seen.set(k, v); canon[v] = seen.get(k); }
+      for (let t = 0; t < I.length; t += 3) for (let a2 = 0; a2 < 3; a2++) { const a = canon[I[t+a2]]; nb[a].add(canon[I[t+(a2+1)%3]]); nb[a].add(canon[I[t+(a2+2)%3]]); }
+      for (let v = 0; v < count; v++) nb[v].delete(v);
       const w = new Float32Array(count); let hits = 0;
       for (let v = 0; v < count; v++) { const x = Math.abs(P[v*3]), y = P[v*3+1];
         if (x < 0.09 && y > thighY - 0.17 && y < thighY + 0.08) { w[v] = Math.min(1, (0.09 - x) / 0.03) * Math.min(1, (y - thighY + 0.17) / 0.04, (thighY + 0.08 - y) / 0.04); hits++; } }
       for (let it = 0; it < 30; it++) { const S = P.slice(); for (let v = 0; v < count; v++) { if (!w[v] || !nb[v].size) continue; let a0 = 0, a1 = 0, a3 = 0; for (const j of nb[v]) { a0 += P[j*3]; a1 += P[j*3+1]; a3 += P[j*3+2]; } const k = nb[v].size, f = 0.55 * w[v]; S[v*3] += f * (a0/k - P[v*3]); S[v*3+1] += f * (a1/k - P[v*3+1]); S[v*3+2] += f * (a3/k - P[v*3+2]); } P.set(S); }
+      for (let v = 0; v < count; v++) if (canon[v] !== v) { P[v*3] = P[canon[v]*3]; P[v*3+1] = P[canon[v]*3+1]; P[v*3+2] = P[canon[v]*3+2]; }
       prim.setAttribute('POSITION', acc('VEC3', P));
       console.log('relaxed fly', nd.getName(), hits);
     }
@@ -544,6 +578,18 @@ for (const mesh of A.getRoot().listMeshes()) {
       const [r, g, bl] = texel(u, w), bright = (r + g + bl) / 3;
       if (r - bl < 38 && bright > 95) keep.push(a, b, c);
     }
+    // drop small islands (the hero's light watch strap and stray specks matched the colour)
+    { const par = new Map(); const f = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+      for (const k of keep) if (!par.has(k)) par.set(k, k);
+      for (let t = 0; t < keep.length; t += 3) { const r0 = f(keep[t]); for (const q of [keep[t+1], keep[t+2]]) { const r1 = f(q); if (r1 !== r0) par.set(r1, r0); } }
+      const size = new Map(); for (let t = 0; t < keep.length; t += 3) { const r = f(keep[t]); size.set(r, (size.get(r) || 0) + 1); }
+      const big = Math.max(...size.values()), bigRoot = [...size].find(([, n]) => n === big)[0];
+      let bx = 0; const cx = new Map(), cn = new Map(), cy = new Map();
+      for (let t = 0; t < keep.length; t += 3) { const r = f(keep[t]); const x = Math.abs(hpos[keep[t]*3]); if (r === bigRoot) bx = Math.max(bx, x); cx.set(r, (cx.get(r) || 0) + x); cy.set(r, (cy.get(r) || 0) + hpos[keep[t]*3+1]); cn.set(r, (cn.get(r) || 0) + 1); }
+      const kept = [];
+      for (let t = 0; t < keep.length; t += 3) { const r = f(keep[t]); if (r !== bigRoot && size.get(r) < 400 && cx.get(r) / cn.get(r) > bx * 0.97 && cy.get(r) / cn.get(r) > 0.78) continue; kept.push(keep[t], keep[t+1], keep[t+2]); }
+      console.log('cargo islands', size.size, 'tris kept', kept.length / 3, 'of', keep.length / 3);
+      keep.length = 0; keep.push(...kept); }
     // compact
     const map = new Map(), P = [], UV = [], I = [];
     for (const k of keep) { let n2 = map.get(k); if (n2 === undefined) { n2 = P.length / 3; map.set(k, n2); P.push(hpos[k*3], hpos[k*3+1], hpos[k*3+2]); UV.push(huv[k*2], huv[k*2+1]); } I.push(n2); }
@@ -588,7 +634,7 @@ for (const mesh of A.getRoot().listMeshes()) {
       const border = new Uint8Array(count); for (const [k2, c] of ec) if (c === 1) { const [u, w] = k2.split(',').map(Number); border[u] = border[w] = 1; }
       // the crotch and fly of the scan are crumpled: relax that patch much harder
       const crotch = new Uint8Array(count);
-      for (let i = 0; i < count; i++) if (Math.abs(P[i*3]) < 0.075 && P[i*3+1] > bThigh.y - 0.16 && P[i*3+1] < bThigh.y + 0.07) crotch[i] = 1;
+      for (let i = 0; i < count; i++) if (Math.abs(P[i*3]) < 0.075 && P[i*3+1] > bThigh.y - 0.16 && P[i*3+1] < bThigh.y + 0.07 || Math.abs(P[i*3]) < 0.11 && P[i*3+2] < bcz && P[i*3+1] > bThigh.y - 0.12 && P[i*3+1] < bThigh.y + 0.2) crotch[i] = 1;
       for (let it = 0; it < 40; it++) { const S = new Float32Array(P); for (let i = 0; i < count; i++) { if (!crotch[i] || !nb[i].size || border[i]) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += P[j*3]; a1 += P[j*3+1]; a2 += P[j*3+2]; } const k = nb[i].size; S[i*3] += 0.6 * (a0/k - P[i*3]); S[i*3+1] += 0.6 * (a1/k - P[i*3+1]); S[i*3+2] += 0.6 * (a2/k - P[i*3+2]); } P.splice(0, P.length, ...S); }
       for (let it = 0; it < 10; it++) for (const f of [0.5, -0.53]) { const S = new Float32Array(P); for (let i = 0; i < count; i++) { if (!nb[i].size || border[i]) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += P[j*3]; a1 += P[j*3+1]; a2 += P[j*3+2]; } const k = nb[i].size; S[i*3] += f * (a0/k - P[i*3]); S[i*3+1] += f * (a1/k - P[i*3+1]); S[i*3+2] += f * (a2/k - P[i*3+2]); } for (let i = 0; i < count * 3; i++) P[i] = S[i]; } }
     for (let i = 0; i < count; i++) { const near = nearestK(P[i*3], P[i*3+1], P[i*3+2], 3); if (!near.length) continue; const b = near[0][1];
