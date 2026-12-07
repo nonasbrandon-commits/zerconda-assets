@@ -4,7 +4,7 @@
 // fits every preset.
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-sides";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-brows";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -151,7 +151,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-sides", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-brows", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -190,7 +190,7 @@ function beardSkin(material) {
   zmBeardWeights: {value: new Vector3()},
   zmBeardShade: {value: 0}, zmBeardDots: {value: 0},
   zmBeardColor: {value: new Color("#1b1410")},
-  zmScalp: {value: 0}, zmScalpColor: {value: new Color("#1b1410")}, zmScalpMask: {value: texture("scalp-mask.webp", false)}, zmFadeMask: {value: texture("fade-mask.webp", false)}, zmFade: {value: 0},
+  zmScalp: {value: 0}, zmScalpColor: {value: new Color("#1b1410")}, zmScalpMask: {value: texture("scalp-mask.webp", false)}, zmFadeMask: {value: texture("fade-mask.webp", false)}, zmFade: {value: 0}, zmBrowShade: {value: .8},
  };
  const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey.bind(material);
  material.onBeforeCompile = (shader, renderer) => {
@@ -198,7 +198,7 @@ function beardSkin(material) {
   Object.assign(shader.uniforms, uniforms);
   shader.fragmentShader = shader.fragmentShader
    .replace("#include <common>", `#include <common>
-uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBeardShade; uniform float zmBeardDots; uniform vec3 zmBeardColor; uniform float zmScalp; uniform vec3 zmScalpColor; uniform sampler2D zmScalpMask; uniform sampler2D zmFadeMask; uniform float zmFade;`)
+uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBeardShade; uniform float zmBeardDots; uniform vec3 zmBeardColor; uniform float zmScalp; uniform vec3 zmScalpColor; uniform sampler2D zmScalpMask; uniform sampler2D zmFadeMask; uniform float zmFade; uniform float zmBrowShade;`)
    .replace("#include <map_fragment>", `#include <map_fragment>
 #ifdef USE_MAP
  {
@@ -213,7 +213,7 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   // short head hair: the scalp takes the hair colour under the strands
   vec3 head = texture2D(zmScalpMask, vMapUv).rgb;
   // soft shadow under the brow hairs so they read as one brow
-  diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .5 + diffuseColor.rgb * .25, head.g * .8);
+  diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .5 + diffuseColor.rgb * .25, head.g * zmBrowShade);
   vec3 fadeMask = texture2D(zmFadeMask, vMapUv).rgb;
   float cover = zmFade < .5 ? head.r : zmFade < 1.5 ? fadeMask.r : fadeMask.g;
   float scalp = clamp(cover * zmScalp * (.8 + .2 * hair), 0.0, .96);
@@ -260,6 +260,10 @@ function ownMaterials(mesh) {
 if (sharedAvatarsEnabled()) for (const spec of Object.values(SHARED_SKINS)) { texture(spec.map); if (spec.normal) texture(spec.normal); }
 texture("beard-mask.webp", false); texture("scalp-mask.webp", false); texture("fade-mask.webp", false);
 
+// Brow shape per preset (Mindfront 05 natural straight, 07 bushy, 08 soft arch, 14 thick straight).
+const BROW_SHAPES = {"zm-01": "07", "zm-02": "08", "zm-03": "05", "zm-04": "14", "zm-05": "07", "zm-06": "08", "zm-07": "14", "zm-08": "05",
+ "zm-09": "14", "zm-10": "07", "zm-11": "14", "zm-12": "05", "zm-13": "07", "zm-14": "14", "zm-15": "08"};
+
 /** Skin texture, tone, eyes, brows and strand facial hair for a preset. */
 export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairColor} = {}) {
  const entry = byId.get(id);
@@ -267,13 +271,22 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
  const skinSpec = SHARED_SKINS[entry.skinMap];
  const style = facialHair ?? entry.facialHair;
  const strands = new Set((STRANDS[style] ?? []).map(name => "zm_strands_" + name));
- const brows = "zm_strands_wild_eyebrow";
+ // Geometry brows (Mindfront Eyebrows 01, CC0); the strand brow is the fallback.
+ const browMesh = "zm_brows_" + (BROW_SHAPES[id] ?? "08");
+ const hasBrowMesh = !!root.getObjectByName(browMesh);
+ const brows = hasBrowMesh ? browMesh : "zm_strands_wild_eyebrow";
  const hairTone = new Color(hairColor || entry.hairColor || "#1b1410");
  root.traverse(mesh => {
   // The template's card beards (groups of "Fitted_*_strands" meshes) stay off.
   if (mesh.name.startsWith("option742_beard_")) { mesh.visible = false; return; }
   if (!mesh.isMesh) return;
   ownMaterials(mesh);
+  if (mesh.name.startsWith("zm_brows_")) {
+   mesh.visible = mesh.name === brows;
+   mesh.frustumCulled = false;
+   mesh.material.color.copy(hairTone).multiplyScalar(.85);
+   return;
+  }
   if (mesh.name.startsWith("zm_strands_")) {
    mesh.visible = strands.has(mesh.name) || mesh.name === brows;
    mesh.frustumCulled = false;
@@ -312,6 +325,7 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
     beard.zmBeardWeights.value.set(...weights);
     beard.zmBeardShade.value = shade; beard.zmBeardDots.value = dots;
     beard.zmBeardColor.value.copy(hairTone);
+    beard.zmBrowShade.value = hasBrowMesh ? .22 : .8;  // a light base under the geometry brows
     const scalp = root.userData.zmHair;
     beard.zmScalp.value = scalp?.amount ?? 0; beard.zmFade.value = scalp?.fade ?? 0;
     if (scalp?.color) beard.zmScalpColor.value.set(scalp.color);

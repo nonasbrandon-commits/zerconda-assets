@@ -7,3 +7,5 @@
 `starter-profile-anatomy-arms.glb` adapts **Anatomy – Male Arm** by 3dmaven. The arm was fitted and rigged for Zerconda. [Original model](https://sketchfab.com/3d-models/anatomy-male-arm-af9a4101fa2c483cab363cf0a629762f) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 `zerconda-male-v2.glb` includes a crew-neck T-shirt adapted from **T-SHIRT 3D Model Free** by Mohammad Rajabloo. It was simplified, fitted to the shared body and rigged for Zerconda. [Original model](https://sketchfab.com/3d-models/t-shirt-3d-model-free-408000a9975a4c34866b42dfaca4fa75) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its sneakers and their texture are original to Zerconda (CC0).
+
+The shared avatars' eyebrows are Mindfront's **Eyebrows 01** pack (MakeHuman community asset packs, CC0), fitted to the base body with MPFB. [Asset packs](https://static.makehumancommunity.org/assets/assetpacks/index.html) · CC0.

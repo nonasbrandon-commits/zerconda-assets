@@ -625,6 +625,51 @@ for (const mesh of A.getRoot().listMeshes()) {
   }
 }
 
+// --- eyebrows (Mindfront "Eyebrows 01", CC0): geometry brows fitted by MPFB to
+// the neutral body (build_male.py), welded, rigged and morphed from the face.
+{
+  const browPath = process.argv[10], headNode0 = A.getRoot().listNodes().find(nd => nd.getName() === 'option742_top_tee');
+  if (browPath && fs.existsSync(browPath) && headNode0) {
+    const Bd = await io.read(browPath);
+    const bc = 0.01, grid = new Map();
+    for (let i = 0; i < n; i++) { const y = bPosA[i*3+1]; if (y < 1.55) continue; const k = key(Math.floor(bPosA[i*3]/bc), Math.floor(y/bc), Math.floor(bPosA[i*3+2]/bc)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i); }
+    const nearestK = (x, y, z, k) => { const cx = Math.floor(x/bc), cy = Math.floor(y/bc), cz = Math.floor(z/bc), found = [];
+      for (let r = 1; r <= 4 && found.length < k; r++) { found.length = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++) for (const b of grid.get(key(cx+i, cy+j, cz+l)) ?? []) { const dx = bPosA[b*3]-x, dy = bPosA[b*3+1]-y, dz = bPosA[b*3+2]-z; found.push([dx*dx+dy*dy+dz*dz, b]); } }
+      return found.sort((a, b) => a[0] - b[0]).slice(0, k); };
+    const mat = A.createMaterial('Brow hair').setBaseColorFactor([0.09, 0.07, 0.06, 1]).setRoughnessFactor(0.75).setMetallicFactor(0).setDoubleSided(true);
+    for (const nd of Bd.getRoot().listNodes()) {
+      const m = nd.getMesh(); if (!m || !['zm_brows_05', 'zm_brows_07', 'zm_brows_08', 'zm_brows_14'].includes(nd.getName())) continue;
+      const p = m.listPrimitives()[0], pos = p.getAttribute('POSITION'), idx = p.getIndices().getArray();
+      // weld split vertices (positions only)
+      const slot = new Map(), P = [], remap = new Int32Array(pos.getCount()), e = [];
+      for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); const k2 = e.map(v => Math.round(v * 2e5)).join(','); let s2 = slot.get(k2); if (s2 === undefined) { s2 = P.length / 3; slot.set(k2, s2); P.push(...e); } remap[i] = s2; }
+      const I = []; for (let t = 0; t < idx.length; t += 3) { const a = remap[idx[t]], b = remap[idx[t+1]], c = remap[idx[t+2]]; if (a !== b && b !== c && a !== c) I.push(a, b, c); }
+      const count = P.length / 3;
+      const Jt = new Uint16Array(count * 4), Wt = new Float32Array(count * 4), deltas = morphs.map(() => new Float32Array(count * 3));
+      for (let v = 0; v < count; v++) {
+        const near = nearestK(P[v*3], P[v*3+1], P[v*3+2], 4), acc4 = new Map(); let tot = 0;
+        for (const [d, b] of near) { const w = 1 / (d + 1e-8); tot += w; for (let c = 0; c < 4; c++) if (newW[b*4+c]) acc4.set(newJ[b*4+c], (acc4.get(newJ[b*4+c]) ?? 0) + newW[b*4+c] * w);
+          morphs.forEach((mm, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] += mm[b*3+c] * w; }); }
+        if (tot) morphs.forEach((mm, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] /= tot; });
+        const top = [...acc4].sort((a, b) => b[1] - a[1]).slice(0, 4), sw = top.reduce((a, q) => a + q[1], 0) || 1;
+        top.forEach(([jn, w], c) => { Jt[v*4+c] = jn; Wt[v*4+c] = w / sw; });
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+      const prim = A.createPrimitive().setMaterial(mat)
+        .setAttribute('POSITION', acc('VEC3', new Float32Array(P)))
+        .setAttribute('NORMAL', acc('VEC3', new Float32Array(geo.getAttribute('normal').array)))
+        .setAttribute('JOINTS_0', acc('VEC4', Jt)).setAttribute('WEIGHTS_0', acc('VEC4', Wt))
+        .setIndices(acc('SCALAR', new Uint32Array(I)));
+      // only the face morphs move the brows; skip the rest to keep the file small
+      deltas.forEach((d, k) => { let any = false; for (let i = 0; i < d.length && !any; i++) if (Math.abs(d[i]) > 1e-5) any = true; prim.addTarget(A.createPrimitiveTarget(morphNames[k]).setAttribute('POSITION', acc('VEC3', any ? d : new Float32Array(count * 3)))); });
+      const mesh = A.createMesh(nd.getName()).addPrimitive(prim).setWeights(new Array(morphs.length).fill(0)).setExtras({targetNames: morphNames});
+      const node = A.createNode(nd.getName()).setMesh(mesh).setSkin(headNode0.getSkin());
+      (headNode0.getParentNode() ?? A.getRoot().listScenes()[0]).addChild(node);
+      console.log('brows', nd.getName(), count, 'verts', I.length / 3, 'tris');
+    }
+  }
+}
+
 // --- strand facial hair (MPFB hair-editor grooms, CC0) ---
 // Ribbons follow the body through a per-strand root vertex; the game moves
 // them with the body's morphs on the CPU instead of storing 58 morph targets.

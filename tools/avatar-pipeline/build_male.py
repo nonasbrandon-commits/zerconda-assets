@@ -165,6 +165,19 @@ for name, d in {**macro_keys, **detail}.items():
     kb.value = 0.0
 
 rig = HumanService.add_builtin_rig(h, "game_engine")
+# Mindfront eyebrows (Eyebrows 01 pack, CC0): fitted to the neutral body here,
+# exported to their own file; build_avatar.mjs rigs them from the body.
+import os as _os
+BROWS = _os.environ.get("BROWS_DIR")
+brow_objs = []
+if BROWS:
+    for name in ["05", "06", "07", "08", "11", "14"]:
+        path = f"{BROWS}/mindfront_eyebrows_{name}/mindfront_eyebrows_{name}.mhclo"
+        o = HumanService.add_mhclo_asset(path, h, asset_type="Eyebrows", subdiv_levels=0, material_type="MAKESKIN",
+                                         set_up_rigging=False, interpolate_weights=False, import_subrig=False, import_weights=False)
+        o.name = o.data.name = f"zm_brows_{name}"
+        brow_objs.append(o)
+    print("brows", [(o.name, len(o.data.vertices)) for o in brow_objs])
 # Drop helper geometry (eyes/teeth/hair helpers) and keep the visible body.
 body_group = h.vertex_groups.get("body").index
 bpy.context.view_layer.objects.active = h
@@ -187,6 +200,15 @@ for old, new in rename.items():
 h.name = "Body"; h.data.name = "Body"; rig.name = "Armature"
 print("verts", len(h.data.vertices), "keys", len(h.data.shape_keys.key_blocks))
 bpy.ops.object.select_all(action="SELECT")
+for o in brow_objs: o.select_set(False)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_animations=False, export_morph=True,
-                          export_morph_normal=False, export_apply=False, export_yup=True)
+                          export_morph_normal=False, export_apply=False, export_yup=True, use_selection=True)
 print("wrote", OUT)
+if brow_objs:
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in brow_objs:
+        o.parent = None  # world space as fitted
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=OUT.replace(".glb", "_brows.glb"), export_format="GLB", export_animations=False,
+                              export_morph=False, export_apply=True, export_yup=True, use_selection=True, export_skins=False)
+    print("wrote brows")
