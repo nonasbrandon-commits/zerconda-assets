@@ -3,6 +3,7 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
+import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls";
 
 export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-smooth";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
@@ -102,6 +103,8 @@ export function applySharedAvatarShape(root, id, overrides = {}) {
  });
  if (body) followBodyShape(root, body);
  root.userData.sharedAvatar = id;
+ // The curls are grown on the shaped head; regrow them for the new shape.
+ if (root.userData.zmCurls) { root.userData.zmCurls.key = null; updateCurls(root); }
  return true;
 }
 
@@ -362,8 +365,16 @@ export function applySharedAvatarHair(root, hair = {}) {
  const amount = PAINTED_HAIR[hair.style] ?? 0;
  const color = hair.color || "#1b1410";
  root.userData.zmHair = {amount, color, fade: FADED[hair.style] ?? 0};
+ // Curls: ringlets grown from the scalp replace the old hair-card cut.
+ if (hair.style === "curls") {
+  root.userData.zmCurls = {color, key: root.userData.zmCurls?.key ?? null};
+  updateCurls(root);
+ } else if (root.userData.zmCurls) {
+  root.userData.zmCurls = null;
+  removeSharedCurls(root);
+ }
  root.traverse(mesh => {
-  if (PAINT_ONLY.has(hair.style) && mesh.isMesh && mesh.name.startsWith("option742_hair_")) mesh.visible = false;
+  if ((PAINT_ONLY.has(hair.style) || hair.style === "curls") && mesh.isMesh && mesh.name.startsWith("option742_hair_")) mesh.visible = false;
   // soften the cut-out edge of the hair cards (alpha to coverage on MSAA)
   if (mesh.isMesh && mesh.name.startsWith("option742_hair_")) for (const m of [mesh.material].flat()) if (m && !m.alphaToCoverage && m.alphaTest > 0) { m.alphaToCoverage = true; m.needsUpdate = true; }
   for (const material of [mesh.material].flat()) {
@@ -374,6 +385,25 @@ export function applySharedAvatarHair(root, hair = {}) {
   }
  });
  return PAINT_ONLY.has(hair.style);
+}
+
+// Build the curls once the scalp mask is in; rebuild only when the shape or colour changes.
+function updateCurls(root) {
+ const state = root.userData.zmCurls;
+ if (!state) return;
+ const mask = texture("scalp-mask.webp", false).image;
+ if (!mask?.width) {
+  const retry = () => { removeEventListener("zerconda-avatar-texture", retry); updateCurls(root); };
+  addEventListener("zerconda-avatar-texture", retry);
+  return;
+ }
+ const key = `${root.userData.sharedAvatar}|${state.color}`;
+ let present = false;
+ root.traverse(mesh => { if (mesh.name === CURLS_MESH) present = true; });
+ if (present && state.key === key) return;
+ try {
+  if (buildSharedCurls(root, mask, {color: state.color})) state.key = key;
+ } catch (error) { console.warn("Curls could not be built", error); }
 }
 
 /** Default profile look for a preset (skin, eyes, hair, facial hair). */
