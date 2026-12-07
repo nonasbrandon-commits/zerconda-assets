@@ -1,9 +1,9 @@
 # Beard-shadow mask in the shared body's UV layout (flipY=false: v=0 is the top row).
-# R = whole beard area, G = moustache, B = goatee. Values come from distance to
+# R = whole beard area, G = moustache, B = goatee, A = scalp (head hair). Values come from distance to
 # the strand roots planted on the body.
 import json,sys,numpy as np
 from scipy.spatial import cKDTree
-from scipy.ndimage import gaussian_filter, grey_dilation
+from scipy.ndimage import gaussian_filter, grey_dilation, grey_closing
 from PIL import Image
 d=json.load(open(sys.argv[1])); out=sys.argv[2]; S=1024
 P=np.array(d['pos']).reshape(-1,3); P=P/(np.ptp(P[:,1])/1.78)  # quantized units -> metres
@@ -12,10 +12,26 @@ def field(names,inner=.0025,outer=.009):
   roots=np.unique(np.concatenate([np.array(d['zm_strands_'+n],int) for n in names]))
   dist,_=cKDTree(P[roots]).query(P)
   t=np.clip((outer-dist)/(outer-inner),0,1); return t*t*(3-2*t)
+# Scalp from a drawn hairline (front, temples, around the ears, nape).
+def scalp_field():
+  brow=np.array(d['zm_strands_wild_eyebrow'],int); browY=P[brow,1].mean(); browZ=P[brow,2].mean()
+  head=P[:,1]>browY-0.12
+  c=np.array([0,P[head&(P[:,1]>browY+0.05),1].mean(),P[head&(P[:,1]>browY+0.05),2].mean()])
+  dx=P[:,0]-c[0]; dz=P[:,2]-c[2]; a=np.degrees(np.abs(np.arctan2(dx,dz)))  # 0 = front
+  # hairline height above the brows by angle around the head
+  ang=np.array([0,30,55,75,95,120,150,180]); hy=np.array([.052,.050,.036,.022,.010,-.030,-.075,-.085])
+  line=browY+np.interp(a,ang,hy)
+  t=np.clip((P[:,1]-(line-.003))/.012,0,1); t=t*t*(3-2*t)
+  r=np.hypot(dx,dz); band=(P[:,1]>browY-.06)&(P[:,1]<browY+.03)
+  rr=np.median(r[head&(P[:,1]>browY+.02)&(P[:,1]<browY+.05)])
+  ear=band&(r>rr+.008)&(a>60)&(a<130)
+  t[ear]=0; t[~head]=0
+  return t
 F=np.stack([field(['wild_thick_beard','wild_thick_moustache','wild_beard','wild_moustache']),
             field(['wild_moustache','wild_thick_moustache']),
-            field(['goatee'])],1)
-img=np.zeros((S,S,3),np.float32)
+            field(['goatee']),
+            scalp_field()],1)
+img=np.zeros((S,S,4),np.float32)
 tris=I[(F[I].max(axis=(1,2))>0)]
 for a,b,c in tris:
   pts=UV[[a,b,c]]*S; x0,y0=np.floor(pts.min(0)).astype(int); x1,y1=np.ceil(pts.max(0)).astype(int)
@@ -27,8 +43,10 @@ for a,b,c in tris:
   m=(w0>=-.02)&(w1>=-.02)&(w2>=-.02)
   val=w0[...,None]*F[a]+w1[...,None]*F[b]+w2[...,None]*F[c]
   img[ys[m],xs[m]]=np.maximum(img[ys[m],xs[m]],val[m])
-for ch in range(3):
+for ch in range(4):
   img[...,ch]=grey_dilation(img[...,ch],size=(5,5))  # pad across UV seams
   img[...,ch]=gaussian_filter(img[...,ch],1.6)
-Image.fromarray((np.clip(img,0,1)*255).astype(np.uint8)).save(out,quality=92)
+Image.fromarray((np.clip(img[...,:3],0,1)*255).astype(np.uint8)).save(out,quality=92)
+# The scalp goes in its own greyscale image: browsers may drop colour where alpha is 0.
+Image.fromarray((np.clip(img[...,3],0,1)*255).astype(np.uint8),'L').save(out.replace('beard-mask','scalp-mask'),quality=92)
 print('triangles',len(tris),'coverage px',(img[...,0]>.05).sum())

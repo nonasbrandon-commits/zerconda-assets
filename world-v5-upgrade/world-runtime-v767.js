@@ -1,5 +1,5 @@
 import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-objectives";
-import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults} from "./avatar-presets.js?v=20261207-crew";
+import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults,applySharedAvatarHair,SHARED_HAIR_STYLES} from "./avatar-presets.js?v=20261207-hair";
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
@@ -12,7 +12,7 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-crew";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-hair";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
@@ -27,9 +27,9 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-crew";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-crew";
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-crew";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-hair";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-hair";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-hair";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";
@@ -4660,6 +4660,8 @@ function setOptionThreeHair(root,hair){
   tintOptionThreeMaterial(mesh.material,hair.color||"#211c1a",2.0);
  });
  applyOptionThreeReferenceHair(root,hair);
+ // Shared-body avatars: strand head-hair styles (no effect on other files).
+ applySharedAvatarHair(root,hair);
 }
 const scannedPlayerModels=new Map([
  ["profile-4","./assets/male-option-4-v762.glb"],
@@ -7968,6 +7970,20 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  swatchGroup("Hair Color","hair",df);
  swatchGroup("Eye Color","eyes",profileEyeColors.map((value,index)=>[value,["Brown","Slate blue","Blue","Green","Hazel"][index]]));
  swatchGroup("Skin Tone","skin",profileSkinColors.map((value,index)=>[value,["Fair","Light","Medium","Tan","Brown","Deep"][index]]));
+ // Hair styles for the shared-body presets.
+ const hairStyleGroup=node("fieldset","profile-personal",null,controls);
+ node("legend","","Hair Style",hairStyleGroup);
+ const hairStyleRow=node("div","profile-facial-row profile-expanded-grooming",null,hairStyleGroup);
+ let hairStyleButtons=[];
+ function renderHairStyles(){
+  const shared=draft.gender==="male"&&isSharedAvatar(draft.model);
+  hairStyleGroup.hidden=!shared;
+  hairStyleRow.replaceChildren();
+  hairStyleButtons=shared?SHARED_HAIR_STYLES.map(([value,label])=>[
+   value,appearanceChoice(label,hairStyleRow,()=>{draft.hair={...draft.hair,style:value};changed()}),
+  ]):[];
+ }
+ renderHairStyles();
  const facialGroup=node("fieldset","profile-personal",null,controls);
  node("legend","","Facial Hair",facialGroup);
  const facialRow=node("div","profile-facial-row",null,facialGroup);
@@ -8000,6 +8016,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    const selected=name==="hair"?selectedHair:draft.details[name]??"";
    item.setAttribute("aria-pressed",String(!item.disabled&&!item.hidden&&selected===value));
   }
+  for(const [value,item] of hairStyleButtons)item.setAttribute("aria-pressed",String((draft.hair.style||"original")===value));
   for(const [value,item] of facialButtons){
    item.disabled=!fittedMale;
    item.setAttribute("aria-pressed",String(!item.disabled&&draft.details.facialHair===value));
@@ -8027,7 +8044,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   const savedDraft=maleDrafts.get(model);
   if(savedDraft)Object.assign(draft,structuredClone(savedDraft));
   else resetCharacterDefaults(model,details);
-  models();renderFacialHair();syncAppearance();renderWardrobe();loadActor();
+  models();renderHairStyles();renderFacialHair();syncAppearance();renderWardrobe();loadActor();
  }
  function resetCharacterDefaults(model,previousDetails){
   if(maleProfileModels.has(model)){

@@ -12,7 +12,8 @@ from mathutils.kdtree import KDTree
 
 BLEND = sys.argv[sys.argv.index("--") + 1]
 OUT = sys.argv[sys.argv.index("--") + 2]
-GROOMS = {  # name: (strand budget, points per strand)
+import os
+GROOMS = json.loads(os.environ["GROOMS"]) if os.environ.get("GROOMS") else {  # name: (strand budget, points per strand)
     "wild_beard": (4200, 7),
     "wild_moustache": (900, 6),
     "wild_thick_beard": (7000, 7),

@@ -4,7 +4,7 @@
 // fits every preset.
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-crew";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-hair";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -167,6 +167,7 @@ function beardSkin(material) {
   zmBeardWeights: {value: new Vector3()},
   zmBeardShade: {value: 0}, zmBeardDots: {value: 0},
   zmBeardColor: {value: new Color("#1b1410")},
+  zmScalp: {value: 0}, zmScalpColor: {value: new Color("#1b1410")}, zmScalpMask: {value: texture("scalp-mask.webp", false)},
  };
  const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey.bind(material);
  material.onBeforeCompile = (shader, renderer) => {
@@ -174,17 +175,21 @@ function beardSkin(material) {
   Object.assign(shader.uniforms, uniforms);
   shader.fragmentShader = shader.fragmentShader
    .replace("#include <common>", `#include <common>
-uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBeardShade; uniform float zmBeardDots; uniform vec3 zmBeardColor;`)
+uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBeardShade; uniform float zmBeardDots; uniform vec3 zmBeardColor; uniform float zmScalp; uniform vec3 zmScalpColor; uniform sampler2D zmScalpMask;`)
    .replace("#include <map_fragment>", `#include <map_fragment>
 #ifdef USE_MAP
  {
-  vec3 bm = texture2D(zmBeardMask, vMapUv).rgb;
+  vec4 mask = texture2D(zmBeardMask, vMapUv);
+  vec3 bm = mask.rgb;
   float area = max(max(bm.r * zmBeardWeights.x, bm.g * zmBeardWeights.y), bm.b * zmBeardWeights.z);
   vec2 cell = vMapUv * 2600.0;
   float seed = fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453);
   float hair = smoothstep(.42, .16, length(fract(cell) - .5)) * step(.38, seed);
   float amount = clamp(area * (zmBeardShade + zmBeardDots * hair), 0.0, .92);
   diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .55 + diffuseColor.rgb * .18, amount);
+  // short head hair: the scalp takes the hair colour under the strands
+  float scalp = clamp(texture2D(zmScalpMask, vMapUv).r * zmScalp * (.8 + .2 * hair), 0.0, .95);
+  diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .6, scalp);
  }
 #endif`);
  };
@@ -225,7 +230,7 @@ function ownMaterials(mesh) {
 
 // Fetch every skin up front so switching presets never shows an unloaded map.
 if (sharedAvatarsEnabled()) for (const spec of Object.values(SHARED_SKINS)) { texture(spec.map); if (spec.normal) texture(spec.normal); }
-texture("beard-mask.webp", false);
+texture("beard-mask.webp", false); texture("scalp-mask.webp", false);
 
 /** Skin texture, tone, eyes, brows and strand facial hair for a preset. */
 export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairColor} = {}) {
@@ -279,6 +284,9 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
     beard.zmBeardWeights.value.set(...weights);
     beard.zmBeardShade.value = shade; beard.zmBeardDots.value = dots;
     beard.zmBeardColor.value.copy(hairTone);
+    const scalp = root.userData.zmHair;
+    beard.zmScalp.value = scalp?.amount ?? 0;
+    if (scalp?.color) beard.zmScalpColor.value.set(scalp.color);
     material.needsUpdate = true;
    }
    if (material?.name === "Iris" && (eyes || entry.eyes)) material.color.set(eyes || entry.eyes);
@@ -286,6 +294,33 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
   }
  });
  return true;
+}
+
+// Head-hair styles for the shared body: the template's three cuts plus a
+// buzz cut and a shaved head painted on the scalp (hairline mask built by
+// tools/avatar-pipeline/make_beard_mask.py).
+export const SHARED_HAIR_STYLES = [
+ ["original", "Crew Cut"], ["crop", "Textured Crop"], ["curls", "Curls"],
+ ["buzz", "Buzz Cut"], ["shaved", "Shaved"],
+];
+const PAINTED_HAIR = {buzz: .93, shaved: .3};
+
+/** Buzz cut / shaved: hide the cut meshes and paint the scalp. */
+export function applySharedAvatarHair(root, hair = {}) {
+ if (!root?.getObjectByName("zm_strands_wild_eyebrow")) return false;
+ const amount = PAINTED_HAIR[hair.style] ?? 0;
+ const color = hair.color || "#1b1410";
+ root.userData.zmHair = {amount, color};
+ root.traverse(mesh => {
+  if (amount && mesh.isMesh && mesh.name.startsWith("option742_hair_")) mesh.visible = false;
+  for (const material of [mesh.material].flat()) {
+   const beard = material?.userData?.zmBeard;
+   if (!beard) continue;
+   beard.zmScalp.value = amount;
+   beard.zmScalpColor.value.set(color);
+  }
+ });
+ return amount > 0;
 }
 
 /** Default profile look for a preset (skin, eyes, hair, facial hair). */

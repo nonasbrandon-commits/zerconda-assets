@@ -479,8 +479,8 @@ if (strandsPath && fs.existsSync(strandsPath)) {
   };
   const sets = {};
   for (const [name, strands] of Object.entries(grooms)) {
-    const brow = /eyebrow/.test(name);
-    const [planted, info] = plant(strands, brow ? 0.0003 : 0.0006, brow ? 0.0008 : 0.0015);
+    const brow = /eyebrow/.test(name), scalp = /^hair_/.test(name);
+    const [planted, info] = plant(strands, brow ? 0.0003 : 0.0006, brow ? 0.0008 : scalp ? 0.0022 : 0.0015);
     sets[name] = planted; console.log('planted', name, info);
   }
   // A goatee: the chin patch and the strip under the lower lip, kept short so
@@ -491,7 +491,9 @@ if (strandsPath && fs.existsSync(strandsPath)) {
     return (y > 1.503 && y < 1.536 && z > 0.135 && Math.abs(x) < half) || (y >= 1.525 && y < 1.545 && z > 0.142 && Math.abs(x) < 0.01);
   }).map((st, i) => st.slice(0, 3 + ((i * 2654435761) >>> 0) % 3));  // ragged, natural lower edge
   console.log('goatee strands', sets.goatee.length);
-  const widths = {wild_beard: .00042, wild_thick_beard: .00045, wild_moustache: .00036, wild_thick_moustache: .0004, goatee: .00042, wild_eyebrow: .00022, wild_thick_eyebrow: .00026};
+  // The hedgehog groom is long and wild; keep it as a short spiky cut.
+  if (sets.hair_spiky) sets.hair_spiky = sets.hair_spiky.map(st => st.map(p => p.map((v, c) => st[0][c] + (v - st[0][c]) * 0.5)));
+  const widths = {hair_buzz: .0006, hair_short: .00075, hair_spiky: .0008, wild_beard: .00042, wild_thick_beard: .00045, wild_moustache: .00036, wild_thick_moustache: .0004, goatee: .00042, wild_eyebrow: .00022, wild_thick_eyebrow: .00026};
   for (const [name, strands] of Object.entries(sets)) {
     const P = [], UV = [], J = [], W = [], R = [], I = [];
     const t = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3(), p = new THREE.Vector3();
