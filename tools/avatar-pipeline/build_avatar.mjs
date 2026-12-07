@@ -219,6 +219,19 @@ for (const mesh of A.getRoot().listMeshes()) {
     tp.setAttribute('JOINTS_0', acc('VEC4', J));
     tp.setAttribute('WEIGHTS_0', acc('VEC4', W));
     console.log('tee reskinned', done, 'missing joint refs', missing, 'joints tee/body', tJoints.length, bJoints.length);
+    if (process.env.ZPREFIX && process.env.ZPREFIX !== 'zm') {
+      // Women's cut: the tee hugs the body (at most ~1.2 cm off the skin).
+      const PA2 = tp.getAttribute('POSITION'), Q = PA2.getArray().slice(), nV = Q.length / 3; let fitted = 0;
+      for (let v = 0; v < nV; v++) {
+        const x = Q[v*3], y = Q[v*3+1], z = Q[v*3+2]; let best = Infinity, bi = -1;
+        for (let r = 1; r <= 4 && bi < 0; r++) for (let a2 = -r; a2 <= r; a2++) for (let b2 = -r; b2 <= r; b2++) for (let c2 = -r; c2 <= r; c2++) for (const i of bg.get(key(Math.floor(x/bc)+a2, Math.floor(y/bc)+b2, Math.floor(z/bc)+c2)) ?? []) { const d = (bPosA[i*3]-x)**2 + (bPosA[i*3+1]-y)**2 + (bPosA[i*3+2]-z)**2; if (d < best) { best = d; bi = i; } }
+        if (bi < 0) continue; const d = Math.sqrt(best); if (d <= .012) continue;
+        const nd = .012 + (d - .012) * .25, f = nd / d;
+        for (let c = 0; c < 3; c++) Q[v*3+c] = bPosA[bi*3+c] + (Q[v*3+c] - bPosA[bi*3+c]) * f; fitted++;
+      }
+      PA2.setArray(Q); console.log('tee fitted for women', fitted);
+    }
+    if (!process.env.ZPREFIX || process.env.ZPREFIX === 'zm')
     // Let the tee fall straight from the armpit like real cotton instead of
     // shrink-wrapping in under the shoulder blades: below the armpit, the sides
     // keep (almost) the armpit width.
@@ -774,21 +787,36 @@ for (const mesh of A.getRoot().listMeshes()) {
   if (browPath && fs.existsSync(browPath) && headNode0) {
     const Bd = await io.read(browPath);
     const bc = 0.01, grid = new Map();
-    for (let i = 0; i < n; i++) { const y = bPosA[i*3+1]; if (y < 1.55) continue; const k = key(Math.floor(bPosA[i*3]/bc), Math.floor(y/bc), Math.floor(bPosA[i*3+2]/bc)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i); }
+    const PFX = process.env.ZPREFIX || 'zm', FULL = PFX !== 'zm';
+    for (let i = 0; i < n; i++) { const y = bPosA[i*3+1]; if (y < 1.55 && !FULL) continue; const k = key(Math.floor(bPosA[i*3]/bc), Math.floor(y/bc), Math.floor(bPosA[i*3+2]/bc)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i); }
+    const jn = headNode0.getSkin().listJoints().map(j => j.getName());
+    const jHead = jn.findIndex(x => /Head$/.test(x)), jNeck = jn.findIndex(x => /Neck$/.test(x)), jChest = jn.findIndex(x => /Spine2$|spine_03$/.test(x));
+    const neckY0 = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_Neck')).y;
+    const mhmatTex = (dir) => { const mf = fs.readdirSync(dir).find(f => f.endsWith('.mhmat')); if (!mf) return null; const line = fs.readFileSync(dir + '/' + mf, 'utf8').split('\n').find(l => /^diffuseTexture\s/.test(l)); if (!line) return null; const f = line.trim().split(/\s+/)[1]; return fs.existsSync(dir + '/' + f) ? dir + '/' + f : fs.existsSync(dir + '/' + f.split('/').pop()) ? dir + '/' + f.split('/').pop() : null; };
+    const assetDirs = new Map(); for (const d0 of (process.env.ASSET_DIRS || '').split(',').filter(Boolean)) for (const sub of fs.readdirSync(d0)) assetDirs.set(sub, d0 + '/' + sub);
     const nearestK = (x, y, z, k) => { const cx = Math.floor(x/bc), cy = Math.floor(y/bc), cz = Math.floor(z/bc), found = [];
       for (let r = 1; r <= 4 && found.length < k; r++) { found.length = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++) for (const b of grid.get(key(cx+i, cy+j, cz+l)) ?? []) { const dx = bPosA[b*3]-x, dy = bPosA[b*3+1]-y, dz = bPosA[b*3+2]-z; found.push([dx*dx+dy*dy+dz*dz, b]); } }
       return found.sort((a, b) => a[0] - b[0]).slice(0, k); };
     const mat = A.createMaterial('Brow hair').setBaseColorFactor([0.09, 0.07, 0.06, 1]).setRoughnessFactor(0.75).setMetallicFactor(0).setDoubleSided(true);
     for (const nd of Bd.getRoot().listNodes()) {
       const m = nd.getMesh(); if (!m) continue;
-      const hairName = nd.getName().startsWith('zm_hair_') ? nd.getName().slice(8) : null;
-      if (!hairName && !['zm_brows_05', 'zm_brows_07', 'zm_brows_08', 'zm_brows_14'].includes(nd.getName())) continue;
+      const hairName = nd.getName().startsWith(PFX + '_hair_') ? nd.getName().slice(PFX.length + 6) : null;
+      const clothName = nd.getName().startsWith(PFX + '_cloth_') ? nd.getName().slice(PFX.length + 7) : null;
+      if (!hairName && !clothName && !(FULL ? nd.getName().startsWith(PFX + '_brows_') : ['zm_brows_05', 'zm_brows_07', 'zm_brows_08', 'zm_brows_14'].includes(nd.getName()))) continue;
+      const texName = hairName || clothName;
       const p = m.listPrimitives()[0], pos = p.getAttribute('POSITION'), idx = p.getIndices().getArray();
       // weld split vertices (positions only)
       const slot = new Map(), P = [], UVh = [], remap = new Int32Array(pos.getCount()), e = [], uvA = p.getAttribute('TEXCOORD_0');
-      for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); const uvi = hairName ? uvA.getElement(i, []) : null; const k2 = e.map(v => Math.round(v * 2e5)).join(',') + (uvi ? '|' + uvi.map(v => Math.round(v * 1e4)).join(',') : ''); let s2 = slot.get(k2); if (s2 === undefined) { s2 = P.length / 3; slot.set(k2, s2); P.push(...e); if (uvi) UVh.push(...uvi); } remap[i] = s2; }
+      for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); const uvi = texName && uvA ? uvA.getElement(i, []) : null; const k2 = e.map(v => Math.round(v * 2e5)).join(',') + (uvi ? '|' + uvi.map(v => Math.round(v * 1e4)).join(',') : ''); let s2 = slot.get(k2); if (s2 === undefined) { s2 = P.length / 3; slot.set(k2, s2); P.push(...e); if (uvi) UVh.push(...uvi); } remap[i] = s2; }
       const I = []; for (let t = 0; t < idx.length; t += 3) { const a = remap[idx[t]], b = remap[idx[t+1]], c = remap[idx[t+2]]; if (a !== b && b !== c && a !== c) I.push(a, b, c); }
       const count = P.length / 3;
+      if (clothName && /skirt/.test(clothName)) {
+        // tuck the waistband in so a tee hem always sits over it
+        const pelvisY = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_L_Thigh')).y + 0.07;
+        let tucked = 0;
+        const lo = pelvisY - 0.1; for (let v = 0; v < count; v++) { const y = P[v*3+1]; if (y < lo) continue; const t = Math.min(1, (y - lo) / 0.1); const near = nearestK(P[v*3], P[v*3+1], P[v*3+2], 1); if (!near.length) continue; const b = near[0][1], d = Math.sqrt(near[0][0]); if (d < .003) continue; const f = 1 + (.003 / d - 1) * t; for (let c = 0; c < 3; c++) P[v*3+c] = bPosA[b*3+c] + (P[v*3+c] - bPosA[b*3+c]) * f; tucked++; }
+        console.log('skirt waist tucked', clothName, tucked);
+      }
       const Jt = new Uint16Array(count * 4), Wt = new Float32Array(count * 4), deltas = morphs.map(() => new Float32Array(count * 3));
       for (let v = 0; v < count; v++) {
         const near = nearestK(P[v*3], P[v*3+1], P[v*3+2], 4), acc4 = new Map(); let tot = 0;
@@ -796,12 +824,19 @@ for (const mesh of A.getRoot().listMeshes()) {
           morphs.forEach((mm, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] += mm[b*3+c] * w; }); }
         if (tot) morphs.forEach((mm, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] /= tot; });
         const top = [...acc4].sort((a, b) => b[1] - a[1]).slice(0, 4), sw = top.reduce((a, q) => a + q[1], 0) || 1;
-        top.forEach(([jn, w], c) => { Jt[v*4+c] = jn; Wt[v*4+c] = w / sw; });
+        top.forEach(([jn2, w], c) => { Jt[v*4+c] = jn2; Wt[v*4+c] = w / sw; });
+        if (hairName && FULL) {
+          // hair hangs from the head: head above the neck, then neck and upper back
+          const y = P[v*3+1], sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+          const h = sm(neckY0 - 0.04, neckY0 + 0.06, y), nk = (1 - h) * sm(neckY0 - 0.22, neckY0 - 0.06, y), ch = 1 - h - nk;
+          Jt.fill(0, v*4, v*4+4); Wt.fill(0, v*4, v*4+4);
+          Jt[v*4] = jHead; Wt[v*4] = h; Jt[v*4+1] = jNeck; Wt[v*4+1] = nk; Jt[v*4+2] = jChest; Wt[v*4+2] = ch;
+        }
       }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
       // Fade versions: the cut keeps its top and front; the back and sides below
       // the fade line are left to the painted skin fade.
-      const fadeCopies = hairName === 'short01' || hairName === 'afro01' ? [true, false] : [false];
+      const fadeCopies = !FULL && (hairName === 'short01' || hairName === 'afro01') ? [true, false] : [false];
       for (const fadeCut of fadeCopies) {
       let If = I;
       if (fadeCut) {
@@ -817,9 +852,16 @@ for (const mesh of A.getRoot().listMeshes()) {
         }
       }
       let useMat = mat;
-      if (hairName) {
+      if (clothName) {
+        const dir = assetDirs.get(clothName), png = dir && mhmatTex(dir);
+        const sharpMod = (await import('sharp')).default;
+        let cm = A.createMaterial('MH cloth ' + clothName).setRoughnessFactor(0.85).setMetallicFactor(0).setDoubleSided(true);
+        if (png) { const img = await sharpMod(fs.readFileSync(png)).resize(1024, 1024, {fit: 'inside'}).jpeg({quality: 86}).toBuffer(); cm.setBaseColorTexture(A.createTexture(clothName).setImage(img).setMimeType('image/jpeg').setURI(clothName + '.jpg')); }
+        useMat = cm;
+      } else if (hairName) {
         // MakeHuman hair cards: their own diffuse+alpha texture, alpha-tested
-        const png = `${process.argv[11]}/${hairName}/` + (fs.readdirSync(`${process.argv[11]}/${hairName}`).find(f => /diffuse\.png$/.test(f)));
+        const hdir = FULL ? assetDirs.get(hairName) : `${process.argv[11]}/${hairName}`;
+        const png = FULL ? mhmatTex(hdir) : `${process.argv[11]}/${hairName}/` + (fs.readdirSync(`${process.argv[11]}/${hairName}`).find(f => /diffuse\.png$/.test(f)));
         // Grey the hair texture around 0.5 (alpha kept) so the game's hair-colour tint
         // (colour x 2) gives the chosen colour with the strand detail intact.
         const sharpMod = (await import('sharp')).default;
@@ -836,10 +878,10 @@ for (const mesh of A.getRoot().listMeshes()) {
         .setAttribute('NORMAL', acc('VEC3', new Float32Array(geo.getAttribute('normal').array)))
         .setAttribute('JOINTS_0', acc('VEC4', Jt)).setAttribute('WEIGHTS_0', acc('VEC4', Wt))
         .setIndices(acc('SCALAR', new Uint32Array(If)));
-      if (hairName) prim.setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UVh)));
+      if (texName && UVh.length) prim.setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UVh)));
       // only the face morphs move the brows; skip the rest to keep the file small
       deltas.forEach((d, k) => { let any = false; for (let i = 0; i < d.length && !any; i++) if (Math.abs(d[i]) > 1e-5) any = true; prim.addTarget(A.createPrimitiveTarget(morphNames[k]).setAttribute('POSITION', acc('VEC3', any ? d : new Float32Array(count * 3)))); });
-      const outName = hairName ? 'option742_hair_mh_' + hairName + (fadeCut ? '_fade' : '') : nd.getName();
+      const outName = clothName ? PFX + '_cloth_' + clothName : hairName ? (FULL ? PFX + '_hair_' + hairName : 'option742_hair_mh_' + hairName + (fadeCut ? '_fade' : '')) : nd.getName();
       const mesh = A.createMesh(outName).addPrimitive(prim).setWeights(new Array(morphs.length).fill(0)).setExtras({targetNames: morphNames});
       const node = A.createNode(outName).setMesh(mesh).setSkin(headNode0.getSkin());
       (headNode0.getParentNode() ?? A.getRoot().listScenes()[0]).addChild(node);
@@ -989,6 +1031,11 @@ A.getRoot().getAsset().copyright = 'MakeHuman community, CC0 1.0';
 // quantize every mesh in one shared volume so body and strands share a space.
 const bodyPrimA = bodyMeshA.listPrimitives()[0];
 bodyPrimA.setAttribute('_VID', acc('SCALAR', Float32Array.from({length: n}, (_, i) => i + 2)));
+// Women's file: drop the template's card beards and head-hair cuts (never shown there).
+if (process.env.ZPREFIX && process.env.ZPREFIX !== 'zm') {
+  const drop = nd => { for (const c of nd.listChildren()) drop(c); nd.dispose(); };
+  for (const nd of A.getRoot().listNodes()) if (!nd.isDisposed() && /^option742_(beard_|hair_)/.test(nd.getName())) drop(nd);
+}
 await A.transform(prune(), dedup(), sparse({ratio: 1 / 3}), meshopt({encoder: MeshoptEncoder, level: 'medium', quantizationVolume: 'scene', quantizeNormal: 10, quantizeTexcoord: 12}));
 {
   const vid = bodyPrimA.getAttribute('_VID'), remap = new Map();
