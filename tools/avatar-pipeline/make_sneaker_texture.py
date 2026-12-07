@@ -44,6 +44,8 @@ def stitch(mask):
 stitch((np.abs(v-.13)<.0025)&(top<.42)); stitch((np.abs(v-.84)<.0025)&(top<.30))
 stitch(np.abs(top-band_centre-.05)<.002); stitch(np.abs(top-band_centre+.05)<.002)
 stitch((np.abs(top-.47)<.002))
+edge=top>.455
+img[upper&edge]*=.62   # shadow line where the upper meets the sole
 img[upper]+=(noise[upper]*.035+grain[upper]*.03)[:,None]
 # sole: rubber side wall with a grey midline, dark tread underneath
 S=(u-.75)/.25; sole=~upper
@@ -55,8 +57,8 @@ bottom=sv>.40
 img[sole&bottom]=np.array([.80,.80,.79])
 tread=bottom&((np.floor(v*90)%2)==0)
 img[sole&tread]=np.array([.74,.74,.73])
-seam=sv<.035
-img[sole&seam]=np.array([.42,.42,.43])   # shadow line where the upper meets the sole
+# the sole's top (sv near 0) is hidden under the upper except at the toe; keep it plain
+
 img[sole]+=(grain[sole]*.04)[:,None]
 im=Image.fromarray((np.clip(img,0,1)*255).astype(np.uint8))
 im.save(out,quality=90)

@@ -43,8 +43,8 @@ def sides_field():
 def lips_field():
   mo=np.array(d['zm_strands_wild_moustache'],int); cy=P[mo,1].mean()-.013
   band=(np.abs(P[:,1]-cy)<.03)&(np.abs(P[:,0])<.05); front=P[band,2].max()
-  e=(P[:,0]/.030)**2+((P[:,1]-cy)/.014)**2
-  t=np.clip(1.3-e,0,1); t[P[:,2]<front-.025]=0
+  e=(P[:,0]/.025)**2+((P[:,1]-cy)/.0095)**2
+  t=np.clip((1.0-e)*3,0,1); t[P[:,2]<front-.02]=0
   return np.minimum(t,1)
 F=np.stack([field(['wild_thick_beard','wild_thick_moustache','wild_beard','wild_moustache']),
             field(['wild_moustache','wild_thick_moustache']),

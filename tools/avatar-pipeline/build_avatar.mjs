@@ -198,7 +198,7 @@ for (const mesh of A.getRoot().listMeshes()) {
   if (shoesNode && sneakerTexture && fs.existsSync(sneakerTexture)) {
     const P = [], UV = [], I = [];
     const footJoints = new Set(['Bip01_L_Foot', 'Bip01_R_Foot', 'Bip01_L_Toe0', 'Bip01_R_Toe0'].map(nm => nameIndexA.get(nm)).filter(v => v !== undefined));
-    const R = 26, N = 34;  // profile points, sections
+    const R = 30, N = 56;  // profile points, sections
     for (const sideSign of [1, -1]) {
       // body vertices of this foot and ankle
       const foot = [];
@@ -222,19 +222,21 @@ for (const mesh of A.getRoot().listMeshes()) {
       // smooth widths and centre lines along the foot
       const sm = k => sections.map((sc, i) => { let a = 0, c = 0; for (let d = -2; d <= 2; d++) { const o = sections[i + d]; if (o) { a += o[k]; c++; } } return a / c; });
       const xmin = sm('xmin'), xmax = sm('xmax'), ymax = sm('ymax');
-      const end = t => { const a = Math.max(0, (t - 0.84) / 0.16), b = Math.max(0, (0.07 - t) / 0.07); return Math.sqrt(Math.max(0.42, 1 - Math.pow(a, 2.2))) * Math.sqrt(Math.max(0.5, 1 - b * b)); };
+      const end = t => { const a = Math.max(0, (t - 0.78) / 0.22), b = Math.max(0, (0.07 - t) / 0.07); return Math.sqrt(Math.max(0.03, 1 - a * a)) * Math.sqrt(Math.max(0.3, 1 - b * b)); };  // round toe: the loft closes itself
       const loft = (shape) => {
         const base = P.length / 3;
         for (let s = 0; s < N; s++) {
           const sc = sections[s], t = sc.t, f = end(t);
           const cx = (xmin[s] + xmax[s]) / 2, {half, y0, y1} = shape(s, t);
-          const hw = half * f, top = y0 + (y1 - y0) * (t > 0.80 ? 0.45 + 0.55 * f : 1);
+          const hw = half * Math.max(f, shape.endMin ?? 0.12), top = y0 + (y1 - y0) * (t > 0.78 ? 0.3 + 0.7 * f : 1);
           for (let r = 0; r <= R; r++) {
             const ang = r / R * Math.PI * 2;              // 0 = bottom centre, PI = top centre
             const cs = -Math.cos(ang), sn = Math.sin(ang);
             const ex = shape.ex ?? 3.2, px = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / ex), py = Math.sign(cs) * Math.pow(Math.abs(cs), 2 / ex);
-            const spring = 0.013 * Math.pow(Math.max(0, (t - 0.80) / 0.20), 2) * (0.5 - 0.5 * py);  // toe spring: the sole curves up at the front
-            P.push(cx + px * hw * sideSign, y0 + (py * 0.5 + 0.5) * (top - y0) + spring, sc.z);
+            const spring = (shape.spring ?? 0.013) * Math.pow(Math.max(0, (t - 0.80) / 0.20), 2);  // toe spring: the sole curves up at the front
+            const yy = y0 + (py * 0.5 + 0.5) * (top - y0), mid = (y0 + top) / 2;
+            const tipV = shape.roundTip ? Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.max(0, (t - 0.93) / 0.07), 2))) : 1;  // round the front edge vertically too
+            P.push(cx + px * hw * sideSign, mid + (yy - mid) * tipV + spring, sc.z - (shape.zInset ?? 0) * Math.max(0, (t - 0.6) / 0.4));
             UV.push(shape.u0 + shape.du * (r / R), t);
           }
         }
@@ -246,7 +248,7 @@ for (const mesh of A.getRoot().listMeshes()) {
         for (const s of [0, N - 1]) {
           const c = P.length / 3, ring = base + s * (R + 1);
           let mx = 0, my = 0, mz = 0; for (let r = 0; r < R; r++) { mx += P[(ring + r)*3]; my += P[(ring + r)*3+1]; mz += P[(ring + r)*3+2]; }
-          P.push(mx / R, my / R + (s && shape.u0 === 0 ? 0.004 : 0), mz / R + (s ? 0.0015 : -0.002)); UV.push(shape.u0 + shape.du * 0.5, s ? 1 : 0);
+          P.push(mx / R, my / R + (s && shape.u0 === 0 ? 0.004 : 0), mz / R + (s ? (shape.u0 ? 0 : 0.0015) : -0.002)); UV.push(shape.u0 + shape.du * (shape.u0 ? 0.3 : 0.5), s ? 0.98 : 0.02);  // cap colour: the sole side wall, not the seam line
           for (let r = 0; r < R; r++) { const flip = (s === 0) !== (sideSign < 0); flip ? I.push(c, ring + r + 1, ring + r) : I.push(c, ring + r, ring + r + 1); }
         }
       };
@@ -254,9 +256,9 @@ for (const mesh of A.getRoot().listMeshes()) {
         const collar = t < 0.40 ? 0.080 : 0.080 + Math.min(1, (t - 0.40) / 0.08) * 0.012;
         return {half: (xmax[s] - xmin[s]) / 2 + 0.013, y0: 0.018, y1: Math.max(0.05, Math.min(ymax[s] + 0.009, collar))};
       };
-      upper.u0 = 0; upper.du = 0.75; upper.ex = 3.0;
+      upper.u0 = 0; upper.du = 0.75; upper.ex = 3.0; upper.zInset = 0.008;  // the upper toe stays inside the sole front
       const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.019, y0: -0.004, y1: 0.030 + 0.004 * Math.max(0, 1 - t * 1.6)});  // chunky platform cupsole
-      sole.u0 = 0.75; sole.du = 0.25; sole.ex = 9;
+      sole.u0 = 0.75; sole.du = 0.25; sole.ex = 6; sole.endMin = 0.08; sole.spring = 0.006; sole.roundTip = true;  // the sole keeps a broad rounded front
       loft(upper); loft(sole);
     }
     const count = P.length / 3;
@@ -278,6 +280,14 @@ for (const mesh of A.getRoot().listMeshes()) {
       const top = [...acc4].sort((a, b) => b[1] - a[1]).slice(0, 4); const sw = top.reduce((a, e) => a + e[1], 0);
       top.forEach(([jn, w], c) => { J[v*4+c] = jn; W[v*4+c] = w / sw; });
     }
+    // Taubin-smooth the shoe so the toe and the sole front read as one rounded shape
+    { const grp = new Map(), gid = new Int32Array(count);
+      for (let v = 0; v < count; v++) { const k2 = `${Math.round(P[v*3]*1e5)},${Math.round(P[v*3+1]*1e5)},${Math.round(P[v*3+2]*1e5)}`; let g = grp.get(k2); if (g === undefined) { g = grp.size; grp.set(k2, g); } gid[v] = g; }
+      const G = grp.size, nbs = Array.from({length: G}, () => new Set());
+      for (let t = 0; t < I.length; t += 3) for (let a2 = 0; a2 < 3; a2++) { const u = gid[I[t+a2]], w = gid[I[t+(a2+1)%3]]; if (u !== w) { nbs[u].add(w); nbs[w].add(u); } }
+      const Q = new Float64Array(G * 3); for (let v = 0; v < count; v++) for (let c = 0; c < 3; c++) Q[gid[v]*3+c] = P[v*3+c];
+      for (let it = 0; it < 6; it++) for (const f of [0.5, -0.53]) { const S = new Float64Array(Q); for (let g = 0; g < G; g++) { const k = nbs[g].size; if (!k) continue; let a0 = 0, a1 = 0, a3 = 0; for (const h of nbs[g]) { a0 += Q[h*3]; a1 += Q[h*3+1]; a3 += Q[h*3+2]; } S[g*3] += f * (a0/k - Q[g*3]); S[g*3+1] += f * (a1/k - Q[g*3+1]); S[g*3+2] += f * (a3/k - Q[g*3+2]); } Q.set(S); }
+      for (let v = 0; v < count; v++) for (let c = 0; c < 3; c++) P[v*3+c] = Q[gid[v]*3+c]; }
     // smooth normals per loft
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
     const image = A.createTexture('Sneaker').setImage(fs.readFileSync(sneakerTexture)).setMimeType('image/jpeg').setURI('sneaker.jpg');
@@ -495,6 +505,10 @@ for (const mesh of A.getRoot().listMeshes()) {
       for (let it = 0; it < 4; it++) { const S = new Float32Array(D); for (let i = 0; i < count; i++) { if (!nb[i].size) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += D[j*3]; a1 += D[j*3+1]; a2 += D[j*3+2]; } const k = nb[i].size; S[i*3] = D[i*3]*.5 + a0/k*.5; S[i*3+1] = D[i*3+1]*.5 + a1/k*.5; S[i*3+2] = D[i*3+2]*.5 + a2/k*.5; } D.set(S); }
       for (let i = 0; i < count * 3; i++) P[i] += D[i];
     }
+    // smooth out the scan's bunching (crotch and fly) before the final push
+    { const ec = new Map(); for (let t = 0; t < I.length; t += 3) for (let a2 = 0; a2 < 3; a2++) { const u = I[t+a2], w = I[t+(a2+1)%3], k2 = u < w ? u + ',' + w : w + ',' + u; ec.set(k2, (ec.get(k2) ?? 0) + 1); }
+      const border = new Uint8Array(count); for (const [k2, c] of ec) if (c === 1) { const [u, w] = k2.split(',').map(Number); border[u] = border[w] = 1; }
+      for (let it = 0; it < 10; it++) for (const f of [0.5, -0.53]) { const S = new Float32Array(P); for (let i = 0; i < count; i++) { if (!nb[i].size || border[i]) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += P[j*3]; a1 += P[j*3+1]; a2 += P[j*3+2]; } const k = nb[i].size; S[i*3] += f * (a0/k - P[i*3]); S[i*3+1] += f * (a1/k - P[i*3+1]); S[i*3+2] += f * (a2/k - P[i*3+2]); } for (let i = 0; i < count * 3; i++) P[i] = S[i]; } }
     for (let i = 0; i < count; i++) { const near = nearestK(P[i*3], P[i*3+1], P[i*3+2], 3); if (!near.length) continue; const b = near[0][1];
       const d = (P[i*3]-bPosA[b*3])*bN[b*3] + (P[i*3+1]-bPosA[b*3+1])*bN[b*3+1] + (P[i*3+2]-bPosA[b*3+2])*bN[b*3+2];
       if (d < 0.007) for (let c = 0; c < 3; c++) P[i*3+c] += bN[b*3+c] * (0.007 - d); }
