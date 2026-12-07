@@ -169,7 +169,7 @@ export function startMobilePlaza() {
   profileButton.disabled = true;
   clearInput();
   try {
-   const { openMobileProfile } = await import('./mobile-plaza-profile.js?v=20261206-hero-sleeves');
+   const { openMobileProfile } = await import('./mobile-plaza-profile.js?v=20261206-fast-fit');
    if (stopped) return;
    profileOpen = true;
    await openMobileProfile({ renderer, onClose() {

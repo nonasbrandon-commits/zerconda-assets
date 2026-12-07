@@ -284,13 +284,15 @@ function dominantGroup(rig,joints,amounts,offset,get) {
  return best;
 }
 const scratchPoint=new Vector3();
+const cellKey=(x,y,z)=>((x+512)*1024+(y+512))*1024+(z+512);
 function surfaceGrids(geometry,rig,cell,armSurfaces=null) {
  const {position,skinIndex,skinWeight}=geometry.attributes;
  let normal=geometry.attributes.normal;
  if(!normal){const copy=geometry.clone();copy.computeVertexNormals();normal=copy.attributes.normal;}
  const grids=garmentGroups.map(()=>new Map());
- // Modular bodies keep their complete index aside while clothing hides skin.
- const full=geometry.userData.optionThreeBodyIndex??geometry.index?.array;
+ // Wardrobe masks only shrink the index, so every vertex still describes the
+ // body; modular bodies keep their complete index aside as well.
+ const full=geometry.userData.optionThreeBodyIndex;
  const used=full ? new Set(full) : null;
  for(let vertex=0;vertex<position.count;vertex++){
   if(used&&!used.has(vertex))continue;
@@ -305,16 +307,19 @@ function surfaceGrids(geometry,rig,cell,armSurfaces=null) {
    group=side==="l" ? 1 : 2;
   }
   if(group>4||armSurfaces&&(group===1||group===2))continue;
-  const key=`${Math.floor(x/cell)},${Math.floor(y/cell)},${Math.floor(z/cell)}`;
+  const key=cellKey(Math.floor(x/cell),Math.floor(y/cell),Math.floor(z/cell));
   let bucket=grids[group].get(key);
   if(!bucket)grids[group].set(key,bucket=[]);
+  // Dense scans carry hundreds of points per cell; a dozen describe the
+  // surface well enough and keep the fit fast on every device.
+  if(bucket.length>=12*7)continue;
   bucket.push(x,y,z,normal.getX(vertex),normal.getY(vertex),normal.getZ(vertex),vertex);
  }
  // Separately fitted arms (Option 1) replace the body's own sleeve surface.
  for(const {group,points,normals} of armSurfaces??[]){
   for(let i=0;i<points.length;i+=3){
    const x=points[i],y=points[i+1],z=points[i+2];
-   const key=`${Math.floor(x/cell)},${Math.floor(y/cell)},${Math.floor(z/cell)}`;
+   const key=cellKey(Math.floor(x/cell),Math.floor(y/cell),Math.floor(z/cell));
    let bucket=grids[group].get(key);
    if(!bucket)grids[group].set(key,bucket=[]);
    bucket.push(x,y,z,normals[i],normals[i+1],normals[i+2],-1);
@@ -345,27 +350,39 @@ function fittedArmSurfaces(root,body,rig) {
 }
 function nearestSurface(grid,cell,p,out,normalOut,samples=6,found=null) {
  const cx=Math.floor(p.x/cell),cy=Math.floor(p.y/cell),cz=Math.floor(p.z/cell);
- const best=[];
- for(let r=1;r<=7&&best.length<samples;r++){
-  best.length=0;
+ // Keep only the closest few candidates (insertion into a short list).
+ const dist=[],at=[],from=[];
+ if(!grid.size)return false;
+ let searched=0;
+ for(let r=1;r<=5;r++){
   for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){
-   const bucket=grid.get(`${cx+i},${cy+j},${cz+k}`);
+   if(Math.max(Math.abs(i),Math.abs(j),Math.abs(k))<=searched)continue;
+   const bucket=grid.get(cellKey(cx+i,cy+j,cz+k));
    if(!bucket)continue;
    for(let n=0;n<bucket.length;n+=7){
     const dx=bucket[n]-p.x,dy=bucket[n+1]-p.y,dz=bucket[n+2]-p.z;
-    best.push([dx*dx+dy*dy+dz*dz,n,bucket]);
+    const d=dx*dx+dy*dy+dz*dz;
+    if(dist.length===samples&&d>=dist[samples-1])continue;
+    let slot=dist.length===samples ? samples-1 : dist.length;
+    while(slot>0&&dist[slot-1]>d){dist[slot]=dist[slot-1];at[slot]=at[slot-1];from[slot]=from[slot-1];slot--;}
+    dist[slot]=d;at[slot]=n;from[slot]=bucket;
    }
   }
+  searched=r;
+  // Anything beyond this ring is farther than (r)*cell; stop once the list is
+  // full and its farthest entry lies inside the searched cube.
+  if(dist.length===samples&&Math.sqrt(dist[samples-1])<=r*cell)break;
+  if(dist.length&&r>=2&&Math.sqrt(dist[0])<=r*cell&&dist.length>=Math.min(samples,3))break;
  }
- if(!best.length)return false;
- best.sort((a,b)=>a[0]-b[0]);
- if(found){found.length=0;for(const [distance,n,bucket] of best.slice(0,4))found.push(bucket[n+6],distance);}
+ if(!dist.length)return false;
+ if(found){found.length=0;for(let i=0;i<Math.min(4,dist.length);i++)found.push(from[i][at[i]+6],dist[i]);}
  out.set(0,0,0);normalOut.set(0,0,0);
  let total=0;
- for(const [distance,n,bucket] of best.slice(0,samples)){
+ for(let i=0;i<dist.length;i++){
+  const bucket=from[i],n=at[i];
   // Favour the closest skin so averaging around a thin limb cannot cancel
   // its normals or drag the surface point inside the arm.
-  const w=1/(distance*distance+1e-9);
+  const w=1/(dist[i]+1e-9);
   out.x+=bucket[n]*w;out.y+=bucket[n+1]*w;out.z+=bucket[n+2]*w;
   normalOut.x+=bucket[n+3]*w;normalOut.y+=bucket[n+4]*w;normalOut.z+=bucket[n+5]*w;
   total+=w;
@@ -373,7 +390,7 @@ function nearestSurface(grid,cell,p,out,normalOut,samples=6,found=null) {
  out.divideScalar(total);
  if(normalOut.lengthSq()<1e-10)return false;
  normalOut.normalize();
- return Math.sqrt(best[0][0]);
+ return Math.sqrt(dist[0]);
 }
 function weldedNeighbours(geometry) {
  const position=geometry.attributes.position;
@@ -1102,6 +1119,86 @@ function nativeTopHem(root,state,modelId) {
  if(heights.length>12)return percentile(heights,.06);
 }
 
+// Keep the shirt's lower edge outside whatever bottoms are worn (fitted
+// denim, the modular shorts/jeans or an uploaded scan's legs). The fitted
+// shirt hugs the body now, so without this the waistband shows through it.
+const bottomLayer=/^(?:option742_bottom_(?:jeans|shorts)|Uploaded Wardrobe (?:pants|shorts|legs))$/;
+function layerShirtOverBottoms(root,state,shirt,pants) {
+ if(!shirt)return;
+ const geometry=shirt.geometry;
+ const positions=geometry.attributes.position;
+ shirt.restPositions??=positions.array.slice();
+ positions.array.set(shirt.restPositions);
+ positions.needsUpdate=true;
+ const sources=[];
+ if(pants)sources.push(pants.mesh);
+ else root.traverse(mesh=>{if(mesh.isSkinnedMesh&&mesh.visible&&bottomLayer.test(mesh.name))sources.push(mesh);});
+ if(!sources.length){geometry.computeVertexNormals();return;}
+ // Layers can be authored in different rest poses, so compare them as they
+ // are actually drawn and carry each correction back into the shirt's rest.
+ root.updateMatrixWorld(true);
+ const cell=.02,grid=new Map(),p=new Vector3(),n=new Vector3();
+ const corners=[0,0,0].map(()=>new Vector3());
+ const weights=[[1,0,0],[0,1,0],[0,0,1],[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5],[2/3,1/6,1/6],[1/6,2/3,1/6],[1/6,1/6,2/3]];
+ for(const mesh of sources){
+  mesh.skeleton?.update();
+  const position=mesh.geometry.attributes.position,index=mesh.geometry.index;
+  const posed=new Float32Array(position.count*3);
+  for(let v=0;v<position.count;v++){mesh.getVertexPosition(v,p).applyMatrix4(mesh.matrixWorld).toArray(posed,v*3);}
+  const triangles=index ? index.count/3 : position.count/3;
+  for(let t=0;t<triangles;t++){
+   for(let c=0;c<3;c++)corners[c].fromArray(posed,(index ? index.getX(t*3+c) : t*3+c)*3);
+   n.subVectors(corners[1],corners[0]).cross(p.subVectors(corners[2],corners[0]));
+   if(n.lengthSq()<1e-12)continue;
+   n.normalize();
+   for(const [a,b,c] of weights){
+    p.set(0,0,0).addScaledVector(corners[0],a).addScaledVector(corners[1],b).addScaledVector(corners[2],c);
+    const key=cellKey(Math.floor(p.x/cell),Math.floor(p.y/cell),Math.floor(p.z/cell));
+    let bucket=grid.get(key);
+    if(!bucket)grid.set(key,bucket=[]);
+    if(bucket.length<16*7)bucket.push(p.x,p.y,p.z,n.x,n.y,n.z,-1);
+   }
+  }
+ }
+ const mesh=shirt.mesh;
+ mesh.skeleton.update();
+ const {skinIndex,skinWeight}=geometry.attributes;
+ const local=new Vector3(),surface=new Vector3(),normal=new Vector3(),rest=new Vector3();
+ const blend=new Matrix4(),bone=new Matrix4(),toWorld=new Matrix3(),linear=new Matrix3();
+ const top=(shirt.hem??0)+.16;
+ const clearance=.014;
+ for(let vertex=0;vertex<positions.count;vertex++){
+  rest.fromBufferAttribute(positions,vertex);
+  if(framePoint(state.rig,rest,local).y>top)continue;
+  let arm=0;
+  for(const channel of component)if(/arm|hand|finger|thumb|index|middle|ring|pinky/.test(state.rig.boneRoles[skinIndex[channel](vertex)]??""))arm+=skinWeight[channel](vertex);
+  if(arm>.5)continue;
+  mesh.getVertexPosition(vertex,p).applyMatrix4(mesh.matrixWorld);
+  const distance=nearestSurface(grid,cell,p,surface,normal,4);
+  if(distance===false||distance>.08)continue;
+  const gap=p.clone().sub(surface).dot(normal);
+  if(gap>=clearance)continue;
+  // Blended skinning transform of this vertex (rest -> world), linear part.
+  blend.set(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+  for(const channel of component){
+   const w=skinWeight[channel](vertex);
+   if(!w)continue;
+   const j=skinIndex[channel](vertex);
+   bone.fromArray(mesh.skeleton.boneMatrices,j*16);
+   for(let e=0;e<16;e++)blend.elements[e]+=bone.elements[e]*w;
+  }
+  bone.copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(blend).multiply(mesh.bindMatrix);
+  linear.setFromMatrix4(bone);
+  if(Math.abs(linear.determinant())<1e-8)continue;
+  const push=normal.multiplyScalar(clearance-gap).applyMatrix3(linear.invert());
+  rest.add(push);
+  positions.setXYZ(vertex,rest.x,rest.y,rest.z);
+ }
+ positions.needsUpdate=true;
+ geometry.computeVertexNormals();
+ geometry.computeBoundingSphere();
+}
+
 function tuckDenim(state,hem,pants) {
  if(!pants)return;
  if(!Number.isFinite(hem)){
@@ -1256,6 +1353,7 @@ export function setProfileScanClothing(root,{shirt,pants,modelId}={}) {
  const resolvedShirt=state.pieces.shirt?.mesh.visible?state.pieces.shirt:null;
  const resolvedPants=state.pieces.pants?.mesh.visible?state.pieces.pants:null;
  if(resolvedPants)tuckDenim(state,resolvedShirt?.hem??nativeTopHem(root,state,modelId),resolvedPants);
+ layerShirtOverBottoms(root,state,resolvedShirt,resolvedPants);
  // Uploaded scans already run the proven wardrobe transition cut, including
  // their fused hands. Native rigs need a mask under the real garment shell.
  if(!modelId?.startsWith("profile-scan-"))maskOriginalBody(state,resolvedShirt,resolvedPants,modelId);
