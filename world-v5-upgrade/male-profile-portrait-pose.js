@@ -1,5 +1,5 @@
 import {Matrix4, Quaternion, Vector3} from "three";
-import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261207-visitor2";
+import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261207-women2";
 import {alignMaleProfileFootwear, poseMaleProfileStance} from "./male-profile-standing-pose.js?v=20261205-profile-starter-shoes";
 
 export {alignMaleProfileFootwear};
@@ -100,7 +100,7 @@ export function poseMaleProfilePortrait(root,{modelId}={}) {
  const headPose=facePose(root,modelId);
  levelShoulders(root,joinedWrist);
  // Shared-body presets stand feet under the hips with a slight toe-out.
- const shared=/^zm-\d+$/.test(modelId??"");
+ const shared=/^z[mf]-\d+$/.test(modelId??"");
  const stance=joinedWrist?{...referenceStance,floorLevel:0}:shared?{...referenceStance,ankleSpacing:.112,toeOut:[3,3]}:referenceStance;
  poseMaleProfileStance({root},stance);
  faceForward(headPose);

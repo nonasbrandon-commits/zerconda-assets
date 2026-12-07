@@ -1,4 +1,4 @@
-import {avatarBaseModel} from "./avatar-presets.js?v=20261207-visitor2";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261207-women2";
 export const hasOliveShirt = outfit => outfit?.tee === false && outfit.topAsset === "olive";
 export const hasLongSleeveShirt = outfit =>
  outfit?.tee === false && (outfit.topAsset === "long-sleeve" || outfit.topAsset === "olive");
@@ -9,7 +9,9 @@ export function modularProfileBodyMask(outfit, modelId) {
  // Option 3's stock long-sleeve cut removes skin the fitted crew neck needs.
  const fittedCrew = modelId === "resident-10" && hasLongSleeveShirt(outfit);
  const topMask = fittedCrew ? 0 : outfit.tee === false ? 512 : 8;
- return 1 | topMask | (outfit.shorts ? 256 : 2);
+ // Skirts and flats leave the legs and feet bare (the skin stays).
+ const skirt = /^skirt-/.test(outfit.bottomStyle || ""), flats = outfit.shoeStyle === "flats";
+ return (flats ? 0 : 1) | topMask | (skirt ? 0 : outfit.shorts ? 256 : 2);
 }
 
 const license = {

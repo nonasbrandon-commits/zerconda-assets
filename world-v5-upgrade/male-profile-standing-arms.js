@@ -92,7 +92,7 @@ export function poseMaleProfileArms(root,{modelId}={}) {
  const rotation=root.getWorldQuaternion(new Quaternion());
  const forward=new Vector3(0,0,1).applyQuaternion(rotation);
  const lateral=new Vector3(1,0,0).applyQuaternion(rotation);
- if(/^zm-\d+$/.test(modelId??""))return relaxedSharedArms(root,arms,forward,lateral);
+ if(/^z[mf]-\d+$/.test(modelId??""))return relaxedSharedArms(root,arms,forward,lateral);
  const shoulders=arms[0].shoulder.getWorldPosition(new Vector3()).sub(arms[1].shoulder.getWorldPosition(new Vector3()));
  const shoulderWidth=Math.abs(shoulders.dot(lateral));
  for(const arm of arms){

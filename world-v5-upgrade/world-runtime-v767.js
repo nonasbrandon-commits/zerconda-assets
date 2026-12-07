@@ -1,6 +1,6 @@
-import {installMatrixCache} from "./world-matrix-cache.js?v=20261207-visitor2";
+import {installMatrixCache} from "./world-matrix-cache.js?v=20261207-women2";
 import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-objectives";
-import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults,applySharedAvatarHair,SHARED_HAIR_STYLES,sharedHairStyle,sharedHairMesh} from "./avatar-presets.js?v=20261207-visitor2";
+import {MALE_PRESETS,FEMALE_PRESETS,FEMALE_SKIRTS,isFemaleSharedAvatar,sharedAvatarAsset,sharedHairStylesFor,applySharedSkirtAndShoes,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults,applySharedAvatarHair,SHARED_HAIR_STYLES,sharedHairStyle,sharedHairMesh} from "./avatar-presets.js?v=20261207-women2";
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
@@ -13,7 +13,7 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-visitor2";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-women2";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
@@ -28,9 +28,9 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-visitor2";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-visitor2";
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-visitor2";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-women2";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-women2";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-women2";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";
@@ -4650,6 +4650,7 @@ function setOptionThreeOutfit(root,outfit,modelId){
    mesh.geometry.userData.optionThreeMask=mask;
   }
  });
+ applySharedSkirtAndShoes(root,outfit);
 }
 function setOptionThreeHair(root,hair){
  // The fitted crew cut is the starter. The barber can unlock the textured crop and curls.
@@ -4745,7 +4746,7 @@ function profileGarmentSource(path){
  return source;
 }
 
-function Va({shirt:e=4096941,pants:t=11769192,onReady:o=()=>{},modelFile:n=null,modelUrl:r=null,initialOutfit:a={},reconstructedHead=false,classicProfile=false,profilePortrait=false,profileModelId}={}){let i=new pe;i.name="Textured realistic human";const useOpenAvatar=!!r&&/(?:male-option-(?:3-v747|[45]-v762)|zerconda-male-v\d+)\.glb(?:\?.*)?$/.test(r);
+function Va({shirt:e=4096941,pants:t=11769192,onReady:o=()=>{},modelFile:n=null,modelUrl:r=null,initialOutfit:a={},reconstructedHead=false,classicProfile=false,profilePortrait=false,profileModelId}={}){let i=new pe;i.name="Textured realistic human";const useOpenAvatar=!!r&&/(?:male-option-(?:3-v747|[45]-v762)|zerconda-(?:male|female)-v\d+)\.glb(?:\?.*)?$/.test(r);
  const uploadedCharacter=uploadedProfileCharacters.find(character=>character.asset===r);
  const useUploadedAvatar=!!uploadedCharacter;
  function loadAvatarModel(){
@@ -6192,7 +6193,9 @@ if(sharedAvatarsEnabled()){
  const legacy=maleProfileChoices.splice(0).map(([id,label])=>[id,label.replace("Male Option","Legacy Option")]);
  maleProfileChoices.push(...MALE_PRESETS.map(entry=>[entry.id,entry.option+" \u00b7 "+entry.label]),...legacy);
 }
-const maleProfileModels=new Set(maleProfileChoices.map(([model])=>model));
+const femaleProfileChoices=sharedAvatarsEnabled()?FEMALE_PRESETS.map(entry=>[entry.id,entry.option+" \u00b7 "+entry.label]):[];
+// The women share the fitted-body profile path with the men (no facial hair).
+const maleProfileModels=new Set([...maleProfileChoices,...femaleProfileChoices].map(([model])=>model));
 const maleProfileFacialHair=[
  ["none","Clean Shaven"],
  ["stubble","Light Stubble"],
@@ -7305,12 +7308,12 @@ function uploadedStoreOutfit(model,outfit){
 }
 
 function localPlayerModelUrl(model){
- if(isSharedAvatar(model))return SHARED_MALE_ASSET;
+ if(isSharedAvatar(model))return sharedAvatarAsset(model);
  if(model==="reference-hero-v180")return "./assets/hero-rigged-v181.glb";
  if(model==="resident-10")return "./assets/male-option-3-v747.glb";
  return uploadedProfileCharacter(model)?.asset||scannedPlayerModels.get(model)||null;
 }
-function dO(){let e="zerconda-player-appearance-v1",t=new pe;t.name="Customizable local player",t.userData.localPlayer=!0;let o=null,n=0,r={id:"men-1",name:"City Classic",collection:"Men",shirt:"#447e9b",pants:"#a78e67",shoes:"#303b40",hat:"none",glasses:!1,bag:"none",accessoryColor:"#826544"},a={style:"original",color:"#4a3224"};try{r={...r,...JSON.parse(localStorage.getItem("zerconda-player-wardrobe-v1")||"{}")},a={...a,...JSON.parse(localStorage.getItem("zerconda-hair-v1")||"{}")}}catch{}let i={gender:r.collection==="Women"?"female":"male",model:r.collection==="Women"?"resident-0":"classic",outfit:r,hair:a};try{i={...i,...JSON.parse(localStorage.getItem(e)||"{}")}}catch{}try{if(!localStorage.getItem("zerconda-main-character-v180")){let h=JSON.parse(localStorage.getItem("zerconda-saved-characters-v180")||"[]");h.push({name:"Previous player",savedAt:new Date().toISOString(),appearance:JSON.parse(JSON.stringify(i))}),localStorage.setItem("zerconda-saved-characters-v180",JSON.stringify(h)),i={gender:"male",model:"reference-hero-v180",outfit:{id:"reference-hero",native:!0,name:"Black polo and white cargo shorts",collection:"Men",shirt:"#151515",pants:"#f4f4f1",shoes:"#ffffff",hat:"none",bag:"none",glasses:!1},hair:{style:"original",color:"#151515"}},localStorage.setItem(e,JSON.stringify(i)),localStorage.setItem("zerconda-main-character-v180","1")}}catch{}try{if(i.model==="reference-hero-v180"&&!localStorage.getItem("zerconda-reference-character-correction-v181")){let h=JSON.parse(localStorage.getItem("zerconda-saved-characters-v180")||"[]");h.push({name:"Character before v181 correction",savedAt:new Date().toISOString(),appearance:JSON.parse(JSON.stringify(i))}),localStorage.setItem("zerconda-saved-characters-v180",JSON.stringify(h)),i.hair={style:"original",color:"#151515"},i.outfit={...i.outfit,native:!0,shirt:"#151515",pants:"#f4f4f1",shoes:"#ffffff",hat:"none",bag:"none"},localStorage.setItem("zerconda-hair-v1",JSON.stringify(i.hair)),localStorage.setItem("zerconda-player-wardrobe-v1",JSON.stringify(i.outfit)),localStorage.setItem(e,JSON.stringify(i)),localStorage.setItem("zerconda-reference-character-correction-v181","1")}}catch{}let s=i.outfit&&typeof i.outfit=="object"&&!Array.isArray(i.outfit)?i.outfit:{},l=i.hair&&typeof i.hair=="object"&&!Array.isArray(i.hair)?i.hair:{};i.outfit={...r,...i.model==="reference-hero-v180"?{native:!0,shirt:"#151515",pants:"#f4f4f1",shoes:"#ffffff"}:{},...s},i.outfit.hat="none",i.hair={...a,...l},i.gender=i.gender==="female"?"female":"male",i.model!=="classic"&&i.model!=="reference-hero-v180"&&!(i.gender==="male"&&(scannedPlayerModels.has(i.model)||uploadedProfileCharacter(i.model)))&&!As.some(h=>"resident-"+h.id===avatarBaseModel(i.model)&&h.gender===(i.gender==="female"?"woman":"man"))&&(i.model=i.gender==="female"?"resident-0":"classic");i=initializeUploadedLook(i);i.details=profileDetails(i.details,i.model);function c(){try{localStorage.setItem(e,JSON.stringify(i))}catch{}}function d(){window.dispatchEvent(new CustomEvent("zerconda-appearance-change"))}async function u(){let h=++n,f=As.find(w=>"resident-"+w.id===avatarBaseModel(i.model)),m=Va({modelFile:f?.model,profileModelId:i.model,modelUrl:localPlayerModelUrl(i.model),initialOutfit:i.outfit,shirt:i.outfit.shirt,pants:i.outfit.pants,reconstructedHead:i.model==="reference-hero-v180",classicProfile:i.model==="classic"});if(m.root.visible=!1,t.add(m.root),await m.readyPromise,m.ready)for(let w=0;w<8;w++)m.update(1/30,0);if(h!==n)return t.remove(m.root),m.dispose?.(),p;if(!m.ready){if(t.remove(m.root),m.dispose?.(),d(),o)throw new Error("Character could not load");return p}let g=o;return o&&t.remove(o.root),o=m,m.root.visible=!0,m.setOutfit(i.outfit),m.setHair(i.hair),applyProfileDetails(m,i.details,i.model),c(),window.dispatchEvent(new CustomEvent("zerconda-avatar-changed")),g?.dispose?.(),d(),p}let p={root:t,poseBasketball:h=>o?.poseBasketball(h),handPosition:h=>o?.handPosition(h),get ready(){return!!o?.ready},get state(){return JSON.parse(JSON.stringify(i))},get outfit(){return{...i.outfit}},get hair(){return{...i.hair}},get nativeProfile(){return As.find(h=>"resident-"+h.id===avatarBaseModel(i.model))},setOutfit(h){return i.outfit=uploadedStoreOutfit(i.model,{...r,...h,hat:"none"}),o?.setOutfit(i.outfit),o?.setHair(i.hair),applyProfileDetails(o,i.details,i.model),c(),d(),{...i.outfit}},setHair(h){return i.hair={...a,...h},o?.setOutfit(i.outfit),o?.setHair(i.hair),applyProfileDetails(o,i.details,i.model),c(),d(),{...i.hair}},async setAppearance(h){let f=JSON.parse(JSON.stringify(i)),m=h.gender&&h.gender!==i.gender||h.model&&h.model!==i.model;h.gender&&(i.gender=h.gender==="female"?"female":"male"),h.model?i.model=h.model:m&&(i.model=i.gender==="female"?"resident-0":"classic"),h.outfit&&(i.outfit=uploadedStoreOutfit(i.model,{...r,...h.outfit,hat:"none"})),h.hair&&(i.hair={...a,...h.hair});if(h.details||m){
+function dO(){let e="zerconda-player-appearance-v1",t=new pe;t.name="Customizable local player",t.userData.localPlayer=!0;let o=null,n=0,r={id:"men-1",name:"City Classic",collection:"Men",shirt:"#447e9b",pants:"#a78e67",shoes:"#303b40",hat:"none",glasses:!1,bag:"none",accessoryColor:"#826544"},a={style:"original",color:"#4a3224"};try{r={...r,...JSON.parse(localStorage.getItem("zerconda-player-wardrobe-v1")||"{}")},a={...a,...JSON.parse(localStorage.getItem("zerconda-hair-v1")||"{}")}}catch{}let i={gender:r.collection==="Women"?"female":"male",model:r.collection==="Women"?"resident-0":"classic",outfit:r,hair:a};try{i={...i,...JSON.parse(localStorage.getItem(e)||"{}")}}catch{}try{if(!localStorage.getItem("zerconda-main-character-v180")){let h=JSON.parse(localStorage.getItem("zerconda-saved-characters-v180")||"[]");h.push({name:"Previous player",savedAt:new Date().toISOString(),appearance:JSON.parse(JSON.stringify(i))}),localStorage.setItem("zerconda-saved-characters-v180",JSON.stringify(h)),i={gender:"male",model:"reference-hero-v180",outfit:{id:"reference-hero",native:!0,name:"Black polo and white cargo shorts",collection:"Men",shirt:"#151515",pants:"#f4f4f1",shoes:"#ffffff",hat:"none",bag:"none",glasses:!1},hair:{style:"original",color:"#151515"}},localStorage.setItem(e,JSON.stringify(i)),localStorage.setItem("zerconda-main-character-v180","1")}}catch{}try{if(i.model==="reference-hero-v180"&&!localStorage.getItem("zerconda-reference-character-correction-v181")){let h=JSON.parse(localStorage.getItem("zerconda-saved-characters-v180")||"[]");h.push({name:"Character before v181 correction",savedAt:new Date().toISOString(),appearance:JSON.parse(JSON.stringify(i))}),localStorage.setItem("zerconda-saved-characters-v180",JSON.stringify(h)),i.hair={style:"original",color:"#151515"},i.outfit={...i.outfit,native:!0,shirt:"#151515",pants:"#f4f4f1",shoes:"#ffffff",hat:"none",bag:"none"},localStorage.setItem("zerconda-hair-v1",JSON.stringify(i.hair)),localStorage.setItem("zerconda-player-wardrobe-v1",JSON.stringify(i.outfit)),localStorage.setItem(e,JSON.stringify(i)),localStorage.setItem("zerconda-reference-character-correction-v181","1")}}catch{}let s=i.outfit&&typeof i.outfit=="object"&&!Array.isArray(i.outfit)?i.outfit:{},l=i.hair&&typeof i.hair=="object"&&!Array.isArray(i.hair)?i.hair:{};i.outfit={...r,...i.model==="reference-hero-v180"?{native:!0,shirt:"#151515",pants:"#f4f4f1",shoes:"#ffffff"}:{},...s},i.outfit.hat="none",i.hair={...a,...l},i.gender=i.gender==="female"?"female":"male",i.model!=="classic"&&i.model!=="reference-hero-v180"&&!(i.gender==="male"&&(scannedPlayerModels.has(i.model)||uploadedProfileCharacter(i.model)))&&!(isSharedAvatar(i.model)&&isFemaleSharedAvatar(i.model)===(i.gender==="female"))&&!As.some(h=>"resident-"+h.id===avatarBaseModel(i.model)&&h.gender===(i.gender==="female"?"woman":"man"))&&(i.model=i.gender==="female"?"resident-0":"classic");i=initializeUploadedLook(i);i.details=profileDetails(i.details,i.model);function c(){try{localStorage.setItem(e,JSON.stringify(i))}catch{}}function d(){window.dispatchEvent(new CustomEvent("zerconda-appearance-change"))}async function u(){let h=++n,f=As.find(w=>"resident-"+w.id===avatarBaseModel(i.model)),m=Va({modelFile:f?.model,profileModelId:i.model,modelUrl:localPlayerModelUrl(i.model),initialOutfit:i.outfit,shirt:i.outfit.shirt,pants:i.outfit.pants,reconstructedHead:i.model==="reference-hero-v180",classicProfile:i.model==="classic"});if(m.root.visible=!1,t.add(m.root),await m.readyPromise,m.ready)for(let w=0;w<8;w++)m.update(1/30,0);if(h!==n)return t.remove(m.root),m.dispose?.(),p;if(!m.ready){if(t.remove(m.root),m.dispose?.(),d(),o)throw new Error("Character could not load");return p}let g=o;return o&&t.remove(o.root),o=m,m.root.visible=!0,m.setOutfit(i.outfit),m.setHair(i.hair),applyProfileDetails(m,i.details,i.model),c(),window.dispatchEvent(new CustomEvent("zerconda-avatar-changed")),g?.dispose?.(),d(),p}let p={root:t,poseBasketball:h=>o?.poseBasketball(h),handPosition:h=>o?.handPosition(h),get ready(){return!!o?.ready},get state(){return JSON.parse(JSON.stringify(i))},get outfit(){return{...i.outfit}},get hair(){return{...i.hair}},get nativeProfile(){return As.find(h=>"resident-"+h.id===avatarBaseModel(i.model))},setOutfit(h){return i.outfit=uploadedStoreOutfit(i.model,{...r,...h,hat:"none"}),o?.setOutfit(i.outfit),o?.setHair(i.hair),applyProfileDetails(o,i.details,i.model),c(),d(),{...i.outfit}},setHair(h){return i.hair={...a,...h},o?.setOutfit(i.outfit),o?.setHair(i.hair),applyProfileDetails(o,i.details,i.model),c(),d(),{...i.hair}},async setAppearance(h){let f=JSON.parse(JSON.stringify(i)),m=h.gender&&h.gender!==i.gender||h.model&&h.model!==i.model;h.gender&&(i.gender=h.gender==="female"?"female":"male"),h.model?i.model=h.model:m&&(i.model=i.gender==="female"?"resident-0":"classic"),h.outfit&&(i.outfit=uploadedStoreOutfit(i.model,{...r,...h.outfit,hat:"none"})),h.hair&&(i.hair={...a,...h.hair});if(h.details||m){
  const sameMaleProfile=maleProfileModels.has(i.model)&&!m;
  i.details=profileDetails(sameMaleProfile?{...i.details,...h.details}:h.details??i.details,i.model);
 }try{localStorage.setItem("zerconda-player-wardrobe-v1",JSON.stringify(i.outfit)),localStorage.setItem("zerconda-hair-v1",JSON.stringify(i.hair))}catch{}if(c(),m)try{return await u()}catch(g){throw i=f,c(),d(),g}return o?.setOutfit(i.outfit),o?.setHair(i.hair),applyProfileDetails(o,i.details,i.model),d(),p},update(h,f,m){o?.update(h,f,m)}};p.readyPromise=(async()=>{
@@ -7978,10 +7981,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  const hairStyleRow=node("div","profile-facial-row profile-expanded-grooming",null,hairStyleGroup);
  let hairStyleButtons=[];
  function renderHairStyles(){
-  const shared=draft.gender==="male"&&isSharedAvatar(draft.model);
+  const shared=isSharedAvatar(draft.model);
   hairStyleGroup.hidden=!shared;
   hairStyleRow.replaceChildren();
-  hairStyleButtons=shared?SHARED_HAIR_STYLES.map(([value,label])=>[
+  hairStyleButtons=shared?sharedHairStylesFor(draft.model).map(([value,label])=>[
    value,appearanceChoice(label,hairStyleRow,()=>{draft.hair={...draft.hair,style:value};changed()}),
   ]):[];
  }
@@ -7991,6 +7994,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  const facialRow=node("div","profile-facial-row",null,facialGroup);
  let facialButtons=[];
  function renderFacialHair(){
+  facialGroup.hidden=draft.gender==="female";
   const expanded=draft.gender==="male"&&maleProfileModels.has(draft.model);
   const styles=expanded?maleProfileFacialHair:profileFacialHair.map(value=>[value,value[0].toUpperCase()+value.slice(1)]);
   facialRow.classList.toggle("profile-expanded-grooming",expanded);
@@ -8001,7 +8005,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  }
  renderFacialHair();
  function syncAppearance(){
-  const fittedMale=draft.gender==="male"&&maleProfileModels.has(draft.model);
+  const fittedMale=maleProfileModels.has(draft.model);
   const selectedHair=draft.hair.color||"";
   const savedHairSelected=selectedHair===savedHairSwatch?.value;
   if(savedHairSwatch){
@@ -8027,9 +8031,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  }
 
  function models(){
-  const choices=draft.gender==="male"?maleProfileChoices:As.filter(entry=>entry.gender==="woman").map(entry=>[
-   "resident-"+entry.id,entry.outfit+" · "+entry.skinTone,
-  ]);
+  const choices=draft.gender==="male"?maleProfileChoices:[...femaleProfileChoices,...As.filter(entry=>entry.gender==="woman").map(entry=>[
+   "resident-"+entry.id,(femaleProfileChoices.length?"Legacy · ":"")+entry.outfit+" · "+entry.skinTone,
+  ])];
   options(character,choices,draft.model);
  }
  function starter(){
@@ -8071,6 +8075,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   if(shared){
    draft.hair={...draft.hair,...shared.hair};
    draft.details={...draft.details,...shared.details};
+   if(shared.outfit){for(const key of ["topStyle","bottomStyle","shoeStyle"])delete draft.outfit[key];Object.assign(draft.outfit,shared.outfit);}
   }
   if(scannedPlayerModels.has(model)){
    const fourth=model==="profile-4";
@@ -8081,7 +8086,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    draft.details.facialHair=fourth?"none":"full";
   }
  }
- gender.onchange=()=>{draft.gender=gender.value;resetCharacter(gender.value==="female"?"resident-0":"reference-hero-v180")};
+ gender.onchange=()=>{draft.gender=gender.value;resetCharacter(gender.value==="female"?(femaleProfileChoices[0]?.[0]??"resident-0"):(sharedAvatarsEnabled()?MALE_PRESETS[0].id:"reference-hero-v180"))};
  character.onchange=()=>resetCharacter(character.value);
  models();
  syncAppearance();
@@ -8245,19 +8250,21 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   }else if(category==="bottoms"){
    original("bottom","Original bottoms",base.pants);
    const basicBottom=isBasic&&(!uploaded||overrides.bottom);
-   card(picker,"bottoms","Shorts",base.pants,!!basicBottom&&outfit.shorts!==false&&outfit.bottomStyle!=="cargo",()=>chooseStarter("shorts",true));
+   card(picker,"bottoms","Shorts",base.pants,!!basicBottom&&outfit.shorts!==false&&!outfit.bottomStyle,()=>chooseStarter("shorts",true));
+   if(isFemaleSharedAvatar(draft.model))for(const [style,[,label]] of Object.entries(FEMALE_SKIRTS)){const tone=outfit.bottomStyle===style?outfit.pants:{"skirt-mini":"#ffffff","skirt-pencil":"#2a2a2e","skirt-long":"#5b4e6b"}[style];card(picker,"bottoms",label,tone,!!basicBottom&&outfit.bottomStyle===style,()=>chooseStarter("shorts",true,tone,style));}
    if(isSharedAvatar(draft.model))card(picker,"bottoms","Cargo shorts",base.pants,!!basicBottom&&outfit.shorts!==false&&outfit.bottomStyle==="cargo",()=>chooseStarter("shorts",true,undefined,"cargo"));
    card(picker,"bottoms","White jeans",base.pants,hasDenimPants(outfit)&&outfit.pants!==blueJeans,()=>chooseStarter("shorts",false));
    card(picker,"bottoms","Blue jeans",blueJeans,hasDenimPants(outfit)&&outfit.pants===blueJeans,()=>chooseStarter("shorts",false,blueJeans));
    showLooks("bottoms",looks,item=>item.pants);
   }else if(category==="shoes"){
    original("shoes","Original shoes",base.shoes);
+   if(isFemaleSharedAvatar(draft.model))for(const [tone,label] of [["#1d1c20","Black ballet flats"],["#c9a27e","Nude ballet flats"],["#8c2f3a","Red ballet flats"]]){const selected=outfit.shoeStyle==="flats"&&outfit.shoes===tone;card(picker,"shoes",label,tone,selected,()=>{draft.outfit={...outfit,shoes:tone,shoeStyle:"flats",native:false};changed()});}
    const colors=new Map([[base.shoes,"Starter sneakers"],...looks.map(look=>[look.shoes,look.name+" shoes"])]);
    for(const [color,label] of colors){
-    const selected=outfit.shoes===color&&(!uploaded||overrides.shoes);
+    const selected=outfit.shoes===color&&!outfit.shoeStyle&&(!uploaded||overrides.shoes);
     card(picker,"shoes",label,color,!!selected,()=>{
      if(selected)return;
-     draft.outfit={...outfit,shoes:color,native:false};
+     draft.outfit={...outfit,shoes:color,native:false};delete draft.outfit.shoeStyle;
      if(uploaded)draft.outfit.scanOverrides={...overrides,shoes:true};
      changed();
     });
