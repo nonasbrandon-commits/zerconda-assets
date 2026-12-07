@@ -4,7 +4,7 @@
 // fits every preset.
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-seam";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-sides";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -151,7 +151,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-seam", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-sides", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -214,9 +214,10 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   vec3 head = texture2D(zmScalpMask, vMapUv).rgb;
   // soft shadow under the brow hairs so they read as one brow
   diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .5 + diffuseColor.rgb * .25, head.g * .8);
-  float cover = mix(head.r, texture2D(zmFadeMask, vMapUv).r, zmFade);
+  vec3 fadeMask = texture2D(zmFadeMask, vMapUv).rgb;
+  float cover = zmFade < .5 ? head.r : zmFade < 1.5 ? fadeMask.r : fadeMask.g;
   float scalp = clamp(cover * zmScalp * (.8 + .2 * hair), 0.0, .96);
-  diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .6, scalp);
+  diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .45, scalp);
  }
 #endif`);
  };
@@ -337,7 +338,8 @@ export const SHARED_HAIR_STYLES = [
 const PAINTED_HAIR = {buzz: .93, shaved: .3, coils: .97, curls: .9, original: .92, crop: .92};
 // Short back and sides: the paint under the cut fades toward the ears and nape,
 // so the cut's edge sits on hair, not on bare skin.
-const FADED = new Set(["coils", "curls", "original", "crop"]);
+// 1 = full fade (the curly top), 2 = back and sides only under the cut meshes
+const FADED = {coils: 1, curls: 2, original: 2, crop: 2};
 const PAINT_ONLY = new Set(["buzz", "shaved"]);
 
 /** Buzz cut / shaved: hide the cut meshes and paint the scalp. */
@@ -345,7 +347,7 @@ export function applySharedAvatarHair(root, hair = {}) {
  if (!root?.getObjectByName("zm_strands_wild_eyebrow")) return false;
  const amount = PAINTED_HAIR[hair.style] ?? 0;
  const color = hair.color || "#1b1410";
- root.userData.zmHair = {amount, color, fade: FADED.has(hair.style) ? 1 : 0};
+ root.userData.zmHair = {amount, color, fade: FADED[hair.style] ?? 0};
  root.traverse(mesh => {
   if (PAINT_ONLY.has(hair.style) && mesh.isMesh && mesh.name.startsWith("option742_hair_")) mesh.visible = false;
   // soften the cut-out edge of the hair cards (alpha to coverage on MSAA)
