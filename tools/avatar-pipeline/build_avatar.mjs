@@ -5,12 +5,12 @@
 // through the same morphs, so clothes fit every preset.
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {MeshoptDecoder, MeshoptEncoder} from 'meshoptimizer';
-import {prune, dedup, dequantize, sparse, quantize, meshopt} from '@gltf-transform/functions';
+import {MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier} from 'meshoptimizer';
+import {prune, dedup, dequantize, sparse, quantize, meshopt, weld, simplify} from '@gltf-transform/functions';
 import * as THREE from 'three';
 import fs from 'fs';
 
-await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder});
 const [templatePath, basePath, outPath] = process.argv.slice(2, 5);
@@ -305,6 +305,118 @@ for (const mesh of A.getRoot().listMeshes()) {
       }
       zone.setArray(z); console.log('shoe zone vertices', inside);
     }
+  }
+}
+
+// --- crew-neck tee ("T-SHIRT 3D Model Free", Mohammad Rajabloo, CC BY 4.0) ---
+// Simplified, scaled to the base body, settled onto the skin, then rigged and
+// given the body's morphs like every other garment.
+{
+  const teePath = process.argv[7], cottonPath = process.argv[8];
+  const teeNode0 = A.getRoot().listNodes().find(nd => nd.getName() === 'option742_top_tee');
+  if (teePath && fs.existsSync(teePath) && teeNode0) {
+    const T = await io.read(teePath);
+    // Merge the scan's chunks, weld its sewn panel seams, then simplify.
+    const raw = [], rawI = [];
+    for (const nd of T.getRoot().listNodes()) {
+      const m = nd.getMesh(); if (!m) continue;
+      const Wm = new THREE.Matrix4().fromArray(nd.getWorldMatrix()), e = [], v = new THREE.Vector3();
+      for (const p of m.listPrimitives()) {
+        const base = raw.length / 3, pos = p.getAttribute('POSITION');
+        for (let i = 0; i < pos.getCount(); i++) { v.fromArray(pos.getElement(i, e)).applyMatrix4(Wm); raw.push(v.x, v.y, v.z); }
+        for (const k of p.getIndices().getArray()) rawI.push(base + k);
+      }
+    }
+    const cell = 0.0025, slot = new Map(), remap = new Int32Array(raw.length / 3), Pw = [];
+    for (let i = 0; i < raw.length / 3; i++) {
+      const k = `${Math.round(raw[i*3]/cell)},${Math.round(raw[i*3+1]/cell)},${Math.round(raw[i*3+2]/cell)}`;
+      let s2 = slot.get(k); if (s2 === undefined) { s2 = Pw.length / 3; slot.set(k, s2); Pw.push(raw[i*3], raw[i*3+1], raw[i*3+2]); }
+      remap[i] = s2;
+    }
+    const Iw = [];
+    for (let t = 0; t < rawI.length; t += 3) { const a = remap[rawI[t]], b = remap[rawI[t+1]], c = remap[rawI[t+2]]; if (a !== b && b !== c && a !== c) Iw.push(a, b, c); }
+    const [simple] = MeshoptSimplifier.simplify(new Uint32Array(Iw), new Float32Array(Pw), 3, 3 * 20000, 0.01, ['LockBorder']);
+    const used = new Map(), P = [], UV = [], I = [];
+    for (const k of simple) { let v2 = used.get(k); if (v2 === undefined) { v2 = P.length / 3; used.set(k, v2); P.push(Pw[k*3], Pw[k*3+1], Pw[k*3+2]); UV.push(Pw[k*3] * 2, Pw[k*3+1] * 2); } I.push(v2); }
+    console.log('tee weld', raw.length / 3, '->', Pw.length / 3, 'simplified tris', I.length / 3);
+    const count = P.length / 3;
+    // tee landmarks
+    let tmin = [Infinity, Infinity, Infinity], tmax = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) { tmin[c] = Math.min(tmin[c], P[i*3+c]); tmax[c] = Math.max(tmax[c], P[i*3+c]); }
+    const tH = tmax[1] - tmin[1], band = tmin[1] + tH * 0.4;
+    let tW = 0, tz0 = Infinity, tz1 = -Infinity;
+    for (let i = 0; i < count; i++) if (Math.abs(P[i*3+1] - band) < tH * 0.03) { tW = Math.max(tW, Math.abs(P[i*3])); tz0 = Math.min(tz0, P[i*3+2]); tz1 = Math.max(tz1, P[i*3+2]); }
+    // body landmarks (B space): chest band without the arms
+    const neckY = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_Neck')).y;
+    const thighY = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_L_Thigh')).y;
+    const topY = neckY - 0.012, hemY = thighY - 0.05;
+    const chestY = hemY + (topY - hemY) * 0.4;
+    let bW = 0, bz0 = Infinity, bz1 = -Infinity;
+    for (let i = 0; i < n; i++) { const x = bPosA[i*3], y = bPosA[i*3+1], z = bPosA[i*3+2]; if (Math.abs(y - chestY) < 0.02 && Math.abs(x) < 0.2) { bW = Math.max(bW, Math.abs(x)); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); } }
+    const sx = (bW + 0.03) / tW, sy = (topY - hemY) / tH, sz = ((bz1 - bz0) / 2 + 0.03) / ((tz1 - tz0) / 2);
+    const cz = (bz0 + bz1) / 2, tcz = (tz0 + tz1) / 2;
+    for (let i = 0; i < count; i++) { P[i*3] *= sx; P[i*3+1] = hemY + (P[i*3+1] - tmin[1]) * sy; P[i*3+2] = cz + (P[i*3+2] - tcz) * sz; }
+    console.log('tee', count, 'verts; scale', sx.toFixed(3), sy.toFixed(3), sz.toFixed(3));
+    // body normals
+    const bIdx = pa.getIndices().getArray(), bN = new Float32Array(n * 3);
+    { const q = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), f = new THREE.Vector3();
+      for (let t = 0; t < bIdx.length; t += 3) { const [a, b, c] = [bIdx[t], bIdx[t+1], bIdx[t+2]]; q.fromArray(bPosA, a*3); e1.fromArray(bPosA, b*3).sub(q); e2.fromArray(bPosA, c*3).sub(q); f.crossVectors(e1, e2); for (const v of [a, b, c]) for (let x = 0; x < 3; x++) bN[v*3+x] += f.getComponent(x); }
+      for (let v = 0; v < n; v++) q.fromArray(bN, v*3).normalize().toArray(bN, v*3); }
+    const bc = 0.025, grid = new Map();
+    for (let i = 0; i < n; i++) { if (bPosA[i*3+1] < hemY - 0.15) continue; const k = key(Math.floor(bPosA[i*3]/bc), Math.floor(bPosA[i*3+1]/bc), Math.floor(bPosA[i*3+2]/bc)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i); }
+    const nearestK = (x, y, z, k) => { const cx = Math.floor(x/bc), cy = Math.floor(y/bc), cz2 = Math.floor(z/bc), found = [];
+      for (let r = 1; r <= 4 && found.length < k; r++) { found.length = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++) for (const b of grid.get(key(cx+i, cy+j, cz2+l)) ?? []) { const dx = bPosA[b*3]-x, dy = bPosA[b*3+1]-y, dz = bPosA[b*3+2]-z; found.push([dx*dx+dy*dy+dz*dz, b]); } }
+      return found.sort((a, b) => a[0] - b[0]).slice(0, k); };
+    // neighbours for smoothing
+    const nb = Array.from({length: count}, () => new Set());
+    for (let t = 0; t < I.length; t += 3) for (let a = 0; a < 3; a++) { nb[I[t+a]].add(I[t+(a+1)%3]); nb[I[t+a]].add(I[t+(a+2)%3]); }
+    // settle onto the body: keep 5 mm off the skin, draw loose cloth in (looser at the hem and sleeves)
+    for (let pass = 0; pass < 4; pass++) {
+      const D = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const x = P[i*3], y = P[i*3+1], z = P[i*3+2], near = nearestK(x, y, z, 5); if (!near.length) continue;
+        let sx2 = 0, sy2 = 0, sz2 = 0, nx = 0, ny = 0, nz = 0;
+        for (const [, b] of near) { sx2 += bPosA[b*3]; sy2 += bPosA[b*3+1]; sz2 += bPosA[b*3+2]; nx += bN[b*3]; ny += bN[b*3+1]; nz += bN[b*3+2]; }
+        const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+        const d = (x - sx2 / near.length) * nx + (y - sy2 / near.length) * ny + (z - sz2 / near.length) * nz;
+        const hem = Math.max(0, Math.min(1, (hemY + 0.12 - y) / 0.12));
+        const loose = 0.022 + 0.018 * hem;
+        let move = 0;
+        const snug = 0.005 + 0.011 * hem;  // clear the jeans waistband at the hem
+        if (d < snug) move = snug - d; else if (d > loose) move = -(d - loose) * 0.5;
+        D[i*3] = nx * move; D[i*3+1] = ny * move; D[i*3+2] = nz * move;
+      }
+      for (let it = 0; it < 6; it++) { const S = new Float32Array(D); for (let i = 0; i < count; i++) { if (!nb[i].size) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += D[j*3]; a1 += D[j*3+1]; a2 += D[j*3+2]; } const k = nb[i].size; S[i*3] = D[i*3]*.5 + a0/k*.5; S[i*3+1] = D[i*3+1]*.5 + a1/k*.5; S[i*3+2] = D[i*3+2]*.5 + a2/k*.5; } D.set(S); }
+      for (let i = 0; i < count * 3; i++) P[i] += D[i];
+    }
+    // final hard push so nothing sits inside the skin
+    for (let i = 0; i < count; i++) { const near = nearestK(P[i*3], P[i*3+1], P[i*3+2], 3); if (!near.length) continue; const b = near[0][1];
+      const d = (P[i*3]-bPosA[b*3])*bN[b*3] + (P[i*3+1]-bPosA[b*3+1])*bN[b*3+1] + (P[i*3+2]-bPosA[b*3+2])*bN[b*3+2];
+      if (d < 0.004) for (let c = 0; c < 3; c++) P[i*3+c] += bN[b*3+c] * (0.004 - d); }
+    // rig + morphs
+    const Jt = new Uint16Array(count * 4), Wt = new Float32Array(count * 4), deltas = morphs.map(() => new Float32Array(count * 3));
+    for (let v = 0; v < count; v++) {
+      const near = nearestK(P[v*3], P[v*3+1], P[v*3+2], 6), acc4 = new Map(); let tot = 0;
+      for (const [d, b] of near) { const w = 1 / (d + 1e-6); tot += w; for (let c = 0; c < 4; c++) if (newW[b*4+c]) acc4.set(newJ[b*4+c], (acc4.get(newJ[b*4+c]) ?? 0) + newW[b*4+c] * w);
+        morphs.forEach((m, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] += m[b*3+c] * w; }); }
+      if (tot) morphs.forEach((m, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] /= tot; });
+      const top = [...acc4].sort((a, b) => b[1] - a[1]).slice(0, 4), sw = top.reduce((a, e) => a + e[1], 0) || 1;
+      top.forEach(([jn, w], c) => { Jt[v*4+c] = jn; Wt[v*4+c] = w / sw; });
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+    const tex = A.createTexture('Cotton').setImage(fs.readFileSync(cottonPath)).setMimeType('image/jpeg').setURI('cotton.jpg');
+    const mat = A.createMaterial('Crew tee').setBaseColorTexture(tex).setRoughnessFactor(0.9).setMetallicFactor(0).setDoubleSided(true);
+    const prim = A.createPrimitive().setMaterial(mat)
+      .setAttribute('POSITION', acc('VEC3', new Float32Array(P)))
+      .setAttribute('NORMAL', acc('VEC3', new Float32Array(geo.getAttribute('normal').array)))
+      .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UV)))
+      .setAttribute('JOINTS_0', acc('VEC4', Jt)).setAttribute('WEIGHTS_0', acc('VEC4', Wt))
+      .setIndices(acc('SCALAR', new Uint32Array(I)));
+    deltas.forEach((d, k) => prim.addTarget(A.createPrimitiveTarget(morphNames[k]).setAttribute('POSITION', acc('VEC3', d))));
+    const mesh = A.createMesh('option742_top_crew').addPrimitive(prim).setWeights(new Array(morphs.length).fill(0)).setExtras({targetNames: morphNames});
+    const node = A.createNode('option742_top_crew').setMesh(mesh).setSkin(teeNode0.getSkin());
+    (teeNode0.getParentNode() ?? A.getRoot().listScenes()[0]).addChild(node);
+    console.log('crew tee', count, 'verts', I.length / 3, 'tris');
   }
 }
 

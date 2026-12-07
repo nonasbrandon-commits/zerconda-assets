@@ -1,5 +1,5 @@
 import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-objectives";
-import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults} from "./avatar-presets.js?v=20261207-relaxed";
+import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults} from "./avatar-presets.js?v=20261207-crew";
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
@@ -12,7 +12,7 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-relaxed";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-crew";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
@@ -27,9 +27,9 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-relaxed";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-relaxed";
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-relaxed";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-crew";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-crew";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-crew";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";
@@ -4622,7 +4622,8 @@ function tintOptionThreeMaterial(material,color,gain=1){
  else if(material.userData.optionThreeDefault)material.color.fromArray(material.userData.optionThreeDefault);
 }
 function setOptionThreeOutfit(root,outfit,modelId){
- const top=outfit.tee===false?"long":"tee";
+ // The crew-neck tee only exists on the shared-body avatar file.
+ const top=outfit.tee===false?"long":outfit.topStyle==="crew"&&root.getObjectByName("option742_top_crew")?"crew":"tee";
  const bottom=outfit.shorts?"shorts":"jeans";
  const mask=modularProfileBodyMask(outfit,modelId);
  root.traverse(mesh=>{
@@ -8140,7 +8141,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   if(type==="shorts")return YO("bottoms",safe,accent).replace("4 45-18 2-3-27-3 27-18-2","4 29-18 2-3-13-3 13-18-2");
   return YO(type,safe,/^#[a-f\d]{6}$/i.test(accent)?accent:"#e4e6e1");
  }
- function chooseStarter(part,value,tone){
+ function chooseStarter(part,value,tone,style){
   const outfit=draft.outfit;
   const base=starter();
   const isTop=part==="tee";
@@ -8151,6 +8152,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   // The supplied garment supplies its own texture. Keep the original skin and shoes below it.
   const keepNativeTextures=!value&&!uploaded&&outfit.native===true;
   const next={...base,...outfit,native:keepNativeTextures,[part]:value,[color]:tone||base[color]};
+  if(isTop){if(style)next.topStyle=style;else delete next.topStyle;}
   if(isBasic||uploaded)Object.assign(next,{id:base.id,name:base.name});
   if(value)delete next[assetKey];
   else next[assetKey]=isTop?"long-sleeve":"denim";
@@ -8216,7 +8218,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    }
    if(topGroup==="All")original("top","Original top",base.shirt);
    const basicTop=isBasic&&(!uploaded||overrides.top);
-   if(["All","Shirts"].includes(topGroup))card(picker,"tops","Short-sleeve shirt",base.shirt,!!basicTop&&outfit.tee!==false,()=>chooseStarter("tee",true));
+   if(["All","Shirts"].includes(topGroup))card(picker,"tops","Short-sleeve shirt",base.shirt,!!basicTop&&outfit.tee!==false&&outfit.topStyle!=="crew",()=>chooseStarter("tee",true));
+   if(["All","Shirts"].includes(topGroup)&&isSharedAvatar(draft.model))card(picker,"tops","White T-shirt","#f4f4f2",!!basicTop&&outfit.tee!==false&&outfit.topStyle==="crew",()=>chooseStarter("tee",true,"#f4f4f2","crew"));
    if(["All","Shirts"].includes(topGroup))card(picker,"tops","Long-sleeve shirt",base.shirt,hasLongSleeveShirt(outfit),()=>chooseStarter("tee",false));
    showLooks("tops",looks.filter(item=>topGroup==="All"||classify(item)===topGroup),item=>item.shirt);
   }else if(category==="bottoms"){
@@ -8350,6 +8353,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
  function requestRender(){
   if(renderer&&!closed&&!frame)frame=requestAnimationFrame(draw);
  }
+ // Shared-avatar skins load after the model is shown; draw again when they arrive.
+ addEventListener("zerconda-avatar-texture",()=>requestRender());
  function size(){
   const width=stage.clientWidth,height=stage.clientHeight;
   if(!renderer||!camera||!width||!height)return;

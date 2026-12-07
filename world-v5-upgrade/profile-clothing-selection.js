@@ -1,4 +1,4 @@
-import {avatarBaseModel} from "./avatar-presets.js?v=20261207-relaxed";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261207-crew";
 export const hasOliveShirt = outfit => outfit?.tee === false && outfit.topAsset === "olive";
 export const hasLongSleeveShirt = outfit =>
  outfit?.tee === false && (outfit.topAsset === "long-sleeve" || outfit.topAsset === "olive");
@@ -36,6 +36,14 @@ export const denimPantsCredit = {
  source: "https://sketchfab.com/3d-models/jeans-denim-pants-8825d68eae214fa58a34742e5bfa0ab3",
  credit: {...license,author:"Obridje"},
  adaptation: " · fitted and rigged for Zerconda",
+};
+
+// The crew-neck white T-shirt on the shared-body avatars.
+export const crewTeeCredit = {
+ label: "T-SHIRT 3D Model Free",
+ source: "https://sketchfab.com/3d-models/t-shirt-3d-model-free-408000a9975a4c34866b42dfaca4fa75",
+ credit: {...license,author:"Mohammad Rajabloo"},
+ adaptation: " · simplified, fitted and rigged to the Zerconda shared body",
 };
 
 export const riggedHandsCredit = {
