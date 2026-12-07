@@ -29,6 +29,26 @@ export const SHARED_SKINS = {
  slavicOld: {map: "male-slavic-old.webp", tone: "#ffffff", credit: "jartur69"},
 };
 
+// Face shapes: each preset gets its own combination of face sliders so the
+// fifteen read as different people, not one face with different skins.
+const FACES = {
+ "zm-01": {cheekbones_high: .6, brow_ridge_low: .4, nose_width_high: .4, lips_high: .3, head_width_high: .3},
+ "zm-02": {head_round_low: .5, nose_length_high: .4, nose_bridge_high: .3, eye_spacing_low: .3, mouth_width_low: .3, jaw_width_high: .2},
+ "zm-03": {cheekbones_high: .5, nose_bridge_low: .5, eye_height_high: .3, jaw_width_low: .4, chin_height_low: .3, forehead_high: .3},
+ "zm-04": {head_round_high: .5, nose_width_high: .3, nostrils_high: .4, chin_width_high: .5, cheek_volume_high: .5, eye_size_low: .3},
+ "zm-05": {head_width_high: .4, chin_forward_low: .3, nose_width_high: .5, lips_high: .5, cheekbones_low: .3},
+ "zm-06": {head_round_low: .6, chin_height_high: .4, nose_tip_high: .4, eye_size_high: .3, ears_high: .4, cheek_volume_low: .5},
+ "zm-07": {jaw_width_high: .6, chin_forward_high: .4, nose_length_high: .3, eye_spacing_high: .3, brow_ridge_low: .5, forehead_low: .3},
+ "zm-08": {nose_length_high: .5, nose_width_high: .3, chin_height_low: .4, ears_high: .5, eye_size_low: .4, mouth_width_high: .3},
+ "zm-09": {nose_bridge_high: .6, nose_tip_low: .3, cheekbones_high: .4, eye_size_high: .3, jaw_width_low: .3, lips_high: .3},
+ "zm-10": {head_round_low: .4, cheekbones_high: .7, chin_forward_high: .3, nose_width_high: .3, eye_spacing_high: .2, forehead_high: .4},
+ "zm-11": {head_width_high: .3, nose_bridge_high: .4, mouth_width_high: .4, chin_width_high: .4, cheek_volume_high: .3, brow_ridge_low: .3},
+ "zm-12": {jaw_width_high: .5, chin_height_high: .3, eye_height_low: .3, nose_bridge_low: .3, mouth_width_low: .3, head_round_high: .3},
+ "zm-13": {nose_width_high: .4, nose_tip_low: .4, brow_ridge_low: .6, head_width_high: .4, eye_size_low: .3, chin_forward_low: .3},
+ "zm-14": {jaw_width_high: .8, chin_width_high: .6, cheekbones_high: .5, brow_ridge_low: .4, nose_width_high: .3, neck_thickness_high: .5},
+ "zm-15": {head_round_low: .3, eye_size_high: .4, nose_length_low: .4, lips_low: .3, chin_height_high: .3, ears_low: .3},
+};
+
 // Skin and eye values come from the profile's swatch palettes.
 const preset = (id, label, morphs, look) => ({id, label, morphs, ...look});
 export const MALE_PRESETS = [
@@ -47,7 +67,7 @@ export const MALE_PRESETS = [
  preset("zm-13", "Frank", {heritage_european: 1, build_heavy: 1, body_fat: .8, belly_high: .15, age_old: .5, nose_width_high: .4, cheek_volume_high: .4}, {skinMap: "slavicMiddleage", skin: "#e0b89e", eyes: "#526f8b", hair: "crop", hairColor: "#3a2c22", facialHair: "thick-beard"}),
  preset("zm-14", "Malik", {heritage_african: .8, muscle_high: 1, shoulders_high: .4, arm_upper_shape: 1, arm_lower_shape: 1}, {skinMap: "africanMiddleage", skin: "#784a32", eyes: "#58402e", hair: "crop", hairColor: "#0c0b0a", facialHair: "full"}),
  preset("zm-15", "Noah", {heritage_european: .6, heritage_asian: .3, build_thin: .3, eye_spacing_high: .2}, {skinMap: "freckles", tint: "#f6eadf", skin: "#e0b89e", eyes: "#657348", hair: "original", hairColor: "#6b4a2c", facialHair: "none"}),
-].map((entry, index) => ({...entry, option: `Male Option ${index + 1}`}));
+].map((entry, index) => ({...entry, morphs: {...FACES[entry.id], ...entry.morphs}, option: `Male Option ${index + 1}`}));
 
 const byId = new Map(MALE_PRESETS.map(entry => [entry.id, entry]));
 export const isSharedAvatar = id => byId.has(id);
