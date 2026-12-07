@@ -1,5 +1,5 @@
 import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-objectives";
-import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults,applySharedAvatarHair,SHARED_HAIR_STYLES} from "./avatar-presets.js?v=20261207-faces";
+import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults,applySharedAvatarHair,SHARED_HAIR_STYLES} from "./avatar-presets.js?v=20261207-curls";
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
@@ -12,7 +12,7 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-faces";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-curls";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
@@ -27,9 +27,9 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-faces";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-faces";
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-faces";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-curls";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-curls";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-curls";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";
@@ -4652,7 +4652,7 @@ function setOptionThreeOutfit(root,outfit,modelId){
 }
 function setOptionThreeHair(root,hair){
  // The fitted crew cut is the starter. The barber can unlock the textured crop and curls.
- const style=hair.style==="crop"?"original":hair.style==="curls"?"curls":"crop";
+ const style=hair.style==="crop"?"original":hair.style==="curls"?"curls":hair.style==="coils"&&root.getObjectByName("option742_hair_coils")?"coils":"crop";
  root.traverse(mesh=>{
   if(!mesh.isSkinnedMesh||!mesh.name.startsWith("option742_hair_"))return;
   const hasScan=root.getObjectByName("FittedScanHead")||root.getObjectByName("FittedScanHead001")||root.userData.fittedScan;
@@ -7878,7 +7878,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
 .profile-locked{margin:0;padding:14px;color:#bcd3df;font-size:13px;grid-column:1/-1}
 #z-player-panel.profile-studio .profile-color-row button[hidden],#z-player-panel.profile-studio .profile-scan-credit[hidden]{display:none!important}
 #z-player-panel.profile-studio .profile-color-row button{display:flex;align-items:center;justify-content:center;gap:4px}
-#z-player-panel.profile-studio .profile-hair-colors button:not(.profile-original-swatch){max-width:32px}
+#z-player-panel.profile-studio .profile-hair-colors button:not(.profile-original-swatch){flex:0 0 22px;width:22px;max-width:22px;min-width:22px}
 #z-player-panel.profile-studio .profile-color-row .profile-original-swatch{--swatch:#244254;width:auto;min-width:64px;padding:0 4px;font-size:10px;color:#e2f0f6}
 #z-player-panel.profile-studio .profile-appearance-choice[aria-pressed=true]{outline:2px solid #8af3ff;outline-offset:1px}
 .profile-selected-mark{display:none}
