@@ -147,7 +147,8 @@ function relaxedSharedArms(root,arms,forward,lateral) {
   // soft elbows: the wrist sits a little short of full reach
   const wristHeight=upper.y-length*.955;
   const hips=hipHalfWidth(root,lateral,wristHeight);
-  const outward=(hips?.[side]??Math.abs(upper.clone().sub(centre).dot(lateral))*.78)+.048;
+  // clear the trousers too: hips plus the cloth and the curled thumb
+  const outward=(hips?.[side]??Math.abs(upper.clone().sub(centre).dot(lateral))*.78)+.082;
   const target=centre.clone().addScaledVector(lateral,sign*outward)
    .addScaledVector(forward,upper.clone().sub(centre).dot(forward)+.018);
   target.y=wristHeight;
@@ -163,7 +164,7 @@ function relaxHand(arm,forward,lateral) {
  // palms toward the thighs, turned a little to the front
  neutralPalm(arm,forward,lateral.clone().multiplyScalar(.28));
  const forearm=wrist.getWorldPosition(new Vector3()).sub(elbow.getWorldPosition(new Vector3())).normalize();
- const curl=[.18,.42,.50,.56,.62];
+ const curl=[.08,.36,.44,.50,.56];
  ["thumb","index","middle","ring","pinky"].forEach((name,k)=>{
   let bone=digits[name];
   for(let joint=0;bone&&joint<3;joint++){

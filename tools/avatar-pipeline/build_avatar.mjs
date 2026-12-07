@@ -222,7 +222,7 @@ for (const mesh of A.getRoot().listMeshes()) {
       // smooth widths and centre lines along the foot
       const sm = k => sections.map((sc, i) => { let a = 0, c = 0; for (let d = -2; d <= 2; d++) { const o = sections[i + d]; if (o) { a += o[k]; c++; } } return a / c; });
       const xmin = sm('xmin'), xmax = sm('xmax'), ymax = sm('ymax');
-      const end = t => { const a = Math.max(0, (t - 0.80) / 0.20), b = Math.max(0, (0.08 - t) / 0.08); return Math.sqrt(Math.max(0.30, 1 - Math.pow(a, 2.4))) * Math.sqrt(Math.max(0.36, 1 - b * b)); };
+      const end = t => { const a = Math.max(0, (t - 0.84) / 0.16), b = Math.max(0, (0.07 - t) / 0.07); return Math.sqrt(Math.max(0.42, 1 - Math.pow(a, 2.2))) * Math.sqrt(Math.max(0.5, 1 - b * b)); };
       const loft = (shape) => {
         const base = P.length / 3;
         for (let s = 0; s < N; s++) {
@@ -232,7 +232,7 @@ for (const mesh of A.getRoot().listMeshes()) {
           for (let r = 0; r <= R; r++) {
             const ang = r / R * Math.PI * 2;              // 0 = bottom centre, PI = top centre
             const cs = -Math.cos(ang), sn = Math.sin(ang);
-            const ex = 3.2, px = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / ex), py = Math.sign(cs) * Math.pow(Math.abs(cs), 2 / ex);
+            const ex = shape.ex ?? 3.2, px = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / ex), py = Math.sign(cs) * Math.pow(Math.abs(cs), 2 / ex);
             P.push(cx + px * hw * sideSign, y0 + (py * 0.5 + 0.5) * (top - y0), sc.z);
             UV.push(shape.u0 + shape.du * (r / R), t);
           }
@@ -245,17 +245,17 @@ for (const mesh of A.getRoot().listMeshes()) {
         for (const s of [0, N - 1]) {
           const c = P.length / 3, ring = base + s * (R + 1);
           let mx = 0, my = 0, mz = 0; for (let r = 0; r < R; r++) { mx += P[(ring + r)*3]; my += P[(ring + r)*3+1]; mz += P[(ring + r)*3+2]; }
-          P.push(mx / R, my / R + (s ? 0.004 : 0), mz / R + (s ? 0.0015 : -0.002)); UV.push(shape.u0 + shape.du * 0.5, s ? 1 : 0);
+          P.push(mx / R, my / R + (s && shape.u0 === 0 ? 0.004 : 0), mz / R + (s ? 0.0015 : -0.002)); UV.push(shape.u0 + shape.du * 0.5, s ? 1 : 0);
           for (let r = 0; r < R; r++) { const flip = (s === 0) !== (sideSign < 0); flip ? I.push(c, ring + r + 1, ring + r) : I.push(c, ring + r, ring + r + 1); }
         }
       };
       const upper = (s, t) => {
-        const collar = t < 0.40 ? 0.074 : 0.074 + Math.min(1, (t - 0.40) / 0.08) * 0.014;
-        return {half: (xmax[s] - xmin[s]) / 2 + 0.008, y0: 0.003, y1: Math.min(ymax[s] + 0.008, collar)};
+        const collar = t < 0.40 ? 0.080 : 0.080 + Math.min(1, (t - 0.40) / 0.08) * 0.012;
+        return {half: (xmax[s] - xmin[s]) / 2 + 0.009, y0: 0.018, y1: Math.max(0.05, Math.min(ymax[s] + 0.009, collar))};
       };
-      upper.u0 = 0; upper.du = 0.75;
-      const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.0115, y0: -0.004, y1: 0.016 + 0.009 * Math.max(0, 1 - t * 1.6)});
-      sole.u0 = 0.75; sole.du = 0.25;
+      upper.u0 = 0; upper.du = 0.75; upper.ex = 3.0;
+      const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.0145, y0: -0.004, y1: 0.030 + 0.004 * Math.max(0, 1 - t * 1.6)});  // chunky platform cupsole
+      sole.u0 = 0.75; sole.du = 0.25; sole.ex = 9;
       loft(upper); loft(sole);
     }
     const count = P.length / 3;
@@ -420,6 +420,108 @@ for (const mesh of A.getRoot().listMeshes()) {
   }
 }
 
+// --- cargo shorts (from the project's own reference hero scan, hero-rigged-v181) ---
+// The white cargo shorts are cut out of the hero's surface by texture colour,
+// mapped onto the base body, settled off the skin and rigged like the tee.
+{
+  const heroPath = process.argv[9];
+  const shortsNode0 = A.getRoot().listNodes().find(nd => nd.getName() === 'option742_bottom_shorts');
+  if (heroPath && fs.existsSync(heroPath) && shortsNode0) {
+    const sharp = (await import('sharp')).default;
+    const Hd = await io.read(heroPath); await Hd.transform(dequantize());
+    const hn = Hd.getRoot().listNodes().find(nd => nd.getMesh() && nd.getSkin()), hs = hn.getSkin();
+    const Q = new THREE.Matrix4().fromArray(hs.listJoints()[0].getWorldMatrix()).multiply(new THREE.Matrix4().fromArray(hs.getInverseBindMatrices().getElement(0, [])));
+    const hp = hn.getMesh().listPrimitives()[0], hmat = hp.getMaterial();
+    const baseImg = hmat.getBaseColorTexture().getImage(), normImg = hmat.getNormalTexture()?.getImage();
+    const {data: px, info} = await sharp(Buffer.from(baseImg)).removeAlpha().raw().toBuffer({resolveWithObject: true});
+    const texel = (u, v) => { const x = Math.min(info.width - 1, Math.max(0, Math.floor(u * info.width))), y = Math.min(info.height - 1, Math.max(0, Math.floor(v * info.height))); const o = (y * info.width + x) * 3; return [px[o], px[o+1], px[o+2]]; };
+    const HP = hp.getAttribute('POSITION'), HUV = hp.getAttribute('TEXCOORD_0'), HI = hp.getIndices().getArray();
+    const hpos = [], huv = [], e = [], v = new THREE.Vector3();
+    for (let i = 0; i < HP.getCount(); i++) { v.fromArray(HP.getElement(i, e)).applyMatrix4(Q); hpos.push(v.x, v.y, v.z); huv.push(...HUV.getElement(i, [])); }
+    const heroJ = Object.fromEntries(hs.listJoints().map(j => [j.getName(), j.getWorldTranslation()]));
+    const keep = [];
+    for (let t = 0; t < HI.length; t += 3) {
+      const [a, b, c] = [HI[t], HI[t+1], HI[t+2]];
+      const y = (hpos[a*3+1] + hpos[b*3+1] + hpos[c*3+1]) / 3;
+      if (y < 0.40 || y > 1.06) continue;
+      const u = (huv[a*2] + huv[b*2] + huv[c*2]) / 3, w = (huv[a*2+1] + huv[b*2+1] + huv[c*2+1]) / 3;
+      const [r, g, bl] = texel(u, w), bright = (r + g + bl) / 3;
+      if (r - bl < 38 && bright > 95) keep.push(a, b, c);
+    }
+    // compact
+    const map = new Map(), P = [], UV = [], I = [];
+    for (const k of keep) { let n2 = map.get(k); if (n2 === undefined) { n2 = P.length / 3; map.set(k, n2); P.push(hpos[k*3], hpos[k*3+1], hpos[k*3+2]); UV.push(huv[k*2], huv[k*2+1]); } I.push(n2); }
+    const count = P.length / 3;
+    // map hero -> base body: heights piecewise by thigh and knee, widths by hips
+    const bThigh = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_L_Thigh')), bKnee = new THREE.Vector3().setFromMatrixPosition(worldB.get('Bip01_L_Calf'));
+    const hThigh = heroJ['Bip01_L_Thigh'], hKnee = heroJ['Bip01_L_Calf'];
+    const mapY = y => y >= hThigh[1] ? bThigh.y + (y - hThigh[1]) * (bThigh.y - bKnee.y) / (hThigh[1] - hKnee[1]) : bKnee.y + (y - hKnee[1]) * (bThigh.y - bKnee.y) / (hThigh[1] - hKnee[1]);
+    const hipBand = (pos, y0, xs) => { let w = 0, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < pos.length / 3; i++) if (Math.abs(pos[i*3+1] - y0) < 0.02 && Math.abs(pos[i*3]) < xs) { w = Math.max(w, Math.abs(pos[i*3])); z0 = Math.min(z0, pos[i*3+2]); z1 = Math.max(z1, pos[i*3+2]); } return [w, z0, z1]; };
+    const [hw, hz0, hz1] = hipBand(hpos, hThigh[1], 0.3), [bw, bz0, bz1] = hipBand(bPosA, bThigh.y, 0.3);
+    const sx = bw / hw, sz = (bz1 - bz0) / (hz1 - hz0), hcz = (hz0 + hz1) / 2, bcz = (bz0 + bz1) / 2;
+    for (let i = 0; i < count; i++) { P[i*3] *= sx; P[i*3+1] = mapY(P[i*3+1]); P[i*3+2] = bcz + (P[i*3+2] - hcz) * sz; }
+    console.log('cargo', count, 'verts', I.length / 3, 'tris; scale', sx.toFixed(3), sz.toFixed(3));
+    // settle and rig (same as the tee)
+    const bIdx = pa.getIndices().getArray(), bN = new Float32Array(n * 3);
+    { const q = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), f = new THREE.Vector3();
+      for (let t = 0; t < bIdx.length; t += 3) { const [a, b, c] = [bIdx[t], bIdx[t+1], bIdx[t+2]]; q.fromArray(bPosA, a*3); e1.fromArray(bPosA, b*3).sub(q); e2.fromArray(bPosA, c*3).sub(q); f.crossVectors(e1, e2); for (const vv of [a, b, c]) for (let x = 0; x < 3; x++) bN[vv*3+x] += f.getComponent(x); }
+      for (let vv = 0; vv < n; vv++) q.fromArray(bN, vv*3).normalize().toArray(bN, vv*3); }
+    const bc = 0.025, grid = new Map();
+    for (let i = 0; i < n; i++) { const y = bPosA[i*3+1]; if (y < 0.3 || y > 1.3) continue; const k = key(Math.floor(bPosA[i*3]/bc), Math.floor(y/bc), Math.floor(bPosA[i*3+2]/bc)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i); }
+    const nearestK = (x, y, z, k) => { const cx = Math.floor(x/bc), cy = Math.floor(y/bc), cz2 = Math.floor(z/bc), found = [];
+      for (let r = 1; r <= 4 && found.length < k; r++) { found.length = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++) for (const b of grid.get(key(cx+i, cy+j, cz2+l)) ?? []) { const dx = bPosA[b*3]-x, dy = bPosA[b*3+1]-y, dz = bPosA[b*3+2]-z; found.push([dx*dx+dy*dy+dz*dz, b]); } }
+      return found.sort((a, b) => a[0] - b[0]).slice(0, k); };
+    const nb = Array.from({length: count}, () => new Set());
+    for (let t = 0; t < I.length; t += 3) for (let a = 0; a < 3; a++) { nb[I[t+a]].add(I[t+(a+1)%3]); nb[I[t+a]].add(I[t+(a+2)%3]); }
+    for (let pass = 0; pass < 4; pass++) {
+      const D = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const near = nearestK(P[i*3], P[i*3+1], P[i*3+2], 5); if (!near.length) continue;
+        let sx2 = 0, sy2 = 0, sz2 = 0, nx = 0, ny = 0, nz = 0;
+        for (const [, b] of near) { sx2 += bPosA[b*3]; sy2 += bPosA[b*3+1]; sz2 += bPosA[b*3+2]; nx += bN[b*3]; ny += bN[b*3+1]; nz += bN[b*3+2]; }
+        const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+        const d = (P[i*3] - sx2 / near.length) * nx + (P[i*3+1] - sy2 / near.length) * ny + (P[i*3+2] - sz2 / near.length) * nz;
+        let move = 0; if (d < 0.009) move = 0.009 - d; else if (d > 0.045) move = -(d - 0.045) * 0.5;
+        D[i*3] = nx * move; D[i*3+1] = ny * move; D[i*3+2] = nz * move;
+      }
+      for (let it = 0; it < 4; it++) { const S = new Float32Array(D); for (let i = 0; i < count; i++) { if (!nb[i].size) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += D[j*3]; a1 += D[j*3+1]; a2 += D[j*3+2]; } const k = nb[i].size; S[i*3] = D[i*3]*.5 + a0/k*.5; S[i*3+1] = D[i*3+1]*.5 + a1/k*.5; S[i*3+2] = D[i*3+2]*.5 + a2/k*.5; } D.set(S); }
+      for (let i = 0; i < count * 3; i++) P[i] += D[i];
+    }
+    for (let i = 0; i < count; i++) { const near = nearestK(P[i*3], P[i*3+1], P[i*3+2], 3); if (!near.length) continue; const b = near[0][1];
+      const d = (P[i*3]-bPosA[b*3])*bN[b*3] + (P[i*3+1]-bPosA[b*3+1])*bN[b*3+1] + (P[i*3+2]-bPosA[b*3+2])*bN[b*3+2];
+      if (d < 0.007) for (let c = 0; c < 3; c++) P[i*3+c] += bN[b*3+c] * (0.007 - d); }
+    const Jt = new Uint16Array(count * 4), Wt = new Float32Array(count * 4), deltas = morphs.map(() => new Float32Array(count * 3));
+    for (let vv = 0; vv < count; vv++) {
+      const near = nearestK(P[vv*3], P[vv*3+1], P[vv*3+2], 6), acc4 = new Map(); let tot = 0;
+      for (const [d, b] of near) { const w = 1 / (d + 1e-6); tot += w; for (let c = 0; c < 4; c++) if (newW[b*4+c]) acc4.set(newJ[b*4+c], (acc4.get(newJ[b*4+c]) ?? 0) + newW[b*4+c] * w);
+        morphs.forEach((m, k) => { for (let c = 0; c < 3; c++) deltas[k][vv*3+c] += m[b*3+c] * w; }); }
+      if (tot) morphs.forEach((m, k) => { for (let c = 0; c < 3; c++) deltas[k][vv*3+c] /= tot; });
+      const top = [...acc4].sort((a, b) => b[1] - a[1]).slice(0, 4), sw = top.reduce((a, q) => a + q[1], 0) || 1;
+      top.forEach(([jn, w], c) => { Jt[vv*4+c] = jn; Wt[vv*4+c] = w / sw; });
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+    const jpg = async img => await sharp(Buffer.from(img)).resize(1024, 1024).jpeg({quality: 86}).toBuffer();
+    const cleanBase = async img => {
+      const {data, info: inf} = await sharp(Buffer.from(img)).removeAlpha().raw().toBuffer({resolveWithObject: true});
+      for (let o = 0; o < data.length; o += 3) if (data[o] - data[o+2] > 40 || (data[o] + data[o+1] + data[o+2]) < 150) { data[o] = 226; data[o+1] = 225; data[o+2] = 221; }
+      return await sharp(data, {raw: {width: inf.width, height: inf.height, channels: 3}}).resize(1024, 1024).jpeg({quality: 86}).toBuffer();
+    };
+    const base = A.createTexture('Cargo shorts').setImage(await cleanBase(baseImg)).setMimeType('image/jpeg').setURI('cargo.jpg');
+    const mat = A.createMaterial('Cargo shorts').setBaseColorTexture(base).setRoughnessFactor(0.88).setMetallicFactor(0).setDoubleSided(true);
+    if (normImg) mat.setNormalTexture(A.createTexture('Cargo shorts normal').setImage(await jpg(normImg)).setMimeType('image/jpeg').setURI('cargo-n.jpg'));
+    const prim = A.createPrimitive().setMaterial(mat)
+      .setAttribute('POSITION', acc('VEC3', new Float32Array(P)))
+      .setAttribute('NORMAL', acc('VEC3', new Float32Array(geo.getAttribute('normal').array)))
+      .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UV)))
+      .setAttribute('JOINTS_0', acc('VEC4', Jt)).setAttribute('WEIGHTS_0', acc('VEC4', Wt))
+      .setIndices(acc('SCALAR', new Uint32Array(I)));
+    deltas.forEach((d, k) => prim.addTarget(A.createPrimitiveTarget(morphNames[k]).setAttribute('POSITION', acc('VEC3', d))));
+    const mesh = A.createMesh('option742_bottom_cargo').addPrimitive(prim).setWeights(new Array(morphs.length).fill(0)).setExtras({targetNames: morphNames});
+    const node = A.createNode('option742_bottom_cargo').setMesh(mesh).setSkin(shortsNode0.getSkin());
+    (shortsNode0.getParentNode() ?? A.getRoot().listScenes()[0]).addChild(node);
+  }
+}
+
 // --- strand facial hair (MPFB hair-editor grooms, CC0) ---
 // Ribbons follow the body through a per-strand root vertex; the game moves
 // them with the body's morphs on the CPU instead of storing 58 morph targets.
@@ -480,7 +582,16 @@ if (strandsPath && fs.existsSync(strandsPath)) {
   const sets = {};
   for (const [name, strands] of Object.entries(grooms)) {
     const brow = /eyebrow/.test(name), scalp = /^hair_/.test(name);
-    const [planted, info] = plant(strands, brow ? 0.0003 : 0.0006, brow ? 0.0008 : scalp ? 0.0022 : 0.0015);
+    // Brows: the groom sits low on this face; raise it onto the brow ridge.
+    const source = brow ? strands.map(st => st.map(([x, y, z]) => [x, y + 0.0045, z + 0.0008])) : strands;
+    let [planted, info] = plant(source, brow ? 0.0003 : 0.0006, brow ? 0.0008 : scalp ? 0.0022 : 0.0015);
+    if (brow) {
+      // lay the hairs along the skin instead of standing off it
+      planted = planted.map(st => { const [, v] = skinDistance(...st[0]); if (v < 0) return st;
+        const nx = bNorm[v*3], ny = bNorm[v*3+1], nz = bNorm[v*3+2], r = st[0];
+        return st.map((p, i) => { if (!i) return p; const dx = p[0]-r[0], dy = p[1]-r[1], dz = p[2]-r[2], dn = (dx*nx + dy*ny + dz*nz) * 0.7; return [p[0]-nx*dn, p[1]-ny*dn, p[2]-nz*dn]; }); });
+      [planted] = plant(planted, 0.0002, 0.0006);
+    }
     sets[name] = planted; console.log('planted', name, info);
   }
   // A goatee: the chin patch and the strip under the lower lip, kept short so

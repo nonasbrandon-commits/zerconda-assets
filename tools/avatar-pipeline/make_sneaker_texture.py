@@ -19,12 +19,12 @@ img[upper&panel]*=.93
 # side overlay band, curving from the heel up to the lace line
 band_centre=.33+.12*np.clip((v-.25)/.45,0,1)
 side=(np.abs(top-band_centre)<.045)&(v>.22)&(v<.74)
-img[upper&side]=np.array([.74,.75,.76])
+img[upper&side]=np.array([.86,.86,.85])
 # collar lining where the ankle leaves the shoe
 lining=(v<.36)&(top<.20)
-img[upper&lining]=np.array([.20,.21,.23])
+img[upper&lining]=np.array([.80,.80,.80])
 collar=(v<.38)&(np.abs(top-.21)<.025)
-img[upper&collar]=np.array([.80,.80,.79])
+img[upper&collar]=np.array([.90,.90,.89])
 # tongue and laces
 tongue=(v>=.36)&(v<.80)&(top<.085)
 img[upper&tongue]=np.array([.82,.82,.83])
@@ -50,11 +50,11 @@ S=(u-.75)/.25; sole=~upper
 sv=np.abs(S-.5)   # 0 at the side top edge centre ... .5 at the bottom
 img[sole]=np.array([.93,.92,.89])
 mid=(np.abs(sv-.18)<.03)
-img[sole&mid]=np.array([.66,.66,.66])
-bottom=sv>.36
-img[sole&bottom]=np.array([.13,.13,.14])
+img[sole&mid]=np.array([.84,.84,.83])
+bottom=sv>.40
+img[sole&bottom]=np.array([.80,.80,.79])
 tread=bottom&((np.floor(v*90)%2)==0)
-img[sole&tread]=np.array([.09,.09,.10])
+img[sole&tread]=np.array([.74,.74,.73])
 img[sole]+=(grain[sole]*.04)[:,None]
 im=Image.fromarray((np.clip(img,0,1)*255).astype(np.uint8))
 im.save(out,quality=90)

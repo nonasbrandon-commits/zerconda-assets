@@ -4,7 +4,7 @@
 // fits every preset.
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-hair";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-hands";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -188,7 +188,10 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   float amount = clamp(area * (zmBeardShade + zmBeardDots * hair), 0.0, .92);
   diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .55 + diffuseColor.rgb * .18, amount);
   // short head hair: the scalp takes the hair colour under the strands
-  float scalp = clamp(texture2D(zmScalpMask, vMapUv).r * zmScalp * (.8 + .2 * hair), 0.0, .95);
+  vec3 head = texture2D(zmScalpMask, vMapUv).rgb;
+  // soft shadow under the brow hairs so they read as one brow
+  diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .5 + diffuseColor.rgb * .25, head.g * .55);
+  float scalp = clamp(head.r * zmScalp * (.8 + .2 * hair), 0.0, .95);
   diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .6, scalp);
  }
 #endif`);
@@ -202,7 +205,7 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
 // The game tints shoes by multiplying the chosen colour by 1.44. The sneaker
 // texture already has its own light and shade, so take the tint back to the
 // chosen colour and keep the rubber sole (right quarter of the texture) as is.
-function sneakerShader(material) {
+function sneakerShader(material, gain = 1.44, keepSole = true) {
  if (material.userData.zmSneaker) return;
  material.userData.zmSneaker = true;
  const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey.bind(material);
@@ -211,13 +214,13 @@ function sneakerShader(material) {
   shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#ifdef USE_MAP
  {
   vec4 texel = texture2D(map, vMapUv);
-  vec3 tint = min(diffuse / 1.44, vec3(1.0));
-  float sole = step(.75, vMapUv.x);
+  vec3 tint = min(diffuse / ${gain.toFixed(3)}, vec3(1.0));
+  float sole = ${keepSole ? "step(.75, vMapUv.x)" : "0.0"};
   diffuseColor.rgb = texel.rgb * mix(tint, vec3(1.0), sole);
  }
 #endif`);
  };
- material.customProgramCacheKey = () => previousKey() + "|zm-sneaker";
+ material.customProgramCacheKey = () => previousKey() + `|zm-tint-${gain}-${keepSole}`;
  material.needsUpdate = true;
 }
 
@@ -291,6 +294,8 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
    }
    if (material?.name === "Iris" && (eyes || entry.eyes)) material.color.set(eyes || entry.eyes);
    if (material?.name === "Sneaker") sneakerShader(material);
+   // the cargo shorts keep their own white cloth texture under the chosen colour
+   if (material?.name === "Cargo shorts") sneakerShader(material, 2, false);
   }
  });
  return true;
