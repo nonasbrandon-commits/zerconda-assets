@@ -93,9 +93,15 @@ let moved = 0;
 // Set local transforms so each A joint's world matches B's world.
 const order = [...jointsA.values()].sort((x, y) => depth(x) - depth(y));
 function depth(node) { let d = 0, p = node.getParentNode(); while (p) { d++; p = p.getParentNode(); } return d; }
+// Keep the template's joint orientations (the idle/walk/run clips were
+// authored against them) and take only the joint positions from the base rig.
+const worldA0 = new Map(order.map(j => [j.getName(), new THREE.Matrix4().fromArray(j.getWorldMatrix())]));
 for (const j of order) {
-  const wb = worldB.get(j.getName());
-  if (!wb) { console.log('no base joint for', j.getName()); continue; }
+  const wbB = worldB.get(j.getName());
+  if (!wbB) { console.log('no base joint for', j.getName()); continue; }
+  const ta = new THREE.Vector3(), qa = new THREE.Quaternion(), sa = new THREE.Vector3(), tb = new THREE.Vector3();
+  worldA0.get(j.getName()).decompose(ta, qa, sa); tb.setFromMatrixPosition(wbB);
+  const wb = new THREE.Matrix4().compose(tb, qa, sa);
   const parent = j.getParentNode();
   const pw = parent ? new THREE.Matrix4().fromArray(parent.getWorldMatrix()) : new THREE.Matrix4();
   const local = pw.clone().invert().multiply(wb);
@@ -182,6 +188,126 @@ for (const mesh of A.getRoot().listMeshes()) {
 }
 
 
+// --- sneakers (original geometry built around each foot, CC0) ---
+// A lofted upper and sole sized from the body's own foot sections; vertices
+// take skin weights and morph deltas from the nearest body vertices so the
+// shoes follow every preset's feet.
+{
+  const shoesNode = A.getRoot().listNodes().find(nd => nd.getName() === 'option742_shoes');
+  const sneakerTexture = process.argv[6];
+  if (shoesNode && sneakerTexture && fs.existsSync(sneakerTexture)) {
+    const P = [], UV = [], I = [];
+    const footJoints = new Set(['Bip01_L_Foot', 'Bip01_R_Foot', 'Bip01_L_Toe0', 'Bip01_R_Toe0'].map(nm => nameIndexA.get(nm)).filter(v => v !== undefined));
+    const R = 26, N = 34;  // profile points, sections
+    for (const sideSign of [1, -1]) {
+      // body vertices of this foot and ankle
+      const foot = [];
+      for (let i = 0; i < n; i++) {
+        const x = bPosA[i*3], y = bPosA[i*3+1], z = bPosA[i*3+2];
+        if (x * sideSign < 0.08 || y > 0.14) continue;
+        let fw = 0; for (let c = 0; c < 4; c++) if (footJoints.has(newJ[i*4+c])) fw += newW[i*4+c];
+        if (fw > 0.3 || y < 0.1) foot.push([x, y, z]);
+      }
+      const zs = foot.map(p => p[2]);
+      const zHeel = Math.min(...zs) - 0.011, zToe = Math.max(...zs) + 0.017;
+      const sections = [];
+      for (let s = 0; s < N; s++) {
+        const t = s / (N - 1), z = zHeel + (zToe - zHeel) * t;
+        let xmin = Infinity, xmax = -Infinity, ymax = 0;
+        for (const p of foot) if (Math.abs(p[2] - z) < 0.009) { xmin = Math.min(xmin, p[0]); xmax = Math.max(xmax, p[0]); ymax = Math.max(ymax, p[1]); }
+        sections.push({t, z, xmin, xmax, ymax});
+      }
+      // fill the empty end sections from their neighbours
+      for (const order of [sections, [...sections].reverse()]) { let last = null; for (const sc of order) { if (sc.xmin === Infinity) { if (last) Object.assign(sc, {xmin: last.xmin, xmax: last.xmax, ymax: last.ymax, filled: true}); } else last = sc; } }
+      // smooth widths and centre lines along the foot
+      const sm = k => sections.map((sc, i) => { let a = 0, c = 0; for (let d = -2; d <= 2; d++) { const o = sections[i + d]; if (o) { a += o[k]; c++; } } return a / c; });
+      const xmin = sm('xmin'), xmax = sm('xmax'), ymax = sm('ymax');
+      const end = t => { const a = Math.max(0, (t - 0.80) / 0.20), b = Math.max(0, (0.08 - t) / 0.08); return Math.sqrt(Math.max(0.30, 1 - Math.pow(a, 2.4))) * Math.sqrt(Math.max(0.36, 1 - b * b)); };
+      const loft = (shape) => {
+        const base = P.length / 3;
+        for (let s = 0; s < N; s++) {
+          const sc = sections[s], t = sc.t, f = end(t);
+          const cx = (xmin[s] + xmax[s]) / 2, {half, y0, y1} = shape(s, t);
+          const hw = half * f, top = y0 + (y1 - y0) * (t > 0.80 ? 0.45 + 0.55 * f : 1);
+          for (let r = 0; r <= R; r++) {
+            const ang = r / R * Math.PI * 2;              // 0 = bottom centre, PI = top centre
+            const cs = -Math.cos(ang), sn = Math.sin(ang);
+            const ex = 3.2, px = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / ex), py = Math.sign(cs) * Math.pow(Math.abs(cs), 2 / ex);
+            P.push(cx + px * hw * sideSign, y0 + (py * 0.5 + 0.5) * (top - y0), sc.z);
+            UV.push(shape.u0 + shape.du * (r / R), t);
+          }
+        }
+        for (let s = 0; s < N - 1; s++) for (let r = 0; r < R; r++) {
+          const a = base + s * (R + 1) + r, b = a + R + 1;
+          if (sideSign > 0) I.push(a, a + 1, b, a + 1, b + 1, b); else I.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+        // end caps (fans to the section centre)
+        for (const s of [0, N - 1]) {
+          const c = P.length / 3, ring = base + s * (R + 1);
+          let mx = 0, my = 0, mz = 0; for (let r = 0; r < R; r++) { mx += P[(ring + r)*3]; my += P[(ring + r)*3+1]; mz += P[(ring + r)*3+2]; }
+          P.push(mx / R, my / R + (s ? 0.004 : 0), mz / R + (s ? 0.0015 : -0.002)); UV.push(shape.u0 + shape.du * 0.5, s ? 1 : 0);
+          for (let r = 0; r < R; r++) { const flip = (s === 0) !== (sideSign < 0); flip ? I.push(c, ring + r + 1, ring + r) : I.push(c, ring + r, ring + r + 1); }
+        }
+      };
+      const upper = (s, t) => {
+        const collar = t < 0.40 ? 0.074 : 0.074 + Math.min(1, (t - 0.40) / 0.08) * 0.014;
+        return {half: (xmax[s] - xmin[s]) / 2 + 0.008, y0: 0.003, y1: Math.min(ymax[s] + 0.008, collar)};
+      };
+      upper.u0 = 0; upper.du = 0.75;
+      const sole = (s, t) => ({half: (xmax[s] - xmin[s]) / 2 + 0.0115, y0: -0.004, y1: 0.016 + 0.009 * Math.max(0, 1 - t * 1.6)});
+      sole.u0 = 0.75; sole.du = 0.25;
+      loft(upper); loft(sole);
+    }
+    const count = P.length / 3;
+    // weights and morphs from the nearest body vertices
+    const J = new Uint16Array(count * 4), W = new Float32Array(count * 4);
+    const deltas = morphs.map(() => new Float32Array(count * 3));
+    const bc = 0.02, grid = new Map();
+    for (let i = 0; i < n; i++) { if (bPosA[i*3+1] > 0.2) continue; const k = key(Math.floor(bPosA[i*3]/bc), Math.floor(bPosA[i*3+1]/bc), Math.floor(bPosA[i*3+2]/bc)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i); }
+    for (let v = 0; v < count; v++) {
+      const x = P[v*3], y = P[v*3+1], z = P[v*3+2];
+      const cx = Math.floor(x/bc), cy = Math.floor(y/bc), cz = Math.floor(z/bc), found = [];
+      for (let r = 1; r <= 3 && found.length < 6; r++) { found.length = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++) for (const b of grid.get(key(cx+i, cy+j, cz+l)) ?? []) { const dx = bPosA[b*3]-x, dy = bPosA[b*3+1]-y, dz = bPosA[b*3+2]-z; found.push([dx*dx+dy*dy+dz*dz, b]); } }
+      found.sort((a, b) => a[0] - b[0]); const near = found.slice(0, 6);
+      const acc4 = new Map(); let tot = 0;
+      for (const [d, b] of near) { const w = 1 / (d + 1e-6); tot += w;
+        for (let c = 0; c < 4; c++) if (newW[b*4+c]) acc4.set(newJ[b*4+c], (acc4.get(newJ[b*4+c]) ?? 0) + newW[b*4+c] * w);
+        morphs.forEach((m, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] += m[b*3+c] * w; }); }
+      morphs.forEach((m, k) => { for (let c = 0; c < 3; c++) deltas[k][v*3+c] /= tot; });
+      const top = [...acc4].sort((a, b) => b[1] - a[1]).slice(0, 4); const sw = top.reduce((a, e) => a + e[1], 0);
+      top.forEach(([jn, w], c) => { J[v*4+c] = jn; W[v*4+c] = w / sw; });
+    }
+    // smooth normals per loft
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+    const image = A.createTexture('Sneaker').setImage(fs.readFileSync(sneakerTexture)).setMimeType('image/jpeg').setURI('sneaker.jpg');
+    const mat = A.createMaterial('Sneaker').setBaseColorTexture(image).setRoughnessFactor(0.62).setMetallicFactor(0).setDoubleSided(false);
+    const prim = A.createPrimitive().setMaterial(mat)
+      .setAttribute('POSITION', acc('VEC3', new Float32Array(P)))
+      .setAttribute('NORMAL', acc('VEC3', new Float32Array(geo.getAttribute('normal').array)))
+      .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UV)))
+      .setAttribute('JOINTS_0', acc('VEC4', J)).setAttribute('WEIGHTS_0', acc('VEC4', W))
+      .setIndices(acc('SCALAR', new Uint32Array(I)));
+    deltas.forEach((d, k) => prim.addTarget(A.createPrimitiveTarget(morphNames[k]).setAttribute('POSITION', acc('VEC3', d))));
+    const mesh = shoesNode.getMesh();
+    for (const old of mesh.listPrimitives()) mesh.removePrimitive(old);
+    mesh.addPrimitive(prim).setWeights(new Array(morphs.length).fill(0)).setExtras({...mesh.getExtras(), targetNames: morphNames});
+    console.log('sneakers', count, 'verts', I.length / 3, 'tris');
+    // The template's shoe zone (bit 1) also hid the socks up the shin. The
+    // sneakers are low, so only the skin inside them is masked now.
+    const zone = pa.getAttribute('_CCZONE');
+    if (zone) {
+      const z = zone.getArray().slice(); let inside = 0;
+      for (let i = 0; i < n; i++) {
+        const y = bPosA[i*3+1], x = bPosA[i*3];
+        let fw = 0; for (let c = 0; c < 4; c++) if (footJoints.has(newJ[i*4+c])) fw += newW[i*4+c];
+        const hide = Math.abs(x) > 0.08 && y < 0.058 && (fw > 0.3 || y < 0.04);
+        z[i] = hide ? (z[i] | 1) : (z[i] & ~1); if (hide) inside++;
+      }
+      zone.setArray(z); console.log('shoe zone vertices', inside);
+    }
+  }
+}
+
 // --- strand facial hair (MPFB hair-editor grooms, CC0) ---
 // Ribbons follow the body through a per-strand root vertex; the game moves
 // them with the body's morphs on the CPU instead of storing 58 morph targets.
@@ -206,9 +332,53 @@ if (strandsPath && fs.existsSync(strandsPath)) {
       for (const v of bgrid.get(key(cx+i, cy+j, cz+l)) ?? []) { const dx = bPosA[v*3]-x, dy = bPosA[v*3+1]-y, dz = bPosA[v*3+2]-z, d = dx*dx+dy*dy+dz*dz; if (d < bd) { bd = d; best = v; } }
     return best;
   };
-  const sets = {...grooms};
-  // A goatee: the chin strands of the full beard.
-  sets.goatee = grooms.wild_beard.filter(st => st[0][1] < head.y - 0.085 && Math.abs(st[0][0]) < 0.034);
+  // Vertex normals of the male body (A vertex order) for snapping roots.
+  const bIdx = pa.getIndices().getArray(), bNorm = new Float32Array(n * 3);
+  { const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let f = 0; f < bIdx.length; f += 3) {
+      const [a, b, c] = [bIdx[f], bIdx[f+1], bIdx[f+2]];
+      q.fromArray(bPosA, a*3); e1.fromArray(bPosA, b*3).sub(q); e2.fromArray(bPosA, c*3).sub(q); fn.crossVectors(e1, e2);
+      for (const v of [a, b, c]) for (let x = 0; x < 3; x++) bNorm[v*3+x] += fn.getComponent(x);
+    }
+    for (let v = 0; v < n; v++) { q.fromArray(bNorm, v*3).normalize().toArray(bNorm, v*3); } }
+  // Signed distance of a point to the skin, measured along the normal of the nearest body vertex.
+  const skinDistance = (x, y, z) => {
+    const v = nearestBody(x, y, z); if (v < 0) return [Infinity, -1];
+    return [(x - bPosA[v*3]) * bNorm[v*3] + (y - bPosA[v*3+1]) * bNorm[v*3+1] + (z - bPosA[v*3+2]) * bNorm[v*3+2], v];
+  };
+  // Plant every strand in the skin: move it along the skin normal so the root
+  // sits just under the surface, then keep the rest of the strand outside.
+  const plant = (strands, inset, lift) => {
+    const before = [];
+    const out = strands.map(st => {
+      const [d, v] = skinDistance(...st[0]); if (v < 0) return null;
+      before.push(d);
+      const nx = bNorm[v*3], ny = bNorm[v*3+1], nz = bNorm[v*3+2], s = -(d + inset);
+      const moved = st.map(([x, y, z]) => [x + nx * s, y + ny * s, z + nz * s]);
+      for (let i = 1; i < moved.length; i++) {
+        const [di, vi] = skinDistance(...moved[i]); const want = lift * Math.min(1, i / 2);
+        if (vi >= 0 && di < want) for (let c = 0; c < 3; c++) moved[i][c] += bNorm[vi*3+c] * (want - di);
+      }
+      return moved;
+    }).filter(Boolean);
+    before.sort((a, b) => a - b);
+    const q = f => before.length ? (before[Math.floor(f * (before.length - 1))] * 1000).toFixed(1) : '-';
+    return [out, `root gap mm p10 ${q(.1)} p50 ${q(.5)} p90 ${q(.9)}`];
+  };
+  const sets = {};
+  for (const [name, strands] of Object.entries(grooms)) {
+    const brow = /eyebrow/.test(name);
+    const [planted, info] = plant(strands, brow ? 0.0003 : 0.0006, brow ? 0.0008 : 0.0015);
+    sets[name] = planted; console.log('planted', name, info);
+  }
+  // A goatee: the chin patch and the strip under the lower lip, kept short so
+  // it stays on the chin instead of trailing onto the neck.
+  sets.goatee = sets.wild_beard.filter(st => {
+    const [x, y, z] = st[0];
+    const half = 0.017 + Math.max(0, y - 1.505) * 0.25;  // narrow at the chin tip, wider toward the lip corners
+    return (y > 1.503 && y < 1.536 && z > 0.135 && Math.abs(x) < half) || (y >= 1.525 && y < 1.545 && z > 0.142 && Math.abs(x) < 0.01);
+  }).map((st, i) => st.slice(0, 3 + ((i * 2654435761) >>> 0) % 3));  // ragged, natural lower edge
+  console.log('goatee strands', sets.goatee.length);
   const widths = {wild_beard: .00042, wild_thick_beard: .00045, wild_moustache: .00036, wild_thick_moustache: .0004, goatee: .00042, wild_eyebrow: .00022, wild_thick_eyebrow: .00026};
   for (const [name, strands] of Object.entries(sets)) {
     const P = [], UV = [], J = [], W = [], R = [], I = [];
@@ -254,7 +424,25 @@ for (const skin of A.getRoot().listSkins()) {
 }
 A.getRoot().getAsset().generator = 'Zerconda avatar builder (MPFB base + MakeHuman proxies)';
 A.getRoot().getAsset().copyright = 'MakeHuman community, CC0 1.0';
-await A.transform(prune(), dedup(), sparse({ratio: 1 / 3}), quantize({pattern: /^(NORMAL|TEXCOORD_\d+)$/, patternTargets: /^NORMAL$/, quantizeNormal: 10, quantizeTexcoord: 12}), meshopt({encoder: MeshoptEncoder, level: 'medium'}));
+// meshopt reorders every mesh's vertices. Tag the body's vertices with their
+// original index so the strand root indices can be remapped afterwards, and
+// quantize every mesh in one shared volume so body and strands share a space.
+const bodyPrimA = bodyMeshA.listPrimitives()[0];
+bodyPrimA.setAttribute('_VID', acc('SCALAR', Float32Array.from({length: n}, (_, i) => i + 2)));
+await A.transform(prune(), dedup(), sparse({ratio: 1 / 3}), meshopt({encoder: MeshoptEncoder, level: 'medium', quantizationVolume: 'scene', quantizeNormal: 10, quantizeTexcoord: 12}));
+{
+  const vid = bodyPrimA.getAttribute('_VID'), remap = new Map();
+  for (let i = 0; i < vid.getCount(); i++) remap.set(Math.round(vid.getScalar(i)) - 2, i);
+  for (const node of A.getRoot().listNodes()) {
+    if (!node.getName().startsWith('zm_strands_') || !node.getMesh()) continue;
+    const prim = node.getMesh().listPrimitives()[0], r = prim.getAttribute('_ROOT');
+    const roots = new Float32Array(r.getCount()); let missing = 0;
+    for (let i = 0; i < r.getCount(); i++) { const v = remap.get(Math.round(r.getScalar(i))); if (v === undefined) missing++; roots[i] = v ?? 0; }
+    r.setArray(roots); console.log('roots', node.getName(), 'unresolved', missing);
+  }
+  bodyPrimA.setAttribute('_VID', null); vid.dispose();
+  console.log('body vertices', vid.getCount ? n : n, '->', bodyPrimA.getAttribute('POSITION').getCount());
+}
 // Normals of non-body meshes are fine as authored (proxies follow the body).
 await io.write(outPath, A);
 console.log('wrote', outPath, fs.statSync(outPath).size);

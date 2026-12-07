@@ -1,10 +1,10 @@
 // Shared-body avatars. Every preset uses the same rigged body
-// (assets/zerconda-male-v1.glb, MakeHuman/MPFB, CC0) and differs only in morph
+// (assets/zerconda-male-v2.glb, MakeHuman/MPFB, CC0) and differs only in morph
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
-import {Color, SRGBColorSpace, TextureLoader} from "three";
+import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v1.glb?v=20261206-skins";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-beards";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -126,10 +126,11 @@ function followBodyShape(root, body) {
 }
 
 const textures = new Map();
-function texture(file) {
+function texture(file, color = true) {
  if (!textures.has(file)) {
   const map = new TextureLoader().load(SKIN_DIR + file);
   map.flipY = false;
+  if (!color) map.colorSpace = NoColorSpace;
   textures.set(file, map);
  }
  return textures.get(file);
@@ -141,6 +142,76 @@ const STRANDS = {
  mustache: ["wild_moustache"], goatee: ["goatee"], "mustache-goatee": ["wild_moustache", "goatee"],
  full: ["wild_beard"], "medium-beard": ["wild_beard", "wild_moustache"], "thick-beard": ["wild_thick_beard", "wild_thick_moustache"],
 };
+
+// Beard shadow and stubble on the skin. The mask is in the body's UV layout:
+// R = whole beard area, G = moustache, B = goatee (built from the planted
+// strand roots by tools/avatar-pipeline/make_beard_mask.py).
+const BEARD_SKIN = {
+ none: [[0, 0, 0], 0, 0],
+ stubble: [[1, 0, 0], .16, .55],
+ "heavy-stubble": [[1, 0, 0], .32, .8],
+ mustache: [[0, 1, 0], .3, .35],
+ goatee: [[0, 0, 1], .3, .35],
+ "mustache-goatee": [[0, 1, 1], .3, .35],
+ full: [[1, 1, 1], .42, .45],
+ "medium-beard": [[1, 1, 1], .42, .45],
+ "thick-beard": [[1, 1, 1], .5, .5],
+};
+function beardSkin(material) {
+ if (material.userData.zmBeard) return material.userData.zmBeard;
+ const uniforms = {
+  zmBeardMask: {value: texture("beard-mask.webp", false)},
+  zmBeardWeights: {value: new Vector3()},
+  zmBeardShade: {value: 0}, zmBeardDots: {value: 0},
+  zmBeardColor: {value: new Color("#1b1410")},
+ };
+ const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey.bind(material);
+ material.onBeforeCompile = (shader, renderer) => {
+  previous?.call(material, shader, renderer);
+  Object.assign(shader.uniforms, uniforms);
+  shader.fragmentShader = shader.fragmentShader
+   .replace("#include <common>", `#include <common>
+uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBeardShade; uniform float zmBeardDots; uniform vec3 zmBeardColor;`)
+   .replace("#include <map_fragment>", `#include <map_fragment>
+#ifdef USE_MAP
+ {
+  vec3 bm = texture2D(zmBeardMask, vMapUv).rgb;
+  float area = max(max(bm.r * zmBeardWeights.x, bm.g * zmBeardWeights.y), bm.b * zmBeardWeights.z);
+  vec2 cell = vMapUv * 2600.0;
+  float seed = fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453);
+  float hair = smoothstep(.42, .16, length(fract(cell) - .5)) * step(.38, seed);
+  float amount = clamp(area * (zmBeardShade + zmBeardDots * hair), 0.0, .92);
+  diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .55 + diffuseColor.rgb * .18, amount);
+ }
+#endif`);
+ };
+ material.customProgramCacheKey = () => previousKey() + "|zm-beard-skin";
+ material.userData.zmBeard = uniforms;
+ material.needsUpdate = true;
+ return uniforms;
+}
+
+// The game tints shoes by multiplying the chosen colour by 1.44. The sneaker
+// texture already has its own light and shade, so take the tint back to the
+// chosen colour and keep the rubber sole (right quarter of the texture) as is.
+function sneakerShader(material) {
+ if (material.userData.zmSneaker) return;
+ material.userData.zmSneaker = true;
+ const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey.bind(material);
+ material.onBeforeCompile = (shader, renderer) => {
+  previous?.call(material, shader, renderer);
+  shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#ifdef USE_MAP
+ {
+  vec4 texel = texture2D(map, vMapUv);
+  vec3 tint = min(diffuse / 1.44, vec3(1.0));
+  float sole = step(.75, vMapUv.x);
+  diffuseColor.rgb = texel.rgb * mix(tint, vec3(1.0), sole);
+ }
+#endif`);
+ };
+ material.customProgramCacheKey = () => previousKey() + "|zm-sneaker";
+ material.needsUpdate = true;
+}
 
 // Clones share materials with every other avatar from the same file.
 function ownMaterials(mesh) {
@@ -159,13 +230,15 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
  const brows = "zm_strands_wild_eyebrow";
  const hairTone = new Color(hairColor || entry.hairColor || "#1b1410");
  root.traverse(mesh => {
+  // The template's card beards (groups of "Fitted_*_strands" meshes) stay off.
+  if (mesh.name.startsWith("option742_beard_")) { mesh.visible = false; return; }
   if (!mesh.isMesh) return;
-  if (mesh.name.startsWith("option742_beard_")) mesh.visible = false;
   ownMaterials(mesh);
   if (mesh.name.startsWith("zm_strands_")) {
    mesh.visible = strands.has(mesh.name) || mesh.name === brows;
    mesh.frustumCulled = false;
-   mesh.material.color.copy(hairTone).multiplyScalar(.8);
+   mesh.material.color.copy(hairTone).multiplyScalar(.6);
+   mesh.material.roughness = .78; mesh.material.metalness = 0;
    return;
   }
   if (mesh.name === "Eyebrows") mesh.visible = false;
@@ -188,9 +261,15 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
     if (skin && skin !== entry.skin) base.lerp(new Color(skin).multiplyScalar(1.25), .35);
     material.color.copy(base);
     material.roughness = .58;
+    const [weights, shade, dots] = BEARD_SKIN[style] ?? BEARD_SKIN.none;
+    const beard = beardSkin(material);
+    beard.zmBeardWeights.value.set(...weights);
+    beard.zmBeardShade.value = shade; beard.zmBeardDots.value = dots;
+    beard.zmBeardColor.value.copy(hairTone);
     material.needsUpdate = true;
    }
    if (material?.name === "Iris" && (eyes || entry.eyes)) material.color.set(eyes || entry.eyes);
+   if (material?.name === "Sneaker") sneakerShader(material);
   }
  });
  return true;

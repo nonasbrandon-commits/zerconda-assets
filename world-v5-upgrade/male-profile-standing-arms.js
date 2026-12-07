@@ -92,6 +92,7 @@ export function poseMaleProfileArms(root,{modelId}={}) {
  const rotation=root.getWorldQuaternion(new Quaternion());
  const forward=new Vector3(0,0,1).applyQuaternion(rotation);
  const lateral=new Vector3(1,0,0).applyQuaternion(rotation);
+ if(/^zm-\d+$/.test(modelId??""))return relaxedSharedArms(root,arms,forward,lateral);
  const shoulders=arms[0].shoulder.getWorldPosition(new Vector3()).sub(arms[1].shoulder.getWorldPosition(new Vector3()));
  const shoulderWidth=Math.abs(shoulders.dot(lateral));
  for(const arm of arms){
@@ -108,4 +109,73 @@ export function poseMaleProfileArms(root,{modelId}={}) {
   neutralPalm(arm,forward,lateral);
  }
  return true;
+}
+
+// Shared-body presets: a relaxed standing pose. The hands hang just outside
+// the measured hips with soft elbows, palms turned toward the thighs and the
+// fingers loosely curled (the proportions of a natural standing reference).
+const armBone=/(?:clavicle|upperarm|forearm|hand|finger|thumb|index|middle|ring|pinky)/i;
+function hipHalfWidth(root,lateral,height) {
+ let body=null;
+ root.traverse(mesh=>{if(!body&&mesh.isSkinnedMesh&&mesh.name==="Body")body=mesh;});
+ if(!body)return null;
+ const bones=body.skeleton.bones,skinIndex=body.geometry.attributes.skinIndex,skinWeight=body.geometry.attributes.skinWeight;
+ const centre=root.getWorldPosition(new Vector3());
+ const point=new Vector3();
+ let left=0,right=0;
+ for(let i=0;i<body.geometry.attributes.position.count;i+=2){
+  let arm=0;
+  for(let c=0;c<4;c++)if(armBone.test(bones[skinIndex.getComponent(i,c)]?.name??""))arm+=skinWeight.getComponent(i,c);
+  if(arm>.2)continue;
+  body.getVertexPosition(i,point);body.localToWorld(point);
+  if(Math.abs(point.y-height)>.05)continue;
+  const across=point.sub(centre).dot(lateral);
+  if(across>left)left=across;
+  if(-across>right)right=-across;
+ }
+ return left&&right?{L:left,R:right}:null;
+}
+function relaxedSharedArms(root,arms,forward,lateral) {
+ root.updateWorldMatrix(true,true);
+ const centre=root.getWorldPosition(new Vector3());
+ for(const arm of arms){
+  const {side,sign,shoulder,elbow,wrist}=arm;
+  const upper=shoulder.getWorldPosition(new Vector3());
+  const lengthUpper=upper.distanceTo(elbow.getWorldPosition(new Vector3()));
+  const lengthLower=elbow.getWorldPosition(new Vector3()).distanceTo(wrist.getWorldPosition(new Vector3()));
+  const length=lengthUpper+lengthLower;
+  // soft elbows: the wrist sits a little short of full reach
+  const wristHeight=upper.y-length*.955;
+  const hips=hipHalfWidth(root,lateral,wristHeight);
+  const outward=(hips?.[side]??Math.abs(upper.clone().sub(centre).dot(lateral))*.78)+.048;
+  const target=centre.clone().addScaledVector(lateral,sign*outward)
+   .addScaledVector(forward,upper.clone().sub(centre).dot(forward)+.018);
+  target.y=wristHeight;
+  // elbows back and slightly out
+  const pole=upper.clone().addScaledVector(lateral,sign*.10).addScaledVector(forward,-.16).add(new Vector3(0,-lengthUpper,0));
+  solveArm(arm,target,pole);
+  relaxHand(arm,forward,lateral);
+ }
+ return true;
+}
+function relaxHand(arm,forward,lateral) {
+ const {digits,wrist,elbow,sign}=arm;
+ // palms toward the thighs, turned a little to the front
+ neutralPalm(arm,forward,lateral.clone().multiplyScalar(.28));
+ const forearm=wrist.getWorldPosition(new Vector3()).sub(elbow.getWorldPosition(new Vector3())).normalize();
+ const curl=[.18,.42,.50,.56,.62];
+ ["thumb","index","middle","ring","pinky"].forEach((name,k)=>{
+  let bone=digits[name];
+  for(let joint=0;bone&&joint<3;joint++){
+   const next=bone.children.find(child=>child.isBone);
+   if(!next)break;
+   const start=bone.getWorldPosition(new Vector3());
+   const along=next.getWorldPosition(new Vector3()).sub(start).normalize();
+   // curl toward the palm side (inward, toward the thigh)
+   const palm=lateral.clone().multiplyScalar(-sign).projectOnPlane(along).normalize();
+   const angle=curl[k]*(joint?1:.55);
+   aimBone(bone,next,start.clone().add(along.clone().multiplyScalar(Math.cos(angle)).addScaledVector(palm,Math.sin(angle))));
+   bone=next;
+  }
+ });
 }

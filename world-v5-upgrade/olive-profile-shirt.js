@@ -1,9 +1,9 @@
 import {BufferAttribute, MathUtils, Matrix3, Matrix4, SkinnedMesh, Vector3} from "three";
 import {fitProfileDenimHems} from "./profile-denim-fit.js?v=20261205-wardrobe-tailoring";
 import {clipStarterSurface} from "./starter-profile-head.js?v=20261206-fitted-clothing";
-import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261205-hero-portrait";
+import {poseMaleProfileArms} from "./male-profile-standing-arms.js?v=20261207-relaxed";
 import {setStarterArmOutfit} from "./starter-profile-hands.js?v=20261205-anatomy-arm";
-import {avatarBaseModel} from "./avatar-presets.js?v=20261206-skins";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261207-relaxed";
 
 export const profileOliveShirtAsset="./assets/olive-profile-long-sleeve.glb";
 export const profileLongSleeveShirtAsset="./assets/profile-long-sleeve-jersey-matte.glb";
@@ -1329,7 +1329,7 @@ function coverOriginalStarterSleeves(root,shirt) {
 }
 
 /** Call after the existing wardrobe selection has applied its usual layers. */
-export function setProfileScanClothing(root,{shirt,pants,modelId}={}) {
+export function setProfileScanClothing(root,{shirt,pants,pantsTint,modelId}={}) {
  modelId=avatarBaseModel(modelId);
  let state=fittedByRoot.get(root);
  if(!state && !shirt && !pants)return {shirt:false,pants:false};
@@ -1363,7 +1363,18 @@ export function setProfileScanClothing(root,{shirt,pants,modelId}={}) {
   if(resolvedShirt && oldShirts.test(mesh.name) || resolvedPants && oldPants.test(mesh.name))mesh.visible=false;
  });
  coverOriginalStarterSleeves(root,resolvedShirt);
+ if(resolvedPants)tintDenim(resolvedPants.mesh.material,pantsTint);
  return {shirt:Boolean(resolvedShirt),pants:Boolean(resolvedPants)};
+}
+
+// The supplied denim texture is a very dark wash (about 0.009 linear). The
+// white starter colour keeps it as authored; any other colour is reached by
+// scaling the albedo so the dark wash reads as that denim tone.
+const denimWashLinear=0.0086;
+function tintDenim(material,tint){
+ if(!material?.color)return;
+ if(!/^#[\da-f]{6}$/i.test(tint||"")||/^#f4f4f1$/i.test(tint)){material.color.setRGB(1,1,1);return;}
+ material.color.set(tint).multiplyScalar(0.85/denimWashLinear);
 }
 
 /** Restore the prior rest geometry before the base wardrobe changes. */

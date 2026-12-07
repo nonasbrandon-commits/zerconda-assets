@@ -1,5 +1,5 @@
 import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-objectives";
-import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults} from "./avatar-presets.js?v=20261206-skins";
+import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults} from "./avatar-presets.js?v=20261207-relaxed";
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
@@ -12,7 +12,7 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261205-profile-starter-shoes";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-relaxed";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
@@ -27,9 +27,9 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261206-skins";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261206-skins";
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261206-skins";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-relaxed";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-relaxed";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-relaxed";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";
@@ -4792,7 +4792,7 @@ function Va({shirt:e=4096941,pants:t=11769192,onReady:o=()=>{},modelFile:n=null,
   const shirtAsset=shirtSource?.asset??null;
   const pantsAsset=pantsSource?.asset??null;
   if(!shirtAsset&&!pantsAsset&&!suppliedVisible)return true;
-  const result=setProfileScanClothing(i,{shirt:shirtAsset,pants:pantsAsset,modelId:profileModelId??uploadedCharacter?.id});
+  const result=setProfileScanClothing(i,{shirt:shirtAsset,pants:pantsAsset,pantsTint:w?.pants,modelId:profileModelId??uploadedCharacter?.id});
   suppliedVisible=result.shirt||result.pants;
   suppliedFailed=Boolean(shirtAsset&&!result.shirt||pantsAsset&&!result.pants);
   if(profilePortrait&&uploadedCharacter)fitUploadedProfileStanding(i,uploadedCharacter.id);
@@ -8115,7 +8115,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    "Shorts":8,"Starter sneakers":10,"Watch":11,
   };
   const cell=productPhotos[label];
-  const sourcePhoto={"Long-sleeve shirt":"profile-long-sleeve-jersey-matte.webp","Pants":"profile-straight-leg-denim.webp"}[label];
+  const sourcePhoto={"Long-sleeve shirt":"profile-long-sleeve-jersey-matte.webp",}[label];
   if(sourcePhoto){
    const photo=node("img","profile-source-photo",null,item);
    photo.src="./assets/"+sourcePhoto;photo.alt="";
@@ -8140,7 +8140,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   if(type==="shorts")return YO("bottoms",safe,accent).replace("4 45-18 2-3-27-3 27-18-2","4 29-18 2-3-13-3 13-18-2");
   return YO(type,safe,/^#[a-f\d]{6}$/i.test(accent)?accent:"#e4e6e1");
  }
- function chooseStarter(part,value){
+ function chooseStarter(part,value,tone){
   const outfit=draft.outfit;
   const base=starter();
   const isTop=part==="tee";
@@ -8150,7 +8150,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   const color=isTop?"shirt":"pants";
   // The supplied garment supplies its own texture. Keep the original skin and shoes below it.
   const keepNativeTextures=!value&&!uploaded&&outfit.native===true;
-  const next={...base,...outfit,native:keepNativeTextures,[part]:value,[color]:base[color]};
+  const next={...base,...outfit,native:keepNativeTextures,[part]:value,[color]:tone||base[color]};
   if(isBasic||uploaded)Object.assign(next,{id:base.id,name:base.name});
   if(value)delete next[assetKey];
   else next[assetKey]=isTop?"long-sleeve":"denim";
@@ -8159,10 +8159,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   draft.outfit=next;
   changed();
  }
- const topGroups=["All","T-Shirts","Polos","Hoodies","Jackets","Vests"];
+ const topGroups=["All","Shirts","Hoodies","Jackets"];
+ const blueJeans="#34507a";
  let topGroup="All";
- const classify=look=>({leather:"Jackets",scarlet:"Blouses",hoodie:"Hoodies",track:"Jackets",studio:"T-Shirts",formal:"Jackets"}[look.cut]||
-  ({jacket:"Jackets",wrap:"Blouses",active:"T-Shirts"}[look.cut])||(look.tee?"T-Shirts":"Polos"));
+ // Polos and vests sit with the jackets; tees are filed under "Shirts".
+ const classify=look=>{
+  const group=look.group||({leather:"Jackets",scarlet:"Blouses",hoodie:"Hoodies",track:"Jackets",studio:"Shirts",formal:"Jackets"}[look.cut]||
+   ({jacket:"Jackets",wrap:"Blouses",active:"Shirts"}[look.cut])||(look.tee?"Shirts":"Jackets"));
+  return {"T-Shirts":"Shirts",Polos:"Jackets",Vests:"Jackets"}[group]||group;
+ };
  function renderWardrobe(){
   const outfit=draft.outfit;
   const base=starter();
@@ -8172,7 +8177,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   const uploaded=uploadedProfileCharacter(draft.model);
   for(const [tab,item] of tabButtons)item.setAttribute("aria-pressed",String(tab===category));
   const credits=[uploadedProfileCharacter(draft.model),draft.model==="reference-hero-v180"&&riggedHandsCredit,hasLongSleeveShirt(outfit)&&longSleeveShirtCredit,hasDenimPants(outfit)&&denimPantsCredit].filter(Boolean);
-  scanCredit.hidden=!credits.length;
+  // Attribution stays in code and assets/ATTRIBUTION.md; it is not shown in the game.
+   scanCredit.hidden=true;void credits;
   scanCredit.replaceChildren();
   for(const credit of credits){
    if(scanCredit.childElementCount)scanCredit.append(document.createElement("br"));
@@ -8210,14 +8216,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
    }
    if(topGroup==="All")original("top","Original top",base.shirt);
    const basicTop=isBasic&&(!uploaded||overrides.top);
-   if(["All","T-Shirts"].includes(topGroup))card(picker,"tops","Short-sleeve shirt",base.shirt,!!basicTop&&outfit.tee!==false,()=>chooseStarter("tee",true));
-   if(["All","T-Shirts"].includes(topGroup))card(picker,"tops","Long-sleeve shirt",base.shirt,hasLongSleeveShirt(outfit),()=>chooseStarter("tee",false));
-   showLooks("tops",looks.filter(item=>topGroup==="All"||(item.group||classify(item))===topGroup),item=>item.shirt);
+   if(["All","Shirts"].includes(topGroup))card(picker,"tops","Short-sleeve shirt",base.shirt,!!basicTop&&outfit.tee!==false,()=>chooseStarter("tee",true));
+   if(["All","Shirts"].includes(topGroup))card(picker,"tops","Long-sleeve shirt",base.shirt,hasLongSleeveShirt(outfit),()=>chooseStarter("tee",false));
+   showLooks("tops",looks.filter(item=>topGroup==="All"||classify(item)===topGroup),item=>item.shirt);
   }else if(category==="bottoms"){
    original("bottom","Original bottoms",base.pants);
    const basicBottom=isBasic&&(!uploaded||overrides.bottom);
    card(picker,"bottoms","Shorts",base.pants,!!basicBottom&&outfit.shorts!==false,()=>chooseStarter("shorts",true));
-   card(picker,"bottoms","Pants",base.pants,hasDenimPants(outfit),()=>chooseStarter("shorts",false));
+   card(picker,"bottoms","White jeans",base.pants,hasDenimPants(outfit)&&outfit.pants!==blueJeans,()=>chooseStarter("shorts",false));
+   card(picker,"bottoms","Blue jeans",blueJeans,hasDenimPants(outfit)&&outfit.pants===blueJeans,()=>chooseStarter("shorts",false,blueJeans));
    showLooks("bottoms",looks,item=>item.pants);
   }else if(category==="shoes"){
    original("shoes","Original shoes",base.shoes);
