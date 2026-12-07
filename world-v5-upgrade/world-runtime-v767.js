@@ -3,7 +3,7 @@ import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
  uploadedProfileCharacters,uploadedProfileCharacter,initializeUploadedLook,uploadedPlayerClips,starterProfileArmAsset,writeUploadedCharacterCredit,
-} from "./uploaded-profile-characters.js?v=20261205-asset-attribution";
+} from "./uploaded-profile-characters.js?v=20261206-rigged-hands";
 import {setUploadedProfileFace} from "./uploaded-profile-face.js?v=20261205-refined-faces";
 import {uploadedWardrobeAsset,prepareUploadedWardrobe,setUploadedWardrobe,disposeUploadedWardrobe} from "./uploaded-profile-wardrobe.js?v=20261205-wardrobe-hand";
 import {createCharacterViews} from "./character-views.js?v=20261205-first-person";
@@ -26,8 +26,8 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261206-fitted-clothing";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask} from "./profile-clothing-selection.js?v=20261205-wardrobe-tailoring";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261206-rigged-hands";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261206-rigged-hands";
 import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261205-natural-eyes";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
@@ -8152,7 +8152,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152
   accessoryControls.hidden=true;
   const uploaded=uploadedProfileCharacter(draft.model);
   for(const [tab,item] of tabButtons)item.setAttribute("aria-pressed",String(tab===category));
-  const credits=[uploadedProfileCharacter(draft.model),hasLongSleeveShirt(outfit)&&longSleeveShirtCredit,hasDenimPants(outfit)&&denimPantsCredit].filter(Boolean);
+  const credits=[uploadedProfileCharacter(draft.model),draft.model==="reference-hero-v180"&&riggedHandsCredit,hasLongSleeveShirt(outfit)&&longSleeveShirtCredit,hasDenimPants(outfit)&&denimPantsCredit].filter(Boolean);
   scanCredit.hidden=!credits.length;
   scanCredit.replaceChildren();
   for(const credit of credits){

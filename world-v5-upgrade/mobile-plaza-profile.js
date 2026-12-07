@@ -7,7 +7,7 @@ import { attachStarterProfileHead, setStarterProfileHeadAppearance } from './sta
 import { fitStarterWatch, setStarterWatchVisible } from './starter-profile-watch.js?v=20261205-remove-watch';
 import { poseMaleProfilePortrait } from './male-profile-portrait-pose.js?v=20261205-profile-starter-shoes';
 import { fitUploadedProfileStanding } from './uploaded-profile-standing-contact.js?v=20261205-hero-portrait';
-import { hasLongSleeveShirt, hasDenimPants, longSleeveShirtCredit, denimPantsCredit, modularProfileBodyMask } from './profile-clothing-selection.js?v=20261205-wardrobe-tailoring';
+import { hasLongSleeveShirt, hasDenimPants, longSleeveShirtCredit, denimPantsCredit, modularProfileBodyMask } from './profile-clothing-selection.js?v=20261206-rigged-hands';
 import { tintOptionFourSourceClothing } from './male-option-four-source-wardrobe.js';
 import { fitOptionFourCrewNeck } from './male-option-four-shirt.js?v=20261205-natural-eyes';
 import { setOtherMaleProfileFace } from './male-profile-grooming.js?v=20261205-natural-eyes';
@@ -16,7 +16,7 @@ import { disposeUploadedWardrobe, prepareUploadedWardrobe, setUploadedWardrobe, 
 import {
   initializeUploadedLook, uploadedProfileCharacters, uploadedProfileCharacter, uploadedPlayerClips,
   starterProfileArmAsset, writeUploadedCharacterCredit,
-} from './uploaded-profile-characters.js?v=20261205-asset-attribution';
+} from './uploaded-profile-characters.js?v=20261206-rigged-hands';
 
 const appearanceKey = 'zerconda-player-appearance-v1';
 const wornItemsKey = 'zerconda-worn-items-v1';
@@ -379,7 +379,7 @@ export async function loadMobileAvatar(appearance = readMobileAppearance(), { po
     const denim = hasDenimPants(appearance.outfit);
     let fittedClothing = null;
     if (sleeves || denim) {
-      const fitter = await import('./olive-profile-shirt.js?v=20261206-fitted-clothing').catch(() => null);
+      const fitter = await import('./olive-profile-shirt.js?v=20261206-rigged-hands').catch(() => null);
       if (fitter) {
         const [shirt, pants] = await Promise.all([
           sleeves ? optional(fitter.profileLongSleeveShirtAsset) : null,

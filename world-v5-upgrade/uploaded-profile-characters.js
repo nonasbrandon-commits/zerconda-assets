@@ -4,7 +4,7 @@ export const uploadedCharacterCredit = {
  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
 };
 
-export const starterProfileArmAsset = "./assets/starter-profile-anatomy-arms.glb";
+export const starterProfileArmAsset = "./assets/starter-profile-rigged-hands-v770.glb";
 
 const refinedFaces = new Set(["beige-tee", "casual-confidence"]);
 

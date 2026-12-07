@@ -35,3 +35,10 @@ export const denimPantsCredit = {
  credit: {...license,author:"Obridje"},
  adaptation: " · fitted and rigged for Zerconda",
 };
+
+export const riggedHandsCredit = {
+ label: "Hands model rigged",
+ source: "https://sketchfab.com/3d-models/hands-model-rigged-cbefd9fe847541dd8192e3281adf1bce",
+ credit: {...license,author:"SomeOne34321"},
+ adaptation: " · arms and hands fitted and rigged for Zerconda",
+};
