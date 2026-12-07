@@ -1040,6 +1040,34 @@ if (strandsPath && fs.existsSync(strandsPath)) {
   }
 }
 
+// The shirt's torso hangs from the spine: below the armpit and inside the
+// shoulder line no tee vertex follows the arm bones, so the sides stay straight
+// (instead of pinching in) when the arms hang down or swing.
+for (const teeName of ['option742_top_tee', 'option742_top_crew']) {
+  const nd = A.getRoot().listNodes().find(x => x.getName() === teeName); if (!nd?.getSkin()) continue;
+  const joints = nd.getSkin().listJoints(), jn = joints.map(j => j.getName());
+  const armSet = new Set(jn.map((n2, i) => /upperarm|forearm|clavicle/i.test(n2.replace(/[ _]/g, '')) ? i : -1).filter(i => i >= 0));
+  let chest = jn.findIndex(n2 => /spine_03|spine2$/i.test(n2)); if (chest < 0) chest = jn.findIndex(n2 => /spine/i.test(n2));
+  const sh = {}; jn.forEach((n2, i) => { if (/upperarm/i.test(n2.replace(/[ _]/g, ''))) { const t = joints[i].getWorldTranslation(); sh[t[0] > 0 ? 1 : -1] = t; } });
+  if (!sh[1] || !sh[-1] || chest < 0) { console.log('tee torso weights: skipped', teeName); continue; }
+  const sm3 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (const prim of nd.getMesh().listPrimitives()) {
+    const P2 = prim.getAttribute('POSITION'), JA2 = prim.getAttribute('JOINTS_0'), WA2 = prim.getAttribute('WEIGHTS_0');
+    const Jn = Array.from(JA2.getArray()), Wn = Array.from(WA2.getArray()), pe = []; let changed = 0;
+    for (let v = 0; v < P2.getCount(); v++) {
+      P2.getElement(v, pe); const s0 = sh[pe[0] >= 0 ? 1 : -1], xs = Math.abs(s0[0]), ys = s0[1];
+      const keep = Math.max(sm3(xs - .04, xs + .005, Math.abs(pe[0])), sm3(ys - .07, ys + .01, pe[1]));
+      if (keep > .999) continue;
+      let moved = 0, chestSlot = -1;
+      for (let c = 0; c < 4; c++) { const j = Jn[v*4+c]; if (j === chest) chestSlot = c; if (armSet.has(j) && Wn[v*4+c] > 0) { const m = Wn[v*4+c] * (1 - keep); Wn[v*4+c] -= m; moved += m; } }
+      if (moved < 1e-4) continue;
+      if (chestSlot < 0) { let lo = 0; for (let c = 1; c < 4; c++) if (Wn[v*4+c] < Wn[v*4+lo]) lo = c; chestSlot = lo; if (Jn[v*4+lo] !== chest) { moved += Wn[v*4+lo]; Wn[v*4+lo] = 0; Jn[v*4+lo] = chest; } }
+      Wn[v*4+chestSlot] += moved; changed++;
+    }
+    JA2.setArray(new (JA2.getArray().constructor)(Jn)); WA2.setArray(new (WA2.getArray().constructor)(Wn));
+    console.log('tee torso weights', teeName, 'verts freed from the arms', changed);
+  }
+}
 // --- inverse bind matrices from the moved joints ---
 for (const skin of A.getRoot().listSkins()) {
   const ibm = new Float32Array(skin.listJoints().length * 16);
