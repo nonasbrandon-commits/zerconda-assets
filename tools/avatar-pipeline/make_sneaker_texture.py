@@ -10,7 +10,7 @@ img=np.zeros((H,W,3),np.float32)
 noise=np.asarray(Image.fromarray((rng.random((H//2,W//2))*255).astype(np.uint8)).resize((W,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(1.2)),np.float32)/255-.5
 grain=np.asarray(Image.fromarray((rng.random((H,W))*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)),np.float32)/255-.5
 upper=u<.75; U=u/.75   # 0..1 around the upper profile, top centre at .5
-leather=np.array([.80,.80,.79])
+leather=np.array([.86,.86,.85])
 img[upper]=leather
 top=np.abs(U-.5)  # distance from the top centre line
 # heel counter and toe cap panels (slightly greyer leather)
@@ -19,10 +19,10 @@ img[upper&panel]*=.90
 # side overlay band, curving from the heel up to the lace line
 band_centre=.33+.12*np.clip((v-.25)/.45,0,1)
 side=(np.abs(top-band_centre)<.045)&(v>.22)&(v<.74)
-img[upper&side]=np.array([.74,.74,.74])
+img[upper&side]=np.array([.84,.84,.83])
 # collar lining where the ankle leaves the shoe
 lining=(v<.36)&(top<.20)
-img[upper&lining]=np.array([.30,.30,.32])
+img[upper&lining]=np.array([.84,.84,.83])
 collar=(v<.38)&(np.abs(top-.21)<.025)
 img[upper&collar]=np.array([.90,.90,.89])
 # tongue and laces
@@ -36,7 +36,9 @@ for i in range(7):
     img[upper&shade]*=.78
     for s in (-1,1):
         hole=((U-.5-s*.082)**2/ .00012+(v-c)**2/.00004)<1
-        img[upper&hole]=np.array([.35,.35,.36])
+        ring=((U-.5-s*.082)**2/ .00028+(v-c)**2/.0001)<1
+        img[upper&ring]=np.array([.72,.73,.75])   # silver eyelet
+        img[upper&hole]=np.array([.30,.30,.32])
 # stitching: dashed lines along panel edges
 def stitch(mask):
     dash=((np.floor(v*220)+np.floor(U*160))%2==0)
@@ -46,6 +48,9 @@ stitch(np.abs(top-band_centre-.05)<.002); stitch(np.abs(top-band_centre+.05)<.00
 stitch((np.abs(top-.47)<.002))
 edge=top>.455
 img[upper&edge]*=.62   # shadow line where the upper meets the sole
+# brown suede heel tab across the back of the collar
+tab=(v<.10)&(top>.12)&(top<.40)
+img[upper&tab]=np.array([.48,.31,.19])+ (grain[upper&tab]*.06)[:,None]
 img[upper]+=(noise[upper]*.035+grain[upper]*.03)[:,None]
 # sole: rubber side wall with a grey midline, dark tread underneath
 S=(u-.75)/.25; sole=~upper
@@ -53,10 +58,10 @@ sv=np.abs(S-.5)   # 0 at the side top edge centre ... .5 at the bottom
 img[sole]=np.array([.93,.92,.89])
 mid=(np.abs(sv-.18)<.03)
 img[sole&mid]=np.array([.80,.80,.79])
-bottom=sv>.40
-img[sole&bottom]=np.array([.80,.80,.79])
+bottom=sv>.34
+img[sole&bottom]=np.array([.62,.45,.29])   # gum outsole
 tread=bottom&((np.floor(v*90)%2)==0)
-img[sole&tread]=np.array([.74,.74,.73])
+img[sole&tread]=np.array([.50,.35,.22])
 # the sole's top (sv near 0) is hidden under the upper except at the toe; keep it plain
 
 img[sole]+=(grain[sole]*.04)[:,None]

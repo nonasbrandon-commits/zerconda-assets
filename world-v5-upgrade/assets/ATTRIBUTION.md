@@ -9,3 +9,5 @@
 `zerconda-male-v2.glb` includes a crew-neck T-shirt adapted from **T-SHIRT 3D Model Free** by Mohammad Rajabloo. It was simplified, fitted to the shared body and rigged for Zerconda. [Original model](https://sketchfab.com/3d-models/t-shirt-3d-model-free-408000a9975a4c34866b42dfaca4fa75) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its sneakers and their texture are original to Zerconda (CC0).
 
 The shared avatars' eyebrows are Mindfront's **Eyebrows 01** pack (MakeHuman community asset packs, CC0), fitted to the base body with MPFB. [Asset packs](https://static.makehumancommunity.org/assets/assetpacks/index.html) · CC0.
+
+The shared avatars' haircuts (short01, short04, afro01 and the fade cuts made from them) are MakeHuman system hair (CC0), fitted to the base body with MPFB.

@@ -178,6 +178,15 @@ if BROWS:
         o.name = o.data.name = f"zm_brows_{name}"
         brow_objs.append(o)
     print("brows", [(o.name, len(o.data.vertices)) for o in brow_objs])
+# MakeHuman system hair (CC0), fitted the same way and exported with the brows.
+HAIR = _os.environ.get("HAIR_DIR")
+if HAIR:
+    for name in ["short01", "short02", "short04", "afro01"]:
+        o = HumanService.add_mhclo_asset(f"{HAIR}/{name}/{name}.mhclo", h, asset_type="Hair", subdiv_levels=0, material_type="MAKESKIN",
+                                         set_up_rigging=False, interpolate_weights=False, import_subrig=False, import_weights=False)
+        o.name = o.data.name = f"zm_hair_{name}"
+        brow_objs.append(o)
+    print("hair added")
 # Drop helper geometry (eyes/teeth/hair helpers) and keep the visible body.
 body_group = h.vertex_groups.get("body").index
 bpy.context.view_layer.objects.active = h

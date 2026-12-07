@@ -508,6 +508,10 @@ for (const mesh of A.getRoot().listMeshes()) {
     // smooth out the scan's bunching (crotch and fly) before the final push
     { const ec = new Map(); for (let t = 0; t < I.length; t += 3) for (let a2 = 0; a2 < 3; a2++) { const u = I[t+a2], w = I[t+(a2+1)%3], k2 = u < w ? u + ',' + w : w + ',' + u; ec.set(k2, (ec.get(k2) ?? 0) + 1); }
       const border = new Uint8Array(count); for (const [k2, c] of ec) if (c === 1) { const [u, w] = k2.split(',').map(Number); border[u] = border[w] = 1; }
+      // the crotch and fly of the scan are crumpled: relax that patch much harder
+      const crotch = new Uint8Array(count);
+      for (let i = 0; i < count; i++) if (Math.abs(P[i*3]) < 0.075 && P[i*3+1] > bThigh.y - 0.16 && P[i*3+1] < bThigh.y + 0.07) crotch[i] = 1;
+      for (let it = 0; it < 40; it++) { const S = new Float32Array(P); for (let i = 0; i < count; i++) { if (!crotch[i] || !nb[i].size || border[i]) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += P[j*3]; a1 += P[j*3+1]; a2 += P[j*3+2]; } const k = nb[i].size; S[i*3] += 0.6 * (a0/k - P[i*3]); S[i*3+1] += 0.6 * (a1/k - P[i*3+1]); S[i*3+2] += 0.6 * (a2/k - P[i*3+2]); } P.splice(0, P.length, ...S); }
       for (let it = 0; it < 10; it++) for (const f of [0.5, -0.53]) { const S = new Float32Array(P); for (let i = 0; i < count; i++) { if (!nb[i].size || border[i]) continue; let a0 = 0, a1 = 0, a2 = 0; for (const j of nb[i]) { a0 += P[j*3]; a1 += P[j*3+1]; a2 += P[j*3+2]; } const k = nb[i].size; S[i*3] += f * (a0/k - P[i*3]); S[i*3+1] += f * (a1/k - P[i*3+1]); S[i*3+2] += f * (a2/k - P[i*3+2]); } for (let i = 0; i < count * 3; i++) P[i] = S[i]; } }
     for (let i = 0; i < count; i++) { const near = nearestK(P[i*3], P[i*3+1], P[i*3+2], 3); if (!near.length) continue; const b = near[0][1];
       const d = (P[i*3]-bPosA[b*3])*bN[b*3] + (P[i*3+1]-bPosA[b*3+1])*bN[b*3+1] + (P[i*3+2]-bPosA[b*3+2])*bN[b*3+2];
@@ -652,11 +656,13 @@ for (const mesh of A.getRoot().listMeshes()) {
       return found.sort((a, b) => a[0] - b[0]).slice(0, k); };
     const mat = A.createMaterial('Brow hair').setBaseColorFactor([0.09, 0.07, 0.06, 1]).setRoughnessFactor(0.75).setMetallicFactor(0).setDoubleSided(true);
     for (const nd of Bd.getRoot().listNodes()) {
-      const m = nd.getMesh(); if (!m || !['zm_brows_05', 'zm_brows_07', 'zm_brows_08', 'zm_brows_14'].includes(nd.getName())) continue;
+      const m = nd.getMesh(); if (!m) continue;
+      const hairName = nd.getName().startsWith('zm_hair_') ? nd.getName().slice(8) : null;
+      if (!hairName && !['zm_brows_05', 'zm_brows_07', 'zm_brows_08', 'zm_brows_14'].includes(nd.getName())) continue;
       const p = m.listPrimitives()[0], pos = p.getAttribute('POSITION'), idx = p.getIndices().getArray();
       // weld split vertices (positions only)
-      const slot = new Map(), P = [], remap = new Int32Array(pos.getCount()), e = [];
-      for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); const k2 = e.map(v => Math.round(v * 2e5)).join(','); let s2 = slot.get(k2); if (s2 === undefined) { s2 = P.length / 3; slot.set(k2, s2); P.push(...e); } remap[i] = s2; }
+      const slot = new Map(), P = [], UVh = [], remap = new Int32Array(pos.getCount()), e = [], uvA = p.getAttribute('TEXCOORD_0');
+      for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); const uvi = hairName ? uvA.getElement(i, []) : null; const k2 = e.map(v => Math.round(v * 2e5)).join(',') + (uvi ? '|' + uvi.map(v => Math.round(v * 1e4)).join(',') : ''); let s2 = slot.get(k2); if (s2 === undefined) { s2 = P.length / 3; slot.set(k2, s2); P.push(...e); if (uvi) UVh.push(...uvi); } remap[i] = s2; }
       const I = []; for (let t = 0; t < idx.length; t += 3) { const a = remap[idx[t]], b = remap[idx[t+1]], c = remap[idx[t+2]]; if (a !== b && b !== c && a !== c) I.push(a, b, c); }
       const count = P.length / 3;
       const Jt = new Uint16Array(count * 4), Wt = new Float32Array(count * 4), deltas = morphs.map(() => new Float32Array(count * 3));
@@ -669,17 +675,45 @@ for (const mesh of A.getRoot().listMeshes()) {
         top.forEach(([jn, w], c) => { Jt[v*4+c] = jn; Wt[v*4+c] = w / sw; });
       }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
-      const prim = A.createPrimitive().setMaterial(mat)
+      // Fade versions: the cut keeps its top and front; the back and sides below
+      // the fade line are left to the painted skin fade.
+      const fadeCopies = hairName === 'short01' || hairName === 'afro01' ? [true, false] : [false];
+      for (const fadeCut of fadeCopies) {
+      let If = I;
+      if (fadeCut) {
+        const bp = Bd.getRoot().listNodes().find(q => q.getName() === 'zm_brows_08').getMesh().listPrimitives()[0].getAttribute('POSITION');
+        const browY = (bp.getMin([])[1] + bp.getMax([])[1]) / 2;
+        let cx = 0, cz = 0, cnt = 0; for (let v = 0; v < count; v++) if (P[v*3+1] > browY + 0.06) { cx += P[v*3]; cz += P[v*3+2]; cnt++; } cx /= cnt; cz /= cnt;
+        If = [];
+        for (let t = 0; t < I.length; t += 3) {
+          let y = 0, x = 0, z = 0; for (let c = 0; c < 3; c++) { y += P[I[t+c]*3+1] / 3; x += P[I[t+c]*3] / 3; z += P[I[t+c]*3+2] / 3; }
+          const ang = Math.abs(Math.atan2(x - cx, z - cz)) * 180 / Math.PI;      // 0 = front
+          const line = browY + (ang < 40 ? -1 : ang < 70 ? 0.03 + (ang - 40) / 30 * 0.02 : 0.05);
+          if (y > line) If.push(I[t], I[t+1], I[t+2]);
+        }
+      }
+      let useMat = mat;
+      if (hairName) {
+        // MakeHuman hair cards: their own diffuse+alpha texture, alpha-tested
+        const png = `${process.argv[11]}/${hairName}/` + (fs.readdirSync(`${process.argv[11]}/${hairName}`).find(f => /diffuse\.png$/.test(f)));
+        const small = await (await import('sharp')).default(fs.readFileSync(png)).resize(1024, 1024, {fit: 'inside'}).png({compressionLevel: 9, palette: true, quality: 90}).toBuffer();
+        const tex = A.createTexture(hairName).setImage(small).setMimeType('image/png').setURI(hairName + '.png');
+        useMat = A.createMaterial('MH hair ' + hairName).setBaseColorTexture(tex).setAlphaMode('MASK').setAlphaCutoff(0.4).setRoughnessFactor(0.7).setMetallicFactor(0).setDoubleSided(true);
+      }
+      const prim = A.createPrimitive().setMaterial(useMat)
         .setAttribute('POSITION', acc('VEC3', new Float32Array(P)))
         .setAttribute('NORMAL', acc('VEC3', new Float32Array(geo.getAttribute('normal').array)))
         .setAttribute('JOINTS_0', acc('VEC4', Jt)).setAttribute('WEIGHTS_0', acc('VEC4', Wt))
-        .setIndices(acc('SCALAR', new Uint32Array(I)));
+        .setIndices(acc('SCALAR', new Uint32Array(If)));
+      if (hairName) prim.setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UVh)));
       // only the face morphs move the brows; skip the rest to keep the file small
       deltas.forEach((d, k) => { let any = false; for (let i = 0; i < d.length && !any; i++) if (Math.abs(d[i]) > 1e-5) any = true; prim.addTarget(A.createPrimitiveTarget(morphNames[k]).setAttribute('POSITION', acc('VEC3', any ? d : new Float32Array(count * 3)))); });
-      const mesh = A.createMesh(nd.getName()).addPrimitive(prim).setWeights(new Array(morphs.length).fill(0)).setExtras({targetNames: morphNames});
-      const node = A.createNode(nd.getName()).setMesh(mesh).setSkin(headNode0.getSkin());
+      const outName = hairName ? 'option742_hair_mh_' + hairName + (fadeCut ? '_fade' : '') : nd.getName();
+      const mesh = A.createMesh(outName).addPrimitive(prim).setWeights(new Array(morphs.length).fill(0)).setExtras({targetNames: morphNames});
+      const node = A.createNode(outName).setMesh(mesh).setSkin(headNode0.getSkin());
       (headNode0.getParentNode() ?? A.getRoot().listScenes()[0]).addChild(node);
-      console.log('brows', nd.getName(), count, 'verts', I.length / 3, 'tris');
+      console.log('brows', outName, count, 'verts', If.length / 3, 'tris');
+      }
     }
   }
 }
