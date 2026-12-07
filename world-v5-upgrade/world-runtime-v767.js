@@ -1,5 +1,5 @@
 import {createAdminObjectives} from "./admin-objectives.js?v=20261205-admin-objectives";
-import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults,applySharedAvatarHair,SHARED_HAIR_STYLES} from "./avatar-presets.js?v=20261207-clean";
+import {MALE_PRESETS,SHARED_MALE_ASSET,sharedAvatarsEnabled,isSharedAvatar,avatarBaseModel,applySharedAvatarShape,applySharedAvatarLook,sharedAvatarDefaults,applySharedAvatarHair,SHARED_HAIR_STYLES} from "./avatar-presets.js?v=20261207-fade";
 import {fitProfileWristwatch,profileHasNativeWatch} from "./profile-watch-fit.js?v=20261205-wardrobe-fitting";
 import {renderPlayerObjectives} from "./player-objectives.js?v=20261205-admin-objectives";
 import {
@@ -12,7 +12,7 @@ import {mountSoundSettings,writeSoundVolume} from "./sound-settings-controls.js?
 import {createApartmentTowerChooser} from "./apartment-tower-chooser.js?v=20261205-tower-list";
 import { budgetMobileWorldTextures } from "./mobile-world-textures.js?v=20261205-mobile-full-world";
 import {STARTER_RELAXED_REACH} from "./male-profile-standing-pose.js?v=20261205-relaxed-reference";
-import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-clean";
+import {poseMaleProfilePortrait,alignMaleProfileFootwear} from "./male-profile-portrait-pose.js?v=20261207-fade";
 import {fitUploadedProfileStanding} from "./uploaded-profile-standing-contact.js?v=20261205-hero-portrait";
 import {tintOptionFourSourceClothing} from "./male-option-four-source-wardrobe.js";
 import {createStarterGameplayStance} from "./starter-gameplay-stance.js?v=20261205-starter-idle";
@@ -27,9 +27,9 @@ import {addNorthWoodsSnags} from "https://nonasbrandon-commits.github.io/zercond
 import {prepareOptionThreeLikeness,applyOptionThreeReferenceHair} from "./male-option-three-face.js";
 import {fitOptionFourCrewNeck} from "./male-option-four-shirt.js?v=20261205-natural-eyes";
 import {isOptionFiveReplacementMaterial,loadProfileAvatarModel,loadStarterProfilePortraitAsset,loadProfileGarmentAsset} from "./male-option-five-replacement.js?v=20261205-option-four-atlas";
-import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-clean";
-import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-clean";
-import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-clean";
+import {profileLongSleeveShirtAsset,profileDenimPantsAsset,setProfileScanClothing,restoreProfileScanBody,disposeProfileScanClothing} from "./olive-profile-shirt.js?v=20261207-fade";
+import {hasLongSleeveShirt,hasDenimPants,longSleeveShirtCredit,denimPantsCredit,modularProfileBodyMask,riggedHandsCredit} from "./profile-clothing-selection.js?v=20261207-fade";
+import {prepareClassicProfileFace,setOtherMaleProfileFace} from "./male-profile-grooming.js?v=20261207-fade";
 import {buildParkedCockpit} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/parked-cockpit-v720.js";
 import {buildHangarBasement,cutHangarStairOpening} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-basement-v714.js";
 import {finishJetHangar} from "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/hangar-finish-v719.js";

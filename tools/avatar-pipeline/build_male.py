@@ -58,7 +58,9 @@ set_macro(NEUTRAL)
 foot = np.array([0.0, 0.0, P0[:, 2].min()])
 rel = P0 - foot
 for name, d in macro_keys.items():
-    s_fit = float((rel * d).sum() / (rel * rel).sum())
+    # Fit the height change only (Blender Z); a uniform fit also removed the
+    # width a heavier build gains, which left heavy presets looking slim.
+    s_fit = float((rel[:, 2] * d[:, 2]).sum() / (rel[:, 2] * rel[:, 2]).sum())
     macro_keys[name] = d - s_fit * rel
     print("macro", name, "removed scale", round(1 + s_fit, 4), "max delta", round(float(np.abs(macro_keys[name]).max()), 4))
 
@@ -110,6 +112,26 @@ for name, (lo, hi) in pairs.items():
             total += read_target(path)
         if ok:
             detail[f"{name}_{side}"] = total
+# Composite: soft body fat around the waist, hips, chest, limbs and neck.
+composites = {
+    "muscle_bulk": {"torso/torso-muscle-pectoral-incr": 1, "torso/torso-muscle-dorsi-incr": 1, "torso/measure-bust-circ-incr": .35,
+                    "arms/l-upperarm-muscle-incr": 1, "arms/r-upperarm-muscle-incr": 1, "arms/l-upperarm-shoulder-muscle-incr": 1,
+                    "arms/r-upperarm-shoulder-muscle-incr": 1, "arms/l-lowerarm-muscle-incr": .8, "arms/r-lowerarm-muscle-incr": .8,
+                    "legs/l-upperleg-muscle-incr": .7, "legs/r-upperleg-muscle-incr": .7, "legs/l-lowerleg-muscle-incr": .6,
+                    "legs/r-lowerleg-muscle-incr": .6, "neck/measure-neck-circ-incr": .4},
+    "body_fat": {"torso/measure-waist-circ-incr": 1.0, "torso/measure-hips-circ-incr": .55, "torso/measure-bust-circ-incr": .45,
+                 "torso/measure-underbust-circ-incr": .5, "arms/l-upperarm-fat-incr": 1, "arms/r-upperarm-fat-incr": 1,
+                 "arms/l-lowerarm-fat-incr": .6, "arms/r-lowerarm-fat-incr": .6, "legs/l-upperleg-fat-incr": 1,
+                 "legs/r-upperleg-fat-incr": 1, "legs/l-lowerleg-fat-incr": .6, "legs/r-lowerleg-fat-incr": .6,
+                 "neck/neck-double-incr": .7, "neck/measure-neck-circ-incr": .6, "buttocks/buttocks-volume-incr": .4},
+}
+for name, parts in composites.items():
+    total = np.zeros_like(P0)
+    for rel, w in parts.items():
+        path = rel + ".target.gz"
+        if not os.path.exists(os.path.join(TARGETS, path)): missing.append(path); continue
+        total += w * read_target(path)
+    detail[name] = total
 print("missing targets:", missing)
 # Community arm shape targets (Arms 01 pack, Mindfront, CC0): plain .target files.
 EXTRA = os.environ.get("ARMS01", "/home/claude/inbox/arms01/targets/arms")

@@ -695,6 +695,8 @@ if (strandsPath && fs.existsSync(strandsPath)) {
         return st.map((p, i) => { if (!i) return p; const dx = p[0]-r[0], dy = p[1]-r[1], dz = p[2]-r[2], dn = (dx*nx + dy*ny + dz*nz) * 0.7; return [p[0]-nx*dn, p[1]-ny*dn, p[2]-nz*dn]; }); });
       // no hair hangs below its root toward the eye
       planted = planted.map(st => st.map((p, i) => i ? [p[0], Math.max(p[1], st[0][1] - 0.0006), p[2]] : p));
+      // shorter hairs: the brow reads as a soft shape (painted under it), not spikes
+      planted = planted.map(st => st.map(p => p.map((v, c) => st[0][c] + (v - st[0][c]) * 0.65)));
       [planted] = plant(planted, 0.0002, 0.0006);
     }
     sets[name] = planted; console.log('planted', name, info);
