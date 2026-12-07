@@ -187,6 +187,41 @@ for (const mesh of A.getRoot().listMeshes()) {
   mesh.setWeights(new Array(morphs.length).fill(0)).setExtras({...mesh.getExtras(), targetNames: morphNames});
 }
 
+// The template tee's sleeve and shoulder weights come from a different body,
+// so when the arms hang down in play the sleeves stay out like boxy wings and
+// the armpits open. Re-skin the tee from the body underneath it: each tee
+// vertex takes the blended weights of the nearest body vertices.
+{
+  const teeNd = A.getRoot().listNodes().find(nd => nd.getName() === 'option742_top_tee');
+  const bodyNd = A.getRoot().listNodes().find(nd => nd.getMesh() === bodyMeshA);
+  const tSkin = teeNd?.getSkin(), bSkin = bodyNd?.getSkin();
+  if (teeNd && tSkin && bSkin) {
+    const tp = teeNd.getMesh().listPrimitives()[0], TP = tp.getAttribute('POSITION').getArray();
+    const JA = tp.getAttribute('JOINTS_0'), WA = tp.getAttribute('WEIGHTS_0');
+    const BJ = pa.getAttribute('JOINTS_0').getArray(), BW = pa.getAttribute('WEIGHTS_0').getArray();
+    const tJoints = tSkin.listJoints(), bJoints = bSkin.listJoints();
+    const toTee = bJoints.map(j => tJoints.indexOf(j));
+    const bc = 0.02, bg = new Map();
+    for (let i = 0; i < n; i++) { const k = key(Math.floor(bPosA[i*3]/bc), Math.floor(bPosA[i*3+1]/bc), Math.floor(bPosA[i*3+2]/bc)); (bg.get(k) ?? bg.set(k, []).get(k)).push(i); }
+    const J = new Uint16Array(JA.getArray().length), W = new Float32Array(WA.getArray().length);
+    let missing = 0, done = 0;
+    for (let v = 0; v < TP.length / 3; v++) {
+      const x = TP[v*3], y = TP[v*3+1], z = TP[v*3+2];
+      let found = [];
+      for (let r = 1; r <= 5 && found.length < 4; r++) { found = []; for (let a2 = -r; a2 <= r; a2++) for (let b2 = -r; b2 <= r; b2++) for (let c2 = -r; c2 <= r; c2++) for (const i of bg.get(key(Math.floor(x/bc)+a2, Math.floor(y/bc)+b2, Math.floor(z/bc)+c2)) ?? []) found.push([(bPosA[i*3]-x)**2 + (bPosA[i*3+1]-y)**2 + (bPosA[i*3+2]-z)**2, i]); }
+      found.sort((a, b) => a[0] - b[0]); found = found.slice(0, 4);
+      const acc2 = new Map();
+      for (const [d2, i] of found) { const w0 = 1 / (Math.sqrt(d2) + 0.004); for (let c = 0; c < 4; c++) { const wt = BW[i*4+c]; if (wt <= 0) continue; const tj = toTee[BJ[i*4+c]]; if (tj < 0) { missing++; continue; } acc2.set(tj, (acc2.get(tj) ?? 0) + wt * w0); } }
+      const top = [...acc2].sort((a, b) => b[1] - a[1]).slice(0, 4), tot = top.reduce((a, b) => a + b[1], 0);
+      if (!tot) { for (let c = 0; c < 4; c++) { J[v*4+c] = JA.getArray()[v*4+c]; W[v*4+c] = WA.getArray()[v*4+c]; } continue; }
+      top.forEach(([j, w], c) => { J[v*4+c] = j; W[v*4+c] = w / tot; }); done++;
+    }
+    tp.setAttribute('JOINTS_0', acc('VEC4', J));
+    tp.setAttribute('WEIGHTS_0', acc('VEC4', W));
+    console.log('tee reskinned', done, 'missing joint refs', missing, 'joints tee/body', tJoints.length, bJoints.length);
+  }
+}
+
 // Skin under the short-sleeve tee (zone bit 8) also covers the armpits and the
 // upper arms inside the sleeves, so no skin shows through there when he moves.
 {
