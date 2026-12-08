@@ -136,12 +136,18 @@ footer nav a:hover{color:#fff}
     <button role="tab" id="tab-create" aria-selected="true"><svg><use href="#i-users"/></svg>Create Account</button>
     <button role="tab" id="tab-login" aria-selected="false"><svg><use href="#i-lock"/></svg>Log In</button>
    </div>
+   <div class="form" id="signed-in" hidden>
+    <h2 class="serif">Welcome back, <span data-name></span>!</h2>
+    <p class="lead">You're signed in. Your character is saved to your account.</p>
+    <a class="btn" style="text-align:center;text-decoration:none" href="./world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a>
+    <p class="switch" style="margin-top:12px"><a data-logout>Log out</a></p>
+   </div>
    <form class="form" id="form-create" autocomplete="on">
     <h2 class="serif">Join Zerconda – It’s Free!</h2>
     <p class="lead">Create your account and start exploring today.</p>
     <label class="field"><svg><use href="#i-users"/></svg><input name="username" placeholder="Choose a Username" maxlength="24" required autocomplete="username"></label>
     <label class="field"><svg><use href="#i-mail"/></svg><input name="email" type="email" placeholder="Enter Your Email Address" autocomplete="email"></label>
-    <label class="field"><svg><use href="#i-lock"/></svg><input name="password" type="password" placeholder="Create a Password" minlength="6" autocomplete="new-password"></label>
+    <label class="field"><svg><use href="#i-lock"/></svg><input name="password" type="password" placeholder="Create a Password (8+ characters)" autocomplete="new-password"></label>
     <button class="btn" type="submit">Create My Free Account</button>
     <div class="or">or</div>
     <p class="switch">Already have an account? <a data-go="login">Log In</a></p>
@@ -150,14 +156,16 @@ footer nav a:hover{color:#fff}
    <form class="form" id="form-login" hidden autocomplete="on">
     <h2 class="serif">Welcome Back!</h2>
     <p class="lead">Log in and pick up where you left off.</p>
-    <label class="field"><svg><use href="#i-users"/></svg><input name="username" placeholder="Username" maxlength="24" required autocomplete="username"></label>
+    <label class="field" data-online><svg><use href="#i-mail"/></svg><input name="email" type="email" placeholder="Email Address" autocomplete="email"></label>
+    <label class="field" data-offline hidden><svg><use href="#i-users"/></svg><input name="username" placeholder="Username" maxlength="24" autocomplete="username"></label>
     <label class="field"><svg><use href="#i-lock"/></svg><input name="password" type="password" placeholder="Password" autocomplete="current-password"></label>
     <button class="btn" type="submit">Log In &amp; Play</button>
+    <p class="switch" data-online style="margin-top:10px"><a data-forgot>Forgot your password?</a></p>
     <div class="or">or</div>
     <p class="switch">New to Zerconda? <a data-go="create">Create an account</a></p>
     <p class="msg" role="status"></p>
    </form>
-   <p class="note" style="padding:0 20px 16px">Your character and progress are saved in this browser for now. Online accounts that follow you across devices are coming.</p>
+   <p class="note" id="account-note" style="padding:0 20px 16px">Your character and progress are saved in this browser for now. Online accounts that follow you across devices are coming.</p>
   </div>
  </div>
  <div class="strip"><div class="wrap">
@@ -218,21 +226,43 @@ footer nav a:hover{color:#fff}
  <span>© Zerconda</span>
 </div></footer>
 
-<script>
+<script type="module">
+import {accountsEnabled, signUp, logIn, logOut, resetPassword, currentPlayer, cleanUsername} from "./site/accounts.js?v=1";
 const GAME = "./world-v5-upgrade/index.html?avatars=shared";
-const tabs = {create: document.getElementById("tab-create"), login: document.getElementById("tab-login")};
-const forms = {create: document.getElementById("form-create"), login: document.getElementById("form-login")};
+const $ = id => document.getElementById(id);
+const tabs = {create: $("tab-create"), login: $("tab-login")};
+const forms = {create: $("form-create"), login: $("form-login")};
 function show(which){
  for (const k of ["create","login"]) { tabs[k].setAttribute("aria-selected", String(k === which)); forms[k].hidden = k !== which; }
+ $("signed-in").hidden = true;
 }
 tabs.create.onclick = () => show("create");
 tabs.login.onclick = () => show("login");
 document.querySelectorAll("[data-go]").forEach(a => a.onclick = () => show(a.dataset.go));
-// Until online accounts exist, the name becomes the player's in-game display name on this device.
-function enter(form){
- const name = (form.username.value || "").trim().replace(/[^\w .-]/g, "").slice(0, 24);
- const msg = form.querySelector(".msg");
- if (!name) { msg.textContent = "Please choose a username."; return; }
+const say = (form, text) => form.querySelector(".msg").textContent = text;
+
+// Online accounts when the account service is connected; otherwise device-only play.
+document.querySelectorAll("[data-online]").forEach(el => el.hidden = !accountsEnabled);
+document.querySelectorAll("[data-offline]").forEach(el => el.hidden = accountsEnabled);
+if (accountsEnabled) {
+ $("account-note").textContent = "Your character is saved to your account, so it follows you to any device.";
+ currentPlayer().then(player => {
+  if (!player) return;
+  forms.create.hidden = forms.login.hidden = true;
+  $("signed-in").hidden = false;
+  $("signed-in").querySelector("[data-name]").textContent = player.username;
+ });
+}
+document.querySelector("[data-logout]").onclick = async () => { await logOut(); show("login"); };
+document.querySelector("[data-forgot]").onclick = async () => {
+ const email = forms.login.email.value.trim();
+ if (!email) return say(forms.login, "Enter your email above, then tap “Forgot your password?” again.");
+ say(forms.login, (await resetPassword(email)).message);
+};
+
+function enterLocally(form){
+ const name = cleanUsername(form.username.value);
+ if (!name) return say(form, "Please choose a username.");
  try {
   const key = "zerconda-profile-settings-v1";
   const settings = JSON.parse(localStorage.getItem(key) || "{}");
@@ -240,11 +270,23 @@ function enter(form){
   localStorage.setItem(key, JSON.stringify(settings));
   localStorage.setItem("zerconda-shared-avatars", "1");
  } catch {}
- msg.textContent = "Welcome, " + name + "! Loading Zerconda…";
+ say(form, "Welcome, " + name + "! Loading Zerconda…");
  location.href = GAME;
 }
-forms.create.onsubmit = e => { e.preventDefault(); enter(forms.create); };
-forms.login.onsubmit = e => { e.preventDefault(); enter(forms.login); };
+async function submit(form, action){
+ const button = form.querySelector("button[type=submit]");
+ button.disabled = true; say(form, "One moment…");
+ try {
+  const result = await action();
+  say(form, result.message);
+  if (result.ok && !result.needsConfirmation) setTimeout(() => location.href = GAME, 600);
+ } catch (error) { say(form, "Something went wrong. Please try again."); }
+ finally { button.disabled = false; }
+}
+forms.create.onsubmit = e => { e.preventDefault(); const f = forms.create;
+ accountsEnabled ? submit(f, () => signUp({username: f.username.value, email: f.email.value.trim(), password: f.password.value})) : enterLocally(f); };
+forms.login.onsubmit = e => { e.preventDefault(); const f = forms.login;
+ accountsEnabled ? submit(f, () => logIn({email: f.email.value.trim(), password: f.password.value})) : enterLocally(f); };
 </script>
 </body>
 </html>
