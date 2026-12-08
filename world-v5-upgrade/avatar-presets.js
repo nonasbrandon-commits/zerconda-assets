@@ -5,8 +5,8 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v7";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v7";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v8";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v8";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v7", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v8", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -566,7 +566,7 @@ export function applySharedSkirtAndShoes(root, outfit = {}) {
   if (outfit.topStyle === "sports-bra" && mesh.name.startsWith("option742_top_")) mesh.visible = false;
   if (mesh.name.startsWith("zf_cloth_") && mesh.name !== FEMALE_FLATS) {
    mesh.visible = mesh.name === skirt;
-   if (mesh.visible) { ownMaterials(mesh); const tight = mesh.name === FEMALE_SKIRTS.leggings[0]; mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = tight ? -2 : 3; mesh.material.polygonOffsetUnits = tight ? -2 : 3; if (mesh.name === "zf_cloth_toigo_long_full_skirt" && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map ? .35 : 0); }
+   if (mesh.visible) { ownMaterials(mesh); const tight = mesh.name === FEMALE_SKIRTS.leggings[0], under = outfit.topStyle === "sports-bra" ? 0 : 3; mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = tight ? -2 : under; mesh.material.polygonOffsetUnits = tight ? -2 : under; if (mesh.name === "zf_cloth_toigo_long_full_skirt" && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map ? .35 : 0); }
   }
   if (mesh.name === FEMALE_FLATS) { mesh.visible = flats; if (flats) { ownMaterials(mesh); mesh.material.color.set(outfit.shoes || "#1d1c20"); } }
   if (skirt && mesh.name.startsWith("option742_bottom_")) mesh.visible = false;

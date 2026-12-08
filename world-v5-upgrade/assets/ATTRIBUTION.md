@@ -18,7 +18,7 @@ The shared avatars' haircuts (short01, short04, afro01 and the fade cuts made fr
 
 - CC0: toigo blunt bob with bangs and curled-under bob (MargaretToigo), hair bun (rehmanpolanski), elvs French braid variation, toigo long full skirt and ballet flats.
 - CC BY 4.0 by elvs: inverted curly bob, Katherine hair, Daisy hair, Adrienne hair, braided rows, Micky afro, and the pencil skirt. https://creativecommons.org/licenses/by/4.0/
-- CC BY 4.0 by scsouza: mini denim skirt.
+- The denim mini skirt is original (generated around the body by tools/add_mini_skirt.mjs, procedural denim texture).
 
 Asset packs: https://static.makehumancommunity.org/assets/assetpacks.html. The long skirt's printed texture is replaced with a plain colour in game.
 
