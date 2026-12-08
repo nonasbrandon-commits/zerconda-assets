@@ -112,3 +112,37 @@ export async function startCloudSave() {
   addEventListener("pagehide", save);
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && save());
 }
+
+// ---- hand-off between the home page (zerconda.com via Airo) and the game (GitHub Pages) ----
+
+/** "#zh=..." carrying the display name and, when signed in, the login session. */
+export async function handoffHash(name) {
+  const data = {};
+  if (name) data.name = cleanUsername(name);
+  const sb = await client();
+  if (sb) {
+    const {data: {session}} = await sb.auth.getSession();
+    if (session) { data.at = session.access_token; data.rt = session.refresh_token; }
+  }
+  if (!Object.keys(data).length) return "";
+  return "#zh=" + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Game page: sign in with a handed-off session and bring the player's saved character to this device. */
+export async function pickUpHandoff() {
+  const sb = await client();
+  if (!sb) return;
+  let tokens = null;
+  try { tokens = JSON.parse(sessionStorage.getItem("zerconda.handoff") || "null"); sessionStorage.removeItem("zerconda.handoff"); } catch {}
+  if (tokens?.at && tokens?.rt) {
+    const {data, error} = await sb.auth.setSession({access_token: tokens.at, refresh_token: tokens.rt});
+    if (error || !data.session) return;
+    const before = localStorage.getItem(KEYS.appearance);
+    await afterLogin(sb, data.session.user);
+    // the game read the old character at start-up: show the saved one
+    if (localStorage.getItem(KEYS.appearance) !== before && !sessionStorage.getItem("zerconda.handoff.reloaded")) {
+      sessionStorage.setItem("zerconda.handoff.reloaded", "1");
+      location.reload();
+    }
+  }
+}

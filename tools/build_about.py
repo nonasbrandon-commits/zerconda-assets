@@ -139,7 +139,7 @@ footer{{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);fo
 </style></head>
 <body>
 <header><a class="brand" href="./">ZERCONDA</a>
-<nav><a href="./">Home</a><a href="#explore">Explore</a><a href="#community">Community</a><a href="#help">Help</a><a href="#credits">Credits</a><a href="./world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
+<nav><a href="./">Home</a><a href="#explore">Explore</a><a href="#community">Community</a><a href="#help">Help</a><a href="#credits">Credits</a><a href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
 <main>
 <section id="about">
 <h1>About <span>Zerconda</span></h1>
@@ -195,7 +195,7 @@ choose the life you want to lead, and complete objectives to earn and spend Zer 
 <section id="help">
 <h2>Help</h2>
 <p>Walk with W A S D or the left stick, look around with the mouse or right stick, and use the on-screen buttons for doors, rides and activities. Controller and mouse guides are in the game’s lower-left corner.</p>
-<p><a class="play" href="./world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a></p>
+<p><a class="play" href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a></p>
 </section>
 
 <section id="credits">

@@ -1,24 +1,33 @@
-# Going live on zerconda.com
+# Going live on zerconda.com (Airo hosting, code from this repository)
 
-Two steps need your own logins. Everything else is already in this repository.
+Airo keeps hosting zerconda.com and the business side. All code lives here; the game and every
+image and script load straight from GitHub Pages, so Airo only needs two small files.
 
-## 1. Online accounts (Supabase, free tier)
+## Put the site on Airo
 
-1. Go to https://supabase.com, sign up, and click **New project** (name it `zerconda`; pick the region closest to your players; save the database password somewhere safe).
-2. When it finishes, open **SQL Editor → New query**, paste everything from `supabase/setup.sql`, and click **Run**.
-3. Open **Authentication → URL Configuration** and set **Site URL** to `https://zerconda.com` (until the domain moves, use `https://nonasbrandon-commits.github.io/zerconda-assets/`). Add both under **Redirect URLs**.
-4. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key. Send both to Claude (the anon key is designed to be public), or paste them into `site/zerconda-config.js`.
+| From this repository | On zerconda.com (Airo) |
+|---|---|
+| `index.html` | the home page (`/`) |
+| `about.html` | `/about.html` (the footer links point here) |
 
-That switches on real sign-up, log-in, password reset and cloud saves of each player's character. The existing Admin login is separate and unchanged.
+Both files are complete web pages: in Airo, use a custom-code / HTML page and paste each file's
+contents as-is. Nothing else needs copying: the background image, account code and the game
+itself are fetched from `https://nonasbrandon-commits.github.io/zerconda-assets/`, so game updates
+go live as soon as they are pushed. Re-copy the two files only when they change (Claude will say so).
 
-## 2. Point zerconda.com at this site (GoDaddy)
+The **Play** and **Log in** buttons open the game on GitHub Pages and hand over the player's name
+(and their login, once accounts are on) in the link, because browsers keep each site's saved data
+separate.
 
-This moves zerconda.com off Airo. The Airo site stops being shown once the DNS change spreads (usually within an hour).
+## Online accounts (Supabase, free tier) — optional
 
-1. GoDaddy → **My Products → zerconda.com → DNS**.
-2. Delete the existing **A** records for `@` (they point at Airo).
-3. Add four **A** records for `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`.
-4. Change the **CNAME** for `www` to `nonasbrandon-commits.github.io`.
-5. Tell Claude it's done. Claude then adds the `CNAME` file and turns on HTTPS for the site (in GitHub, **Settings → Pages → Custom domain** and **Enforce HTTPS**).
+If Airo provides player accounts instead, tell Claude and the site will use those.
 
-Do step 5 only after the DNS change. Adding the custom domain first would redirect the GitHub address to zerconda.com while that still points at Airo, and the game Airo serves loads its files from the GitHub address.
+1. Go to https://supabase.com, sign up, and click **New project** (name it `zerconda`).
+2. **SQL Editor → New query**: paste everything from `supabase/setup.sql` and click **Run**.
+3. **Authentication → URL Configuration**: Site URL `https://zerconda.com`; add
+   `https://zerconda.com` and `https://nonasbrandon-commits.github.io/zerconda-assets/` under Redirect URLs.
+4. **Project Settings → API**: copy the **Project URL** and the **anon public** key and send them to
+   Claude (the anon key is designed to be public), or paste them into `site/zerconda-config.js`.
+
+The existing Admin login is separate and unchanged.
