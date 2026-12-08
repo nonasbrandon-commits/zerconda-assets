@@ -228,7 +228,7 @@ FOOT = """<footer><nav class="foot"><a href="./about.html">About Zerconda</a><a 
 TERMS = """<main><h1>Terms of Use</h1><p class="muted">Coming soon.</p></main>"""
 PRIVACY = """<main><h1>Privacy Notice</h1><p class="muted">Coming soon.</p></main>"""
 CONTACT = """<main><h1>Contact Us</h1>
-<p>Questions, feedback or trouble with your account? Send us a message and we'll get back to you at the email you give.</p>
+<p>Send us a message, and our team will respond to the email address you provide as soon as possible.</p>
 <form class="contact" id="contact">
  <label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>
  <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
