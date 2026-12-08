@@ -5,8 +5,8 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls2";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v19";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v19";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v20";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v20";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v19", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v20", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -474,9 +474,12 @@ export function applySharedAvatarHair(root, hair = {}) {
    if (!mesh.isMesh || !mesh.name.startsWith("zf_hair_")) return;
    mesh.visible = mesh.name === show;
    mesh.frustumCulled = false;
+   mesh.castShadow = false;   // hair cards cast solid square shadows onto the clothes
    ownMaterials(mesh);
    // the hair textures are grey around 0.5: twice the colour gives the colour
    mesh.material.color.copy(tone).multiplyScalar(2);
+   // hair lying on the chest and shoulders draws in front of the clothes it touches
+   mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = -6; mesh.material.polygonOffsetUnits = -6;
    if (!mesh.material.alphaToCoverage && mesh.material.alphaTest > 0) { mesh.material.alphaToCoverage = true; mesh.material.needsUpdate = true; }
   });
   // paint the scalp in the hair colour under every cut so the hairline never
