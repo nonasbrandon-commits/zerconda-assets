@@ -218,7 +218,8 @@ by Kasper Olesen (generated files released as CC0 1.0).</p>
 {sections}
 </section>
 </main>
-<footer>© Zerconda. Third-party assets remain the property of their creators and are used under the licences listed above.</footer>
+<footer>© <span id="year">2026</span> Zerconda. Third-party assets remain the property of their creators and are used under the licences listed above.</footer>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body></html>
 """
 open(OUT, "w", encoding="utf-8").write(page)

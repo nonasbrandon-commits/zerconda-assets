@@ -27,7 +27,7 @@ nav.main svg{width:18px;height:18px}
 
 /* hero */
 .hero{position:relative;min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:center;overflow:hidden;
- background:linear-gradient(90deg,rgba(5,12,24,.78) 0,rgba(5,12,24,.35) 48%,rgba(5,12,24,.55) 100%),linear-gradient(0deg,rgba(5,12,24,.85) 0,transparent 35%),url("https://nonasbrandon-commits.github.io/zerconda-assets/site/hero-plaza.webp") center 35%/cover no-repeat}
+ background:linear-gradient(90deg,rgba(5,12,24,.55) 0,rgba(5,12,24,.12) 50%,rgba(5,12,24,.3) 100%),linear-gradient(0deg,rgba(5,12,24,.6) 0,transparent 30%),url("https://nonasbrandon-commits.github.io/zerconda-assets/site/hero-plaza-v2.webp") center 45%/cover no-repeat}
 .wrap{width:min(1220px,92vw);margin:0 auto}
 .hero .wrap{display:grid;grid-template-columns:1.25fr .85fr;gap:40px;align-items:center;padding:84px 0 40px}
 .hero .card{margin-top:-40px}
@@ -59,7 +59,7 @@ h1 .blue{color:var(--blue2)}
 .switch{text-align:center;font-size:13px;color:var(--muted)}
 .switch a{color:var(--blue2);font-weight:700;cursor:pointer;text-decoration:none}
 .note{margin:12px 0 0;font-size:12px;color:var(--muted);text-align:center}
-.msg{min-height:18px;margin:8px 0 0;font-size:13px;text-align:center;color:#ffd27a}
+.msg{min-height:0;margin:8px 0 0;font-size:13px;text-align:center;color:#ffd27a}
 
 .strip{position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--line);background:rgba(6,12,24,.82)}
 .strip .wrap{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:14px}
@@ -160,7 +160,6 @@ footer nav a:hover{color:#fff}
     <p class="switch">New to Zerconda? <a data-go="create">Create an account</a></p>
     <p class="msg" role="status"></p>
    </form>
-   <p class="note" id="account-note" style="padding:0 20px 16px">Your character and progress are saved in this browser for now. Online accounts that follow you across devices are coming.</p>
   </div>
  </div>
 </section>
@@ -169,9 +168,10 @@ footer nav a:hover{color:#fff}
 
 <footer><div class="wrap">
  <nav aria-label="Learn more"><a href="./about.html">About Zerconda</a><a href="./about.html#explore">Explore</a><a href="./about.html#community">Community</a><a href="./about.html#rewards">Rewards</a><a href="./about.html#store">Store</a><a href="./about.html#help">Help</a><a href="./about.html#credits">Credits</a></nav>
- <span>© Zerconda</span>
+ <span>© <span id="year">2026</span> Zerconda</span>
 </div></footer>
 
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 <script type="module">
 import {accountsEnabled, signUp, logIn, logOut, resetPassword, currentPlayer, cleanUsername} from "https://nonasbrandon-commits.github.io/zerconda-assets/site/accounts.js?v=2";
 // The game is served from GitHub Pages; this page may be served by Airo on zerconda.com.
@@ -196,7 +196,6 @@ const say = (form, text) => form.querySelector(".msg").textContent = text;
 document.querySelectorAll("[data-online]").forEach(el => el.hidden = !accountsEnabled);
 document.querySelectorAll("[data-offline]").forEach(el => el.hidden = accountsEnabled);
 if (accountsEnabled) {
- $("account-note").textContent = "Your character is saved to your account, so it follows you to any device.";
  currentPlayer().then(player => {
   if (!player) return;
   forms.create.hidden = forms.login.hidden = true;
