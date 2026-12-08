@@ -5,8 +5,8 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls2";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v16";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v16";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v17";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v17";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v16", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v17", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -288,6 +288,19 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   // soft hairline: a smooth fade from skin into the hair colour (no stubble dots)
   float edge = smoothstep(.1, .9, cover);
   float scalp = clamp(edge * zmScalp * (.9 + .1 * hair), 0.0, .97);
+  if (zmFade > .5) {
+   // barber fade: fine individual stubble dots that thin out towards the neck,
+   // solid just under the longer hair on top
+   // short hairs: thin streaks along the growth direction, sparser towards the neck
+   vec2 fc = vMapUv * vec2(2600.0, 700.0);
+   vec2 cid = floor(fc);
+   float fs = fract(sin(dot(cid, vec2(27.619, 57.583))) * 43758.5453);
+   float fs2 = fract(sin(dot(cid, vec2(12.989, 78.233))) * 24634.6345);
+   float strand = smoothstep(.5, .15, abs(fract(fc.x) - (.3 + .4 * fs2)) * 2.0);
+   float dens = smoothstep(.02, 1.0, cover);
+   float hairOn = strand * step(fs, dens * 1.1);
+   scalp = clamp(zmScalp * (dens * .5 + hairOn * .5 * sqrt(dens)), 0.0, .95);
+  }
   diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .36, scalp);  // dense, dark short hair
  }
 #endif`);
@@ -568,7 +581,8 @@ export function applySharedSkirtAndShoes(root, outfit = {}) {
   if (outfit.topStyle === "sports-bra" && mesh.name.startsWith("option742_top_")) mesh.visible = false;
   if (mesh.name.startsWith("zf_cloth_") && mesh.name !== FEMALE_FLATS) {
    mesh.visible = mesh.name === skirt;
-   if (mesh.visible) { ownMaterials(mesh); const tight = mesh.name === FEMALE_SKIRTS.leggings[0], under = outfit.topStyle === "sports-bra" ? 0 : 3; mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = tight ? -2 : under; mesh.material.polygonOffsetUnits = tight ? -2 : under; if (mesh.name === "zf_cloth_toigo_long_full_skirt" && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map && mesh.name === FEMALE_SKIRTS["skirt-mini"][0] ? .35 : 0); }
+   if (mesh.visible) { ownMaterials(mesh); // skirts and leggings always draw in front of the skin under them (no skin showing through when she turns)
+    mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = -2; mesh.material.polygonOffsetUnits = -2; if (mesh.name === "zf_cloth_toigo_long_full_skirt" && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map && mesh.name === FEMALE_SKIRTS["skirt-mini"][0] ? .35 : 0); }
   }
   if (mesh.name === FEMALE_FLATS) { mesh.visible = flats; if (flats) { ownMaterials(mesh); mesh.material.color.set(outfit.shoes || "#1d1c20"); } }
   if (skirt && mesh.name.startsWith("option742_bottom_")) mesh.visible = false;

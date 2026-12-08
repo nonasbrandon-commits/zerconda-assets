@@ -44,13 +44,13 @@ export function createBowlingWomanRig(model,actor){
   const t=THREE.MathUtils.euclideanModulo(phase,1),reach=stride*stance/2;
   if(t<stance){
    const heel=1-smooth(0,.12,t),toe=smooth(.45,stance,t);
-   return {z:reach-stride*t,lift:0,pitch:-heel*.12+toe*.17};
+   return {z:reach-stride*t,lift:0,pitch:-heel*.08+toe*.06};
   }
   const u=(t-stance)/(1-stance),ease=u*u*(3-2*u);
   // Match the planted foot's rearward speed at lift-off and touchdown.
   const z=-reach+2*reach*ease-stride*(1-stance)*u*(1-u)*(1-2*u);
   const lift=Math.sin(Math.PI*u)**1.4*.093;
-  return {z,lift,pitch:THREE.MathUtils.lerp(.17,-.12,ease)};
+  return {z,lift,pitch:THREE.MathUtils.lerp(.06,-.08,ease)};
  }
  const footRotation=new THREE.Euler(0,0,0,'YXZ');
  function pose(leg,target){
@@ -72,7 +72,7 @@ export function createBowlingWomanRig(model,actor){
   leg.thigh.position.copy(hip);
   leg.thigh.quaternion.copy(thigh);
   leg.shin.quaternion.copy(thigh.clone().invert().multiply(shin));
-  footRotation.set(target.pitch,.32+leg.side*.095,0);
+  footRotation.set(target.pitch-.1,.32+leg.side*.095,0);  // -.1: whole sole on the ground, not up on the toes
   leg.foot.quaternion.copy(shin.invert().multiply(new THREE.Quaternion().setFromEuler(footRotation)));
  }
  root.userData.characterRig={source:'Realistic Women by Michal · CC BY 4.0',faceRigid:true,walkByActualDistance:true,stride,handbagAndCoatRigid:true,topologyAwareTrouserWeights:true};
