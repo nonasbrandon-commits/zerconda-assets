@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact Us · Zerconda</title>
+<style>
+:root{--bg:#0b1524;--panel:#111e33;--line:#24365a;--text:#e9eef7;--muted:#9fb0c8;--blue:#3d8bff;--gold:#e8b84a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c3a6b 0,transparent 60%),var(--bg);color:var(--text);
+ font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:#8fbaff} a:hover{color:#fff}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 26px;border-bottom:1px solid var(--line)}
+header .brand{display:inline-block;padding:11px 20px;text-decoration:none;font:700 22px/1 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.05em;color:#f3f1e7;
+ background:radial-gradient(ellipse at 50% 0%,#16436488,transparent 65%),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 4px),linear-gradient(145deg,#132635,#030b12 80%);border:2px solid #b7c9d8;border-radius:16px;
+ box-shadow:inset 0 0 0 2px #182a39,inset 0 0 0 4px #647d91,inset 0 0 20px #008acc38,0 0 0 2px #07111d,0 0 0 3px #748a9b,0 0 14px #00adff77,0 8px 24px #0009;text-shadow:0 1px 1px #000,0 0 3px #6fd0ff,0 0 7px #3fb8ffdd,0 0 13px #1e9cffaa}
+header nav a{margin-left:20px;color:var(--muted);text-decoration:none;font-weight:600}
+header nav a:hover{color:#fff}
+main{max-width:980px;margin:0 auto;padding:40px 24px 80px}
+h1{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;font-size:46px;line-height:1.1;margin:0 0 8px}
+h1 span{color:var(--blue)}
+.lead{font-size:20px;color:var(--muted);margin:0 0 32px}
+h2{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;font-size:30px;margin:56px 0 12px;border-bottom:2px solid var(--gold);padding-bottom:6px;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card b{display:block;color:#fff;margin-bottom:4px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--gold);font-weight:700}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14px;overflow-wrap:anywhere}
+.file h3{font-size:14px;margin:0 0 6px;color:var(--gold);font-family:ui-monospace,Menlo,monospace}
+.file h4{margin:10px 0 4px;font-size:15px}
+.file p,.file ul{margin:6px 0;color:#cfd8e6}
+details.file summary{cursor:pointer;color:var(--gold);font-family:ui-monospace,Menlo,monospace}
+.muted{color:var(--muted)}
+a.play{display:inline-block;padding:11px 20px;border-radius:8px;background:var(--gold);color:#1b1407;font-weight:800;text-decoration:none}
+footer{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);font-size:14px;text-align:center}
+footer .foot{margin-bottom:8px} footer .foot a{margin:0 10px;color:var(--muted);text-decoration:none} footer .foot a:hover{color:#fff}
+form.contact{display:grid;gap:12px;max-width:560px} form.contact label{display:grid;gap:4px;font-weight:600}
+form.contact input,form.contact textarea{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+form.contact button{justify-self:start;font:inherit;font-weight:800;padding:11px 22px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+</style></head>
+<body>
+<header><a class="brand" href="./">ZERCONDA</a>
+<nav><a href="./">Home</a><a href="./about.html">About</a><a href="./credits.html">Credits</a><a href="./contact.html">Contact</a><a href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
+<main><h1>Contact Us</h1>
+<p>Questions, feedback or trouble with your account? Send us a message and we'll get back to you at the email you give.</p>
+<form class="contact" id="contact">
+ <label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>
+ <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+ <label>Subject<input name="subject" required maxlength="120"></label>
+ <label>Message<textarea name="message" rows="7" required maxlength="4000"></textarea></label>
+ <button type="submit">Send message</button>
+ <p class="muted" id="contact-note">Sending opens your email app with the message addressed to support@zerconda.com. You can also write to <a href="mailto:support@zerconda.com">support@zerconda.com</a> directly.</p>
+</form>
+<script>
+document.getElementById("contact").onsubmit = e => {
+ e.preventDefault();
+ const f = e.target, body = f.message.value + "
+
+— " + f.name.value + " (" + f.email.value + ")";
+ location.href = "mailto:support@zerconda.com?subject=" + encodeURIComponent("[Zerconda] " + f.subject.value) + "&body=" + encodeURIComponent(body);
+ document.getElementById("contact-note").textContent = "Your email app should open with the message ready to send. If it doesn't, write to support@zerconda.com.";
+};
+</script>
+</main><footer><nav class="foot"><a href="./about.html">About Zerconda</a><a href="./credits.html">Credits</a><a href="./terms.html">Terms of Use</a><a href="./privacy.html">Privacy Notice</a><a href="./contact.html">Contact Us</a></nav>
+© <span id="year">2026</span> Zerconda.com. Third-party assets remain the property of their creators and are used under the licences listed on the Credits page.</footer>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+</body></html>

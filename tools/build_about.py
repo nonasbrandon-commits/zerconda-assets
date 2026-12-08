@@ -138,11 +138,15 @@ details.file summary{{cursor:pointer;color:var(--gold);font-family:ui-monospace,
 .muted{{color:var(--muted)}}
 a.play{{display:inline-block;padding:11px 20px;border-radius:8px;background:var(--gold);color:#1b1407;font-weight:800;text-decoration:none}}
 footer{{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);font-size:14px;text-align:center}}
+footer .foot{{margin-bottom:8px}} footer .foot a{{margin:0 10px;color:var(--muted);text-decoration:none}} footer .foot a:hover{{color:#fff}}
+form.contact{{display:grid;gap:12px;max-width:560px}} form.contact label{{display:grid;gap:4px;font-weight:600}}
+form.contact input,form.contact textarea{{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}}
+form.contact button{{justify-self:start;font:inherit;font-weight:800;padding:11px 22px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}}
 </style></head>
 <body>
 """
 HEADER = """<header><a class="brand" href="./">ZERCONDA</a>
-<nav><a href="./">Home</a><a href="./about.html">About</a><a href="./credits.html">Credits</a><a href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
+<nav><a href="./">Home</a><a href="./about.html">About</a><a href="./credits.html">Credits</a><a href="./contact.html">Contact</a><a href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
 """
 ABOUT = """<main>
 <section id="about">
@@ -216,12 +220,34 @@ by Kasper Olesen (generated files released as CC0 1.0).</p>
 </section>
 </main>
 """
-FOOT = """<footer>© <span id="year">2026</span> Zerconda. Third-party assets remain the property of their creators and are used under the licences listed on the Credits page.</footer>
+FOOT = """<footer><nav class="foot"><a href="./about.html">About Zerconda</a><a href="./credits.html">Credits</a><a href="./terms.html">Terms of Use</a><a href="./privacy.html">Privacy Notice</a><a href="./contact.html">Contact Us</a></nav>
+© <span id="year">2026</span> Zerconda.com. Third-party assets remain the property of their creators and are used under the licences listed on the Credits page.</footer>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body></html>
 """
-for name, title, body in [("about.html", "About Zerconda", ABOUT), ("credits.html", "Credits · Zerconda", CREDITS)]:
-    page = HEAD.replace("{TITLE}", title) + HEADER + body.replace("{{", "{").replace("}}", "}") if name == "about.html" else HEAD.replace("{TITLE}", title) + HEADER + body
+TERMS = """<main><h1>Terms of Use</h1><p class="muted">Coming soon.</p></main>"""
+PRIVACY = """<main><h1>Privacy Notice</h1><p class="muted">Coming soon.</p></main>"""
+CONTACT = """<main><h1>Contact Us</h1>
+<p>Questions, feedback or trouble with your account? Send us a message and we'll get back to you at the email you give.</p>
+<form class="contact" id="contact">
+ <label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>
+ <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+ <label>Subject<input name="subject" required maxlength="120"></label>
+ <label>Message<textarea name="message" rows="7" required maxlength="4000"></textarea></label>
+ <button type="submit">Send message</button>
+ <p class="muted" id="contact-note">Sending opens your email app with the message addressed to support@zerconda.com. You can also write to <a href="mailto:support@zerconda.com">support@zerconda.com</a> directly.</p>
+</form>
+<script>
+document.getElementById("contact").onsubmit = e => {
+ e.preventDefault();
+ const f = e.target, body = f.message.value + "\n\n— " + f.name.value + " (" + f.email.value + ")";
+ location.href = "mailto:support@zerconda.com?subject=" + encodeURIComponent("[Zerconda] " + f.subject.value) + "&body=" + encodeURIComponent(body);
+ document.getElementById("contact-note").textContent = "Your email app should open with the message ready to send. If it doesn't, write to support@zerconda.com.";
+};
+</script>
+</main>"""
+for name, title, body in [("terms.html", "Terms of Use · Zerconda", TERMS), ("privacy.html", "Privacy Notice · Zerconda", PRIVACY), ("contact.html", "Contact Us · Zerconda", CONTACT), ("about.html", "About Zerconda", ABOUT), ("credits.html", "Credits · Zerconda", CREDITS)]:
+    page = HEAD.replace("{TITLE}", title) + HEADER + body.replace("{{", "{").replace("}}", "}") if name != "credits.html" else HEAD.replace("{TITLE}", title) + HEADER + body
     open(os.path.join(ROOT, name), "w", encoding="utf-8").write(page + FOOT)
 
 print("wrote about.html and credits.html,", len(rows), "models,", len(files), "credit files")
