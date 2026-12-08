@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zerconda · A 3D Virtual World Where You Belong</title>
+<meta name="description" content="Zerconda is a 3D virtual world: meet new people, buy a home and customise it, get your vehicle, and earn and spend Zer Bucks.">
+<style>
+:root{--bg:#081221;--panel:rgba(14,26,46,.86);--line:rgba(120,160,220,.22);--text:#eef3fb;--muted:#a9b8cf;--blue:#3d8bff;--blue2:#5aa0ff;--gold:#e6b64a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+.serif{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;letter-spacing:.01em}
+
+/* top bar */
+.top{position:absolute;inset:0 0 auto 0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:14px 26px}
+.logo{display:flex;align-items:center;gap:6px;text-decoration:none;font:italic 900 30px/1 "Arial Black",Impact,system-ui;letter-spacing:-.02em;
+ background:linear-gradient(180deg,#fff 0,#cfe2ff 48%,#3d8bff 52%,#1f5fc4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.logo .z{display:inline-grid;place-items:center;width:34px;height:34px;border:2px solid #9cc4ff;border-radius:7px;transform:skewX(-8deg);
+ color:#fff;-webkit-text-fill-color:#fff;background:linear-gradient(135deg,#1c4fa3,#0b1f45);font-size:24px}
+nav.main{display:flex;gap:28px}
+nav.main a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;font-weight:700;font-size:13px;color:#fff;opacity:.92}
+nav.main a:hover{opacity:1;color:var(--blue2)}
+nav.main svg{width:18px;height:18px}
+.tag{font-weight:700;color:#fff;opacity:.92}
+
+/* hero */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden;
+ background:linear-gradient(90deg,rgba(5,12,24,.78) 0,rgba(5,12,24,.35) 48%,rgba(5,12,24,.55) 100%),linear-gradient(0deg,rgba(5,12,24,.85) 0,transparent 35%),url("site/hero-plaza.webp") center 35%/cover no-repeat}
+.wrap{width:min(1220px,92vw);margin:0 auto}
+.hero .wrap{display:grid;grid-template-columns:1.25fr .85fr;gap:40px;align-items:center;padding:110px 0 90px}
+h1{margin:0;font-size:clamp(44px,6.4vw,80px);line-height:1.02}
+h1 .blue{color:var(--blue2)}
+.sub{font-size:clamp(18px,2vw,25px);font-weight:600;margin:16px 0 26px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,185px));gap:12px}
+.chip{display:flex;align-items:center;gap:12px;padding:13px 14px;background:rgba(10,20,36,.72);border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:13.5px;line-height:1.25}
+.chip i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(61,139,255,.16);border:1px solid rgba(90,160,255,.45)}
+.chip svg{width:18px;height:18px;color:#8fbaff}
+
+/* account card */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;backdrop-filter:blur(6px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.tabs{display:grid;grid-template-columns:1fr 1fr}
+.tabs button{all:unset;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:8px;padding:15px;font-weight:700;color:#cfd9ea}
+.tabs button[aria-selected=true]{background:var(--gold);color:#fff}
+.tabs svg{width:16px;height:16px}
+.form{padding:22px 20px 20px}
+.form h2{margin:0;text-align:center;font-size:20px}
+.form p.lead{margin:4px 0 18px;text-align:center;color:var(--muted);font-size:13px}
+.field{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0 14px;height:42px;border:1px solid var(--line);border-radius:8px;background:rgba(5,12,24,.55)}
+.field svg{width:16px;height:16px;color:#9fb0c8;flex:none}
+.field input{all:unset;flex:1;color:#fff;font-size:14.5px}
+.field input::placeholder{color:#cdd6e4}
+.btn{display:block;width:100%;border:0;cursor:pointer;margin-top:4px;padding:14px;border-radius:8px;background:linear-gradient(180deg,#4a96ff,#2f78e6);color:#fff;font:700 15px Georgia,serif;font-variant:small-caps;letter-spacing:.04em}
+.btn:hover{filter:brightness(1.08)}
+.or{display:flex;align-items:center;gap:10px;margin:14px 0 8px;color:var(--muted);font-size:12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.switch{text-align:center;font-size:13px;color:var(--muted)}
+.switch a{color:var(--blue2);font-weight:700;cursor:pointer;text-decoration:none}
+.note{margin:12px 0 0;font-size:12px;color:var(--muted);text-align:center}
+.msg{min-height:18px;margin:8px 0 0;font-size:13px;text-align:center;color:#ffd27a}
+
+.strip{position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--line);background:rgba(6,12,24,.82)}
+.strip .wrap{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:14px}
+.strip .serif{font-weight:700;letter-spacing:.06em}
+
+/* sections */
+section.band{padding:80px 0;border-top:1px solid var(--line)}
+section.band h2{margin:0 0 8px;font-size:34px}
+section.band p.intro{margin:0 0 28px;color:var(--muted);max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.tile{background:#0f1c31;border:1px solid var(--line);border-radius:12px;padding:20px}
+.tile b{display:block;font-size:16px;margin-bottom:6px}
+.tile p{margin:0;color:var(--muted);font-size:14px}
+.cta{display:inline-block;margin-top:26px;padding:12px 22px;border-radius:8px;background:var(--gold);color:#1b1407;font-weight:800;text-decoration:none}
+
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center}
+footer nav a{margin-right:20px;text-decoration:none;color:#cfd9ea}
+footer nav a:hover{color:#fff}
+
+@media (max-width:900px){
+ nav.main{display:none}
+ .hero .wrap{grid-template-columns:1fr;padding:100px 0 110px}
+ .chips{grid-template-columns:1fr 1fr}
+ .tag{display:none}
+ .strip{position:static}
+ .strip .wrap{flex-direction:column;gap:6px;text-align:center}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+ <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+ <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.4-5.5 6.5-5.5s5.7 1.7 6.5 5.5"/><circle cx="17" cy="9" r="2.7"/><path d="M16 14.6c2.8-.2 4.8 1.4 5.5 4.4"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></symbol>
+ <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 15l1.6-5.2A2 2 0 0 1 7.5 8.5h9a2 2 0 0 1 1.9 1.3L20 15"/><rect x="3" y="15" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="19.5" r="1.3"/><circle cx="16.5" cy="19.5" r="1.3"/></symbol>
+ <symbol id="i-coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="9" cy="8" rx="5.5" ry="3"/><path d="M3.5 8v4c0 1.7 2.5 3 5.5 3"/><ellipse cx="15" cy="14" rx="5.5" ry="3"/><path d="M9.5 14v4c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></symbol>
+ <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+</svg>
+
+<header class="top">
+ <a class="logo" href="./" aria-label="Zerconda home"><span class="z">Z</span>ERCONDA</a>
+ <nav class="main" aria-label="Main">
+  <a href="#top"><svg><use href="#i-home"/></svg>Home</a>
+  <a href="#explore"><svg><use href="#i-globe"/></svg>Explore</a>
+  <a href="#community"><svg><use href="#i-users"/></svg>Community</a>
+  <a href="#rewards"><svg><use href="#i-star"/></svg>Rewards</a>
+  <a href="#store"><svg><use href="#i-cart"/></svg>Store</a>
+  <a href="#help"><svg><use href="#i-help"/></svg>Help</a>
+ </nav>
+ <div class="tag">Live • Explore • Connect</div>
+</header>
+
+<main id="top">
+<section class="hero">
+ <div class="wrap">
+  <div>
+   <h1 class="serif">Welcome to<br><span class="blue">Zerconda!</span></h1>
+   <p class="sub">A 3D Virtual World Where You Belong</p>
+   <div class="chips">
+    <div class="chip"><i><svg><use href="#i-users"/></svg></i>Meet New People</div>
+    <div class="chip"><i><svg><use href="#i-home"/></svg></i>Buy a Home &amp; Customize It</div>
+    <div class="chip"><i><svg><use href="#i-car"/></svg></i>Get Your Vehicle</div>
+    <div class="chip"><i><svg><use href="#i-coins"/></svg></i>Earn &amp; Spend Zer Bucks</div>
+   </div>
+  </div>
+
+  <div class="card" id="account">
+   <div class="tabs" role="tablist">
+    <button role="tab" id="tab-create" aria-selected="true"><svg><use href="#i-users"/></svg>Create Account</button>
+    <button role="tab" id="tab-login" aria-selected="false"><svg><use href="#i-lock"/></svg>Log In</button>
+   </div>
+   <form class="form" id="form-create" autocomplete="on">
+    <h2 class="serif">Join Zerconda – It’s Free!</h2>
+    <p class="lead">Create your account and start exploring today.</p>
+    <label class="field"><svg><use href="#i-users"/></svg><input name="username" placeholder="Choose a Username" maxlength="24" required autocomplete="username"></label>
+    <label class="field"><svg><use href="#i-mail"/></svg><input name="email" type="email" placeholder="Enter Your Email Address" autocomplete="email"></label>
+    <label class="field"><svg><use href="#i-lock"/></svg><input name="password" type="password" placeholder="Create a Password" minlength="6" autocomplete="new-password"></label>
+    <button class="btn" type="submit">Create My Free Account</button>
+    <div class="or">or</div>
+    <p class="switch">Already have an account? <a data-go="login">Log In</a></p>
+    <p class="msg" role="status"></p>
+   </form>
+   <form class="form" id="form-login" hidden autocomplete="on">
+    <h2 class="serif">Welcome Back!</h2>
+    <p class="lead">Log in and pick up where you left off.</p>
+    <label class="field"><svg><use href="#i-users"/></svg><input name="username" placeholder="Username" maxlength="24" required autocomplete="username"></label>
+    <label class="field"><svg><use href="#i-lock"/></svg><input name="password" type="password" placeholder="Password" autocomplete="current-password"></label>
+    <button class="btn" type="submit">Log In &amp; Play</button>
+    <div class="or">or</div>
+    <p class="switch">New to Zerconda? <a data-go="create">Create an account</a></p>
+    <p class="msg" role="status"></p>
+   </form>
+   <p class="note" style="padding:0 20px 16px">Your character and progress are saved in this browser for now. Online accounts that follow you across devices are coming.</p>
+  </div>
+ </div>
+ <div class="strip"><div class="wrap">
+  <span><svg width="16" height="16" style="vertical-align:-3px;color:#8fbaff"><use href="#i-users"/></svg>&nbsp; A vibrant community, a world of possibilities — all in one place!</span>
+  <span class="serif">Your adventure awaits…</span>
+ </div></div>
+</section>
+
+<section class="band" id="explore"><div class="wrap">
+ <h2 class="serif">Explore</h2>
+ <p class="intro">A whole city to walk, ride and drive through, from Town Plaza and the Z-View needle to the pier, the woods and the airfield.</p>
+ <div class="grid">
+  <div class="tile"><b>Town Plaza &amp; Z-View</b><p>Start at the fountain, then ride the elevator to the top of the Z-View needle for the view over the city and mountains.</p></div>
+  <div class="tile"><b>Beach, pier &amp; boardwalk</b><p>Rent a scooter, take a watercraft out from the pier or just walk the boardwalk.</p></div>
+  <div class="tile"><b>Neighbourhoods</b><p>Apartments, family homes and estates, each with its own streets, yards and neighbours.</p></div>
+  <div class="tile"><b>Out of town</b><p>Forest trails, the campground, the airfield and more beyond the city limits.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="community"><div class="wrap">
+ <h2 class="serif">Community</h2>
+ <p class="intro">Zerconda is about the people in it. Make your character, meet residents and other players, and spend time together.</p>
+ <div class="grid">
+  <div class="tile"><b>Make your Zercondian</b><p>Pick from 30 starting characters and change hair, skin, eyes, facial hair and clothes whenever you like.</p></div>
+  <div class="tile"><b>Club Zerconda</b><p>Music, lights and a dance floor for nights out.</p></div>
+  <div class="tile"><b>Games together</b><p>Bowling at Luxe Lanes, darts, the carnival, the skate park and the golf club.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="rewards"><div class="wrap">
+ <h2 class="serif">Rewards</h2>
+ <p class="intro">Earn Zer Bucks as you play: take on objectives, try the activities around town and keep coming back.</p>
+ <div class="grid">
+  <div class="tile"><b>Objectives</b><p>Goals around the city that pay out as you complete them.</p></div>
+  <div class="tile"><b>Activities</b><p>Bowling, fishing, darts and more, each with its own bests to beat.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="store"><div class="wrap">
+ <h2 class="serif">Store</h2>
+ <p class="intro">Spend Zer Bucks on what makes your Zercondian yours.</p>
+ <div class="grid">
+  <div class="tile"><b>Clothing &amp; style</b><p>New looks at Thread &amp; Coast, cuts at Z Style Cuts and ink at Z Tattoo.</p></div>
+  <div class="tile"><b>Homes</b><p>Move up from your first apartment to a house you can make your own.</p></div>
+  <div class="tile"><b>Vehicles</b><p>From rental scooters to the dealership showroom.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="help"><div class="wrap">
+ <h2 class="serif">Help</h2>
+ <p class="intro">Walk with W A S D or the left stick, look around with the mouse or right stick, and use the on-screen buttons for doors, rides and activities. Controller and mouse guides are in the game’s lower-left corner.</p>
+ <a class="cta" href="./world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <nav aria-label="Footer"><a href="./about.html">About</a><a href="./about.html#credits">Credits</a><a href="#help">Help</a><a href="./world-v5-upgrade/index.html?avatars=shared">Play</a></nav>
+ <span>© Zerconda</span>
+</div></footer>
+
+<script>
+const GAME = "./world-v5-upgrade/index.html?avatars=shared";
+const tabs = {create: document.getElementById("tab-create"), login: document.getElementById("tab-login")};
+const forms = {create: document.getElementById("form-create"), login: document.getElementById("form-login")};
+function show(which){
+ for (const k of ["create","login"]) { tabs[k].setAttribute("aria-selected", String(k === which)); forms[k].hidden = k !== which; }
+}
+tabs.create.onclick = () => show("create");
+tabs.login.onclick = () => show("login");
+document.querySelectorAll("[data-go]").forEach(a => a.onclick = () => show(a.dataset.go));
+// Until online accounts exist, the name becomes the player's in-game display name on this device.
+function enter(form){
+ const name = (form.username.value || "").trim().replace(/[^\w .-]/g, "").slice(0, 24);
+ const msg = form.querySelector(".msg");
+ if (!name) { msg.textContent = "Please choose a username."; return; }
+ try {
+  const key = "zerconda-profile-settings-v1";
+  const settings = JSON.parse(localStorage.getItem(key) || "{}");
+  settings.name = name;
+  localStorage.setItem(key, JSON.stringify(settings));
+  localStorage.setItem("zerconda-shared-avatars", "1");
+ } catch {}
+ msg.textContent = "Welcome, " + name + "! Loading Zerconda…";
+ location.href = GAME;
+}
+forms.create.onsubmit = e => { e.preventDefault(); enter(forms.create); };
+forms.login.onsubmit = e => { e.preventDefault(); enter(forms.login); };
+</script>
+</body>
+</html>
