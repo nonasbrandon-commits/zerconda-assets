@@ -3,10 +3,10 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
-import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls";
+import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls2";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v13";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v13";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v14";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v14";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -80,21 +80,21 @@ const MALE_OUTFITS = Object.fromEntries(Object.entries({
 const ATHLETIC = m => m.build_heavy || m.body_fat ? {proportions_ideal: .8} :
  {proportions_ideal: .8, belly_low: .4, armpit_shape: .5, muscle_high: 1.25, muscle_bulk: .8, arm_upper_shape: 1.2, arm_lower_shape: 1};
 export const MALE_PRESETS = [
- preset("zm-01", "Marcus", {heritage_african: 1, muscle_high: 1.25, muscle_bulk: .8, shoulders_high: .15, jaw_width_high: .7, arm_upper_shape: 1, arm_lower_shape: .9}, {skinMap: "africanMiddleage", tint: "#f2e6df", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
- preset("zm-02", "Ethan", {heritage_european: 1, muscle_high: .5, muscle_bulk: .3, chin_forward_high: .3, arm_upper_shape: .6}, {skinMap: "freckles", skin: "#e0b89e", eyes: "#526f8b", hair: "short", hairColor: "#4a3224", facialHair: "none"}),
- preset("zm-03", "Kenji", {heritage_asian: 1, build_thin: .5, eye_size_low: .2}, {skinMap: "bronze", tint: "#f4e3cf", skin: "#cf9b7d", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "none"}),
- preset("zm-04", "Diego", {heritage_european: .5, heritage_african: .2, build_heavy: 1, body_fat: .45, nose_width_high: .3}, {skinMap: "bronze", tint: "#e2c1a6", skin: "#b98260", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "full"}),
- preset("zm-05", "Andre", {heritage_african: 1, build_heavy: 1, body_fat: 1, belly_high: .25, neck_thickness_high: .4, cheek_volume_high: .6}, {skinMap: "africanMiddleage", tint: "#e0cfc4", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "goatee"}),
- preset("zm-06", "Liam", {heritage_european: 1, muscle_high: 1.3, muscle_bulk: .9, shoulders_high: .15, arm_upper_shape: 1.05, arm_lower_shape: .9, neck_thickness_high: .25, nose_length_high: .3}, {skinMap: "ginger", skin: "#e0b89e", eyes: "#657348", hair: "textured", hairColor: "#8a4430", facialHair: "none"}),
- preset("zm-07", "Omar", {heritage_african: .3, heritage_european: .5, muscle_high: 1.15, muscle_bulk: .85, shoulders_high: .1, nose_bridge_high: .5, arm_upper_shape: .9}, {skinMap: "bronze", tint: "#c4a394", skin: "#986647", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "medium-beard"}),
- preset("zm-08", "Walter", {heritage_european: 1, build_heavy: 1, body_fat: 1.15, belly_high: .3, age_old: .9, neck_thickness_high: .4, cheek_volume_high: .7}, {skinMap: "slavicOld", tint: "#f6d9c4", skin: "#e0b89e", eyes: "#526f8b", hair: "slick", hairColor: "#bdc0b8", facialHair: "heavy-stubble"}),
- preset("zm-09", "Raj", {heritage_asian: .5, heritage_european: .3, muscle_high: .3, nose_tip_low: .3}, {skinMap: "bronze", tint: "#c99c7e", skin: "#986647", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "heavy-stubble"}),
- preset("zm-10", "Jamal", {heritage_african: 1, build_thin: .4, muscle_high: .5, lips_high: .4}, {skinMap: "africanMiddleage", tint: "#cdb9ab", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
- preset("zm-11", "Mateo", {heritage_european: .7, heritage_african: .1, build_heavy: .4, body_fat: .25, chin_width_high: .4}, {skinMap: "bronze", tint: "#e8cbb2", skin: "#cf9b7d", eyes: "#58402e", hair: "curls", hairColor: "#4a3224", facialHair: "mustache-goatee"}),
- preset("zm-12", "Hiro", {heritage_asian: 1, muscle_high: 1.1, muscle_bulk: .6, shoulders_high: .1, jaw_width_high: .3, arm_upper_shape: .7}, {skinMap: "oldEurasian", skin: "#cf9b7d", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "stubble"}),
- preset("zm-13", "Frank", {heritage_european: 1, build_heavy: 1, body_fat: .8, belly_high: .15, age_old: .5, nose_width_high: .4, cheek_volume_high: .4}, {skinMap: "slavicMiddleage", tint: "#f6dcc8", skin: "#e0b89e", eyes: "#526f8b", hair: "fade", hairColor: "#4a3224", facialHair: "thick-beard"}),
- preset("zm-14", "Malik", {heritage_african: .8, muscle_high: 1.5, muscle_bulk: 1.1, shoulders_high: .3, arm_upper_shape: 1.2, arm_lower_shape: 1.1, neck_thickness_high: .4}, {skinMap: "africanMiddleage", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "full"}),
- preset("zm-15", "Noah", {heritage_european: .6, heritage_asian: .3, build_thin: .3, eye_spacing_high: .2}, {skinMap: "freckles", tint: "#f6eadf", skin: "#e0b89e", eyes: "#657348", hair: "short", hairColor: "#79543a", facialHair: "none"}),
+ preset("zm-01", "Marcus", {shoulders_low: .8, heritage_african: 1, muscle_high: 0.94, muscle_bulk: 0.4, jaw_width_high: .7, arm_upper_shape: 1, arm_lower_shape: .9}, {skinMap: "africanMiddleage", tint: "#f2e6df", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
+ preset("zm-02", "Ethan", {shoulders_low: .8, heritage_european: 1, muscle_high: 0.38, muscle_bulk: 0.15, chin_forward_high: .3, arm_upper_shape: .6}, {skinMap: "freckles", skin: "#e0b89e", eyes: "#526f8b", hair: "short", hairColor: "#4a3224", facialHair: "none"}),
+ preset("zm-03", "Kenji", {shoulders_low: .8, heritage_asian: 1, build_thin: .5, eye_size_low: .2}, {skinMap: "bronze", tint: "#f4e3cf", skin: "#cf9b7d", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "none"}),
+ preset("zm-04", "Diego", {shoulders_low: .8, heritage_european: .5, heritage_african: .2, build_heavy: 1, body_fat: .45, nose_width_high: .3}, {skinMap: "bronze", tint: "#e2c1a6", skin: "#b98260", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "full"}),
+ preset("zm-05", "Andre", {shoulders_low: .8, heritage_african: 1, build_heavy: 1, body_fat: 1, belly_high: .25, neck_thickness_high: .4, cheek_volume_high: .6}, {skinMap: "africanMiddleage", tint: "#e0cfc4", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "goatee"}),
+ preset("zm-06", "Liam", {shoulders_low: .8, heritage_european: 1, muscle_high: 0.98, muscle_bulk: 0.45, arm_upper_shape: 1.05, arm_lower_shape: .9, neck_thickness_high: .25, nose_length_high: .3}, {skinMap: "ginger", skin: "#e0b89e", eyes: "#657348", hair: "textured", hairColor: "#8a4430", facialHair: "none"}),
+ preset("zm-07", "Omar", {shoulders_low: .8, heritage_african: .3, heritage_european: .5, muscle_high: 0.86, muscle_bulk: 0.42, nose_bridge_high: .5, arm_upper_shape: .9}, {skinMap: "bronze", tint: "#c4a394", skin: "#986647", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "medium-beard"}),
+ preset("zm-08", "Walter", {shoulders_low: .8, heritage_european: 1, build_heavy: 1, body_fat: 1.15, belly_high: .3, age_old: .9, neck_thickness_high: .4, cheek_volume_high: .7}, {skinMap: "slavicOld", tint: "#f6d9c4", skin: "#e0b89e", eyes: "#526f8b", hair: "slick", hairColor: "#bdc0b8", facialHair: "heavy-stubble"}),
+ preset("zm-09", "Raj", {shoulders_low: .8, heritage_asian: .5, heritage_european: .3, muscle_high: 0.22, nose_tip_low: .3}, {skinMap: "bronze", tint: "#c99c7e", skin: "#986647", eyes: "#58402e", hair: "short", hairColor: "#211c1a", facialHair: "heavy-stubble"}),
+ preset("zm-10", "Jamal", {shoulders_low: .8, heritage_african: 1, build_thin: .4, muscle_high: 0.38, lips_high: .4}, {skinMap: "africanMiddleage", tint: "#cdb9ab", skin: "#573724", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "stubble"}),
+ preset("zm-11", "Mateo", {shoulders_low: .8, heritage_european: .7, heritage_african: .1, build_heavy: .4, body_fat: .25, chin_width_high: .4}, {skinMap: "bronze", tint: "#e8cbb2", skin: "#cf9b7d", eyes: "#58402e", hair: "curls", hairColor: "#4a3224", facialHair: "mustache-goatee"}),
+ preset("zm-12", "Hiro", {shoulders_low: .8, heritage_asian: 1, muscle_high: 0.83, muscle_bulk: 0.3, jaw_width_high: .3, arm_upper_shape: .7}, {skinMap: "oldEurasian", skin: "#cf9b7d", eyes: "#58402e", hair: "fade", hairColor: "#211c1a", facialHair: "stubble"}),
+ preset("zm-13", "Frank", {shoulders_low: .8, heritage_european: 1, build_heavy: 1, body_fat: .8, belly_high: .15, age_old: .5, nose_width_high: .4, cheek_volume_high: .4}, {skinMap: "slavicMiddleage", tint: "#f6dcc8", skin: "#e0b89e", eyes: "#526f8b", hair: "fade", hairColor: "#4a3224", facialHair: "thick-beard"}),
+ preset("zm-14", "Malik", {shoulders_low: .8, heritage_african: .8, muscle_high: 1.12, muscle_bulk: 0.55, arm_upper_shape: 1.2, arm_lower_shape: 1.1, neck_thickness_high: .4}, {skinMap: "africanMiddleage", skin: "#784a32", eyes: "#58402e", hair: "afro", hairColor: "#211c1a", facialHair: "full"}),
+ preset("zm-15", "Noah", {shoulders_low: .8, heritage_european: .6, heritage_asian: .3, build_thin: .3, eye_spacing_high: .2}, {skinMap: "freckles", tint: "#f6eadf", skin: "#e0b89e", eyes: "#657348", hair: "short", hairColor: "#79543a", facialHair: "none"}),
 ].map((entry, index) => ({...entry, outfit: MALE_OUTFITS[entry.id], morphs: {...ATHLETIC(entry.morphs), ...FACES[entry.id], ...entry.morphs}, option: `Male Option ${index + 1}`}));
 
 // The women share one MakeHuman female body (assets/zerconda-female-v1.glb) with
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v13", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v14", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -259,7 +259,7 @@ function beardSkin(material) {
   zmBeardWeights: {value: new Vector3()},
   zmBeardShade: {value: 0}, zmBeardDots: {value: 0},
   zmBeardColor: {value: new Color("#1b1410")},
-  zmScalp: {value: 0}, zmScalpColor: {value: new Color("#1b1410")}, zmScalpMask: {value: texture("scalp-mask.webp", false)}, zmFadeMask: {value: texture("fade-mask.webp", false)}, zmFade: {value: 0}, zmBrowShade: {value: .8},
+  zmScalp: {value: 0}, zmScalpColor: {value: new Color("#1b1410")}, zmScalpMask: {value: texture("scalp-mask.webp", false)}, zmScalpMaskF: {value: texture("scalp-mask-f.webp", false)}, zmScalpInset: {value: 0}, zmFadeMask: {value: texture("fade-mask.webp", false)}, zmFade: {value: 0}, zmBrowShade: {value: .8},
  };
  const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey.bind(material);
  material.onBeforeCompile = (shader, renderer) => {
@@ -267,7 +267,7 @@ function beardSkin(material) {
   Object.assign(shader.uniforms, uniforms);
   shader.fragmentShader = shader.fragmentShader
    .replace("#include <common>", `#include <common>
-uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBeardShade; uniform float zmBeardDots; uniform vec3 zmBeardColor; uniform float zmScalp; uniform vec3 zmScalpColor; uniform sampler2D zmScalpMask; uniform sampler2D zmFadeMask; uniform float zmFade; uniform float zmBrowShade;`)
+uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBeardShade; uniform float zmBeardDots; uniform vec3 zmBeardColor; uniform float zmScalp; uniform vec3 zmScalpColor; uniform sampler2D zmScalpMask; uniform sampler2D zmScalpMaskF; uniform float zmScalpInset; uniform sampler2D zmFadeMask; uniform float zmFade; uniform float zmBrowShade;`)
    .replace("#include <map_fragment>", `#include <map_fragment>
 #ifdef USE_MAP
  {
@@ -284,12 +284,10 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   // soft shadow under the brow hairs so they read as one brow
   diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .5 + diffuseColor.rgb * .25, head.g * zmBrowShade);
   vec3 fadeMask = texture2D(zmFadeMask, vMapUv).rgb;
-  float cover = zmFade < .5 ? head.r : zmFade < 1.5 ? fadeMask.r : fadeMask.g;
-  // natural hairline: near the edge the paint breaks up into fine strands
-  vec2 sc = vMapUv * vec2(1500.0, 560.0);
-  float sseed = fract(sin(dot(floor(sc), vec2(39.3468, 11.135))) * 43758.5453);
-  float edge = smoothstep(sseed * .8, sseed * .8 + .2, cover);
-  float scalp = clamp(edge * zmScalp * (.84 + .16 * hair), 0.0, .97);
+  float cover = zmFade < .5 ? mix(head.r, texture2D(zmScalpMaskF, vMapUv).r, zmScalpInset) : zmFade < 1.5 ? fadeMask.r : fadeMask.g;
+  // soft hairline: a smooth fade from skin into the hair colour (no stubble dots)
+  float edge = smoothstep(.1, .9, cover);
+  float scalp = clamp(edge * zmScalp * (.9 + .1 * hair), 0.0, .97);
   diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .36, scalp);  // dense, dark short hair
  }
 #endif`);
@@ -331,7 +329,7 @@ function ownMaterials(mesh) {
 
 // Fetch every skin up front so switching presets never shows an unloaded map.
 if (sharedAvatarsEnabled()) for (const spec of Object.values(SHARED_SKINS)) { texture(spec.map); if (spec.normal) texture(spec.normal); }
-texture("beard-mask.webp", false); texture("scalp-mask.webp", false); texture("fade-mask.webp", false);
+texture("beard-mask.webp", false); texture("scalp-mask.webp", false); texture("scalp-mask-f.webp", false); texture("fade-mask.webp", false);
 
 // Women: Mindfront 02 (fine arch) and 09 (soft natural).
 const FEMALE_BROWS = {"zf-03": "09", "zf-05": "09", "zf-07": "09", "zf-09": "09", "zf-12": "09", "zf-13": "09", "zf-15": "09"};
@@ -402,7 +400,7 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
     beard.zmBeardColor.value.copy(hairTone);
     beard.zmBrowShade.value = hasBrowMesh ? .22 : .8;  // a light base under the geometry brows
     const scalp = root.userData.zmHair;
-    beard.zmScalp.value = scalp?.amount ?? 0; beard.zmFade.value = scalp?.fade ?? 0;
+    beard.zmScalp.value = scalp?.amount ?? 0; beard.zmFade.value = scalp?.fade ?? 0; if (beard.zmScalpInset) beard.zmScalpInset.value = scalp?.inset ?? 0;
     if (scalp?.color) beard.zmScalpColor.value.set(scalp.color);
     material.needsUpdate = true;
    }
@@ -470,12 +468,12 @@ export function applySharedAvatarHair(root, hair = {}) {
   });
   // paint the scalp in the hair colour under every cut so the hairline never
   // shows bare skin between the hair cards
-  root.userData.zmHair = {amount: .92, color: hair.color || entry?.hairColor || "#211c1a", fade: 0};
+  root.userData.zmHair = {amount: .6, color: hair.color || entry?.hairColor || "#211c1a", fade: 0, inset: 1};
   root.traverse(mesh => {
    for (const material of [mesh.material].flat()) {
     const beard = material?.userData?.zmBeard;
     if (!beard) continue;
-    beard.zmScalp.value = .92; beard.zmFade.value = 0; beard.zmScalpColor.value.set(root.userData.zmHair.color);
+    beard.zmScalp.value = .6; beard.zmFade.value = 0; beard.zmScalpInset.value = 1; beard.zmScalpColor.value.set(root.userData.zmHair.color);
    }
   });
   return false;

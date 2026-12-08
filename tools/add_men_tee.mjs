@@ -26,10 +26,26 @@ const ys=[];for(let i=0;i<N;i++)if(inZ[i]){JO.getElement(i,e);WE.getElement(i,f)
 ys.sort((x,y)=>x-y);const hemY=ys[Math.floor(ys.length*.03)]+.012;console.log('tee hem',hemY.toFixed(3));
 for(let i=0;i<N;i++){JO.getElement(i,e);WE.getElement(i,f);let arm=0;for(let c=0;c<4;c++)if(armJ.has(e[c]))arm+=f[c];
  const torsoLow=arm<.05&&Y[i]<hemY+.06;cov[i]=torsoLow?Y[i]-hemY:(inZ[i]?.02:-.02);if(torsoLow&&Y[i]>hemY-.03)sel[i]=1;}
+// a smooth crew neckline: per direction round the neck, the top of the zone, smoothed
+const WX=[],WZ=[];for(let i=0;i<N;i++){POS.getElement(i,e);const w=vec3.transformMat4(vec3.create(),e,M);WX[i]=w[0];WZ[i]=w[2];}
+let nz=0,nc=0,topAll=-1;for(let i=0;i<N;i++)if(inZ[i]&&Math.abs(WX[i])<.05&&Y[i]>topAll)topAll=Y[i];
+for(let i=0;i<N;i++)if(inZ[i]&&Math.abs(WX[i])<.06&&Y[i]>topAll-.08){nz+=WZ[i];nc++;}nz/=nc;
+const NB=32,line=new Array(NB).fill(-1),R=.11,ang=i=>{const a=Math.atan2(WX[i],WZ[i]-nz);return ((Math.round(a/(2*Math.PI)*NB))%NB+NB)%NB;};
+for(let i=0;i<N;i++){const r=Math.hypot(WX[i],WZ[i]-nz);if(inZ[i]&&r<R&&Y[i]>topAll-.12){const b=ang(i);line[b]=Math.max(line[b],Y[i]);}}
+for(let b=0;b<NB;b++)if(line[b]<0)line[b]=topAll;
+for(let it=0;it<4;it++){const c=line.slice();for(let b=0;b<NB;b++)line[b]=(c[(b+NB-1)%NB]+2*c[b]+c[(b+1)%NB])/4;}
+const zarr=ZO.getArray();let freed=0;
+console.log('neckline',Math.min(...line).toFixed(3),Math.max(...line).toFixed(3));
+for(let i=0;i<N;i++){const r=Math.hypot(WX[i],WZ[i]-nz);if(r<R+.02&&Y[i]>topAll-.15&&Y[i]<topAll+.05){JO.getElement(i,e);WE.getElement(i,f);let arm=0;for(let c=0;c<4;c++)if(armJ.has(e[c]))arm+=f[c];if(arm>.05)continue;
+ const cv=line[ang(i)]-.004-Y[i];
+ // skin above the new neckline stays visible (the body is only hidden under the shirt)
+ if(cv<.006&&(zarr[i]&8)){zarr[i]&=~8;inZ[i]=0;freed++;}
+ cov[i]=Math.min(inZ[i]||cv>0?.02:-.02,cv);if(cv>-.03)sel[i]=1;}}
+ZO.setArray(zarr);console.log('neck skin freed',freed);
 const buf=d.getRoot().listBuffers()[0];const acc=(t,a)=>d.createAccessor().setType(t).setArray(a).setBuffer(buf);
 const idx=pr.getIndices().getArray();const names=bm.getExtras().targetNames;
 const map=new Int32Array(N).fill(-1);const I=[];let n=0;
-for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];if(sel[a]&&sel[b]&&sel[c]&&(inZ[a]||inZ[b]||inZ[c]||cov[a]>0||cov[b]>0||cov[c]>0)){for(const v of [a,b,c])if(map[v]<0)map[v]=n++;I.push(map[a],map[b],map[c]);}}
+for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];if(sel[a]&&sel[b]&&sel[c]&&(inZ[a]||inZ[b]||inZ[c]||cov[a]>0||cov[b]>0||cov[c]>0)&&Math.max(cov[a],cov[b],cov[c])>-.019){for(const v of [a,b,c])if(map[v]<0)map[v]=n++;I.push(map[a],map[b],map[c]);}}
 const src=new Int32Array(n);for(let v=0;v<N;v++)if(map[v]>=0)src[map[v]]=v;
 const Pn=new Float32Array(n*3),Nn=new Float32Array(n*3),Jn=new Uint16Array(n*4),Wn=new Float32Array(n*4),Un=new Float32Array(n*2),C=new Float32Array(n*4);
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -42,7 +58,7 @@ for(let k=0;k<n;k++){const v=src[k];const y=Y[v];
  C[k*4]=C[k*4+1]=C[k*4+2]=shade;C[k*4+3]=Math.min(1,Math.max(0,.5+cv/.006));}
 // --- carry the original jeans texture (pockets, seams, fades) over by projecting
 // each triangle onto the old jeans' UV island it lies over
-const oldNode=d.getRoot().listNodes().find(x=>x.getName()==='option742_top_tee');
+const oldNode=d.getRoot().listNodes().find(x=>x.getName()===(process.env.TARGET||'option742_top_tee'));
 const op=oldNode.getMesh().listPrimitives()[0];if(oldNode.getSkin()!==sk)console.log('warn: old jeans skin differs');
 const oP=op.getAttribute('POSITION'),oU=op.getAttribute('TEXCOORD_0'),oI=op.getIndices().getArray();const oldTex=op.getMaterial().getBaseColorTexture();
 const OP=[],OU=[];for(let i=0;i<oP.getCount();i++){oP.getElement(i,e);OP.push([e[0],e[1],e[2]]);oU.getElement(i,e);OU.push([e[0],e[1]]);}
@@ -69,11 +85,11 @@ for(let t=0;t<I.length;t+=3){const cen=[0,1,2].map(c=>(Pn[I[t]*3+c]+Pn[I[t+1]*3+
   I2.push(ni);}}
 console.log('jeans verts after island split',nSrc.length);
 const tex=oldTex;
-const mat=d.createMaterial('Cloth_tshirt').setBaseColorTexture(tex).setBaseColorFactor([1,1,1,1]).setRoughnessFactor(.9).setMetallicFactor(0).setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(.5);
+const mat=d.createMaterial(op.getMaterial().getName()).setBaseColorTexture(tex).setBaseColorFactor([1,1,1,1]).setRoughnessFactor(.9).setMetallicFactor(0).setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(.5);
 const n2=nSrc.length;const p=d.createPrimitive().setAttribute('POSITION',acc('VEC3',new Float32Array(nP))).setAttribute('NORMAL',acc('VEC3',new Float32Array(nN))).setAttribute('JOINTS_0',acc('VEC4',new Uint16Array(nJ))).setAttribute('WEIGHTS_0',acc('VEC4',new Float32Array(nW))).setAttribute('TEXCOORD_0',acc('VEC2',new Float32Array(nU))).setAttribute('COLOR_0',acc('VEC4',new Float32Array(nC))).setIndices(acc('SCALAR',new Uint32Array(I2))).setMaterial(mat);
 for(const [ti,tg] of pr.listTargets().entries()){const tp=tg.getAttribute('POSITION');const D=new Float32Array(n2*3);for(let k=0;k<n2;k++){tp.getElement(nSrc[k],e);D[k*3]=e[0];D[k*3+1]=e[1];D[k*3+2]=e[2];}
  p.addTarget(d.createPrimitiveTarget(names[ti]).setAttribute('POSITION',acc('VEC3',D)));}
-const mesh=d.createMesh('Cloth_tshirt').addPrimitive(p).setWeights(new Array(pr.listTargets().length).fill(0)).setExtras({targetNames:[...names]});
-const node=d.getRoot().listNodes().find(x=>x.getName()==='option742_top_tee');const old=node.getMesh();node.setMesh(mesh).setSkin(sk);old.dispose();
+const mesh=d.createMesh(oldNode.getMesh().getName()).addPrimitive(p).setWeights(new Array(pr.listTargets().length).fill(0)).setExtras({targetNames:[...names]});
+const node=d.getRoot().listNodes().find(x=>x.getName()===(process.env.TARGET||'option742_top_tee'));const old=node.getMesh();node.setMesh(mesh).setSkin(sk);old.dispose();
 console.log('tee verts',n,'tris',I.length/3);
 await d.transform(prune());await io.write(OUT,d);console.log('wrote',OUT);

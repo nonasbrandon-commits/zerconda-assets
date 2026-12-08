@@ -140,8 +140,7 @@ footer nav a:hover{color:#fff}
    <form class="form" id="form-create" autocomplete="on">
     <h2 class="serif">Join Zerconda – It’s Free!</h2>
     <p class="lead">Create your account and start exploring today.</p>
-    <label class="field"><svg><use href="#i-users"/></svg><input name="username" placeholder="Choose a Username" maxlength="24" required autocomplete="username"></label>
-    <label class="field"><svg><use href="#i-mail"/></svg><input name="email" type="email" placeholder="Enter Your Email Address" autocomplete="email"></label>
+    <label class="field"><svg><use href="#i-mail"/></svg><input name="email" type="email" placeholder="Enter Your Email Address" required autocomplete="email"></label>
     <label class="field"><svg><use href="#i-lock"/></svg><input name="password" type="password" placeholder="Create a Password (8+ characters)" autocomplete="new-password"></label>
     <button class="btn" type="submit">Create My Free Account</button>
     <div class="or">or</div>
@@ -151,8 +150,7 @@ footer nav a:hover{color:#fff}
    <form class="form" id="form-login" hidden autocomplete="on">
     <h2 class="serif">Welcome Back!</h2>
     <p class="lead">Log in and pick up where you left off.</p>
-    <label class="field" data-online><svg><use href="#i-mail"/></svg><input name="email" type="email" placeholder="Email Address" autocomplete="email"></label>
-    <label class="field" data-offline hidden><svg><use href="#i-users"/></svg><input name="username" placeholder="Username" maxlength="24" autocomplete="username"></label>
+    <label class="field"><svg><use href="#i-mail"/></svg><input name="email" type="email" placeholder="Email Address" autocomplete="email"></label>
     <label class="field"><svg><use href="#i-lock"/></svg><input name="password" type="password" placeholder="Password" autocomplete="current-password"></label>
     <button class="btn" type="submit">Log In &amp; Play</button>
     <p class="switch" data-online style="margin-top:10px"><a data-forgot>Forgot your password?</a></p>
@@ -173,11 +171,11 @@ footer nav a:hover{color:#fff}
 
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 <script type="module">
-import {accountsEnabled, signUp, logIn, logOut, resetPassword, currentPlayer, cleanUsername} from "https://nonasbrandon-commits.github.io/zerconda-assets/site/accounts.js?v=2";
+import {accountsEnabled, signUp, logIn, logOut, resetPassword, currentPlayer, nameFromEmail} from "https://nonasbrandon-commits.github.io/zerconda-assets/site/accounts.js?v=3";
 // The game is served from GitHub Pages; this page may be served by Airo on zerconda.com.
 // Browsers keep each site's storage separate, so the player's name and login travel in the link.
 const GAME = "https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared";
-import {handoffHash} from "https://nonasbrandon-commits.github.io/zerconda-assets/site/accounts.js?v=2";
+import {handoffHash} from "https://nonasbrandon-commits.github.io/zerconda-assets/site/accounts.js?v=3";
 async function goPlay(name){ location.href = GAME + await handoffHash(name); }
 document.querySelector("[data-play]").onclick = e => { e.preventDefault(); goPlay(); };
 const $ = id => document.getElementById(id);
@@ -200,7 +198,7 @@ if (accountsEnabled) {
   if (!player) return;
   forms.create.hidden = forms.login.hidden = true;
   $("signed-in").hidden = false;
-  $("signed-in").querySelector("[data-name]").textContent = player.username;
+  $("signed-in").querySelector("[data-name]") && ($("signed-in").querySelector("[data-name]").textContent = player.name);
  });
 }
 document.querySelector("[data-logout]").onclick = async () => { await logOut(); show("login"); };
@@ -210,18 +208,29 @@ document.querySelector("[data-forgot]").onclick = async () => {
  say(forms.login, (await resetPassword(email)).message);
 };
 
-function enterLocally(form){
- const name = cleanUsername(form.username.value);
- if (!name) return say(form, "Please choose a username.");
+// Until online accounts are switched on: email + password on this device only.
+// Each email still gets its own unique player ID, and the game keeps that player's things under it.
+async function sha256(text){ const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+async function enterLocally(form, creating){
+ const email = form.email.value.trim().toLowerCase(), password = form.password.value;
+ if (!email || !email.includes("@")) return say(form, "Please enter your email address.");
+ if (!password || password.length < 8) return say(form, "Passwords need at least 8 characters.");
  try {
+  const accounts = JSON.parse(localStorage.getItem("zerconda.local-accounts") || "{}");
+  const hash = await sha256(email + "|" + password);
+  let entry = accounts[email];
+  if (entry && entry.hash !== hash) return say(form, "That email and password don't match.");
+  if (!entry) { if (!creating) return say(form, "No account for that email on this device yet. Create one first."); entry = accounts[email] = {id: crypto.randomUUID(), hash, created: new Date().toISOString()}; localStorage.setItem("zerconda.local-accounts", JSON.stringify(accounts)); }
+  const name = nameFromEmail(email);
+  localStorage.setItem("zerconda.account.v1", JSON.stringify({provider: "device", id: entry.id, ownerId: entry.id, email, username: name}));
   const key = "zerconda-profile-settings-v1";
   const settings = JSON.parse(localStorage.getItem(key) || "{}");
-  settings.name = name;
+  settings.name = settings.name || name;
   localStorage.setItem(key, JSON.stringify(settings));
   localStorage.setItem("zerconda-shared-avatars", "1");
- } catch {}
- say(form, "Welcome, " + name + "! Loading Zerconda…");
- goPlay(name);
+  say(form, "Welcome, " + settings.name + "! Loading Zerconda…");
+  goPlay(settings.name);
+ } catch { say(form, "Something went wrong. Please try again."); }
 }
 async function submit(form, action){
  const button = form.querySelector("button[type=submit]");
@@ -234,9 +243,9 @@ async function submit(form, action){
  finally { button.disabled = false; }
 }
 forms.create.onsubmit = e => { e.preventDefault(); const f = forms.create;
- accountsEnabled ? submit(f, () => signUp({username: f.username.value, email: f.email.value.trim(), password: f.password.value})) : enterLocally(f); };
+ accountsEnabled ? submit(f, () => signUp({email: f.email.value.trim(), password: f.password.value})) : enterLocally(f, true); };
 forms.login.onsubmit = e => { e.preventDefault(); const f = forms.login;
- accountsEnabled ? submit(f, () => logIn({email: f.email.value.trim(), password: f.password.value})) : enterLocally(f); };
+ accountsEnabled ? submit(f, () => logIn({email: f.email.value.trim(), password: f.password.value})) : enterLocally(f, false); };
 </script>
 </body>
 </html>

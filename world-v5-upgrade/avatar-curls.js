@@ -65,8 +65,12 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7} 
  const points = new Float32Array(vertexCount * 3), normals = new Float32Array(vertexCount * 3);
  const scratch = new Vector3();
  const scalpVertex = new Uint8Array(vertexCount);
+ const skinIndex = geometry.attributes.skinIndex, skinWeight = geometry.attributes.skinWeight;
+ // only the head itself: other body parts whose UVs overlap the scalp area
+ // would otherwise sprout stray curls in the air around the body
+ const onHead = i => { if (!skinIndex || !skinWeight) return true; let w = 0; for (let c = 0; c < 4; c++) { const j = skinIndex.getComponent(i, c); if (j === boneIndex || /head/i.test(body.skeleton.bones[j]?.name || "")) w += skinWeight.getComponent(i, c); } return w > .5; };
  for (let i = 0; i < vertexCount; i++) {
-  if (maskAt(mask, uv.getX(i), uv.getY(i)) < .2) continue;
+  if (maskAt(mask, uv.getX(i), uv.getY(i)) < .2 || !onHead(i)) continue;
   scalpVertex[i] = 1;
   scratch.fromBufferAttribute(position, i);
   for (const [target, value] of active) {
