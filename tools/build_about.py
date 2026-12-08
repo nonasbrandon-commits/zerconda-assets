@@ -103,17 +103,19 @@ def file_section(path):
 
 sections = "\n".join(file_section(p) for p in files)
 
-page = f"""<!doctype html>
+HEAD = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>About Zerconda</title>
+<title>{{TITLE}}</title>
 <style>
 :root{{--bg:#0b1524;--panel:#111e33;--line:#24365a;--text:#e9eef7;--muted:#9fb0c8;--blue:#3d8bff;--gold:#e8b84a}}
 *{{box-sizing:border-box}}
 body{{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c3a6b 0,transparent 60%),var(--bg);color:var(--text);
  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
 a{{color:#8fbaff}} a:hover{{color:#fff}}
-header{{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line)}}
-header .brand{{font:800 22px system-ui,sans-serif;letter-spacing:.09em;color:#f3f1e7;text-decoration:none}}
+header{{display:flex;align-items:center;justify-content:space-between;padding:14px 26px;border-bottom:1px solid var(--line)}}
+header .brand{{display:inline-block;padding:11px 20px;text-decoration:none;font:700 22px/1 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.05em;color:#f3f1e7;
+ background:radial-gradient(ellipse at 50% 0%,#16436488,transparent 65%),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 4px),linear-gradient(145deg,#132635,#030b12 80%);border:2px solid #b7c9d8;border-radius:16px;
+ box-shadow:inset 0 0 0 2px #182a39,inset 0 0 0 4px #647d91,inset 0 0 20px #008acc38,0 0 0 2px #07111d,0 0 0 3px #748a9b,0 0 14px #00adff77,0 8px 24px #0009;text-shadow:0 1px 1px #000,0 0 3px #6fd0ff,0 0 7px #3fb8ffdd,0 0 13px #1e9cffaa}}
 header nav a{{margin-left:20px;color:var(--muted);text-decoration:none;font-weight:600}}
 header nav a:hover{{color:#fff}}
 main{{max-width:980px;margin:0 auto;padding:40px 24px 80px}}
@@ -138,9 +140,11 @@ a.play{{display:inline-block;padding:11px 20px;border-radius:8px;background:var(
 footer{{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);font-size:14px;text-align:center}}
 </style></head>
 <body>
-<header><a class="brand" href="./">ZERCONDA</a>
-<nav><a href="./">Home</a><a href="#explore">Explore</a><a href="#community">Community</a><a href="#help">Help</a><a href="#credits">Credits</a><a href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
-<main>
+"""
+HEADER = """<header><a class="brand" href="./">ZERCONDA</a>
+<nav><a href="./">Home</a><a href="./about.html">About</a><a href="./credits.html">Credits</a><a href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
+"""
+ABOUT = """<main>
 <section id="about">
 <h1>About <span>Zerconda</span></h1>
 <p class="lead">The virtual world and game of survival.</p>
@@ -166,15 +170,6 @@ choose the life you want to lead, and complete objectives to earn and spend Zer 
  <div class="card"><b>Out of town</b><p>Forest trails, the campground, the airfield and more beyond the city limits.</p></div>
 </div>
 </section>
-<section id="community">
-<h2>Community</h2>
-<p>Zerconda is about the people in it. Make your character, meet residents and other players, and spend time together.</p>
-<div class="grid">
- <div class="card"><b>Make your Zercondian</b><p>Pick from 30 starting characters and change hair, skin, eyes, facial hair and clothes whenever you like.</p></div>
- <div class="card"><b>Club Zerconda</b><p>Music, lights and a dance floor for nights out.</p></div>
- <div class="card"><b>Games together</b><p>Bowling at Luxe Lanes, darts, the carnival, the skate park and the golf club.</p></div>
-</div>
-</section>
 <section id="rewards">
 <h2>Rewards</h2>
 <p>Earn Zer Bucks as you play: complete objectives, try the activities around town and keep coming back.</p>
@@ -192,14 +187,16 @@ choose the life you want to lead, and complete objectives to earn and spend Zer 
  <div class="card"><b>Vehicles</b><p>From rental scooters to the dealership showroom.</p></div>
 </div>
 </section>
-<section id="help">
-<h2>Help</h2>
-<p>Walk with W A S D or the left stick, look around with the mouse or right stick, and use the on-screen buttons for doors, rides and activities. Controller and mouse guides are in the game’s lower-left corner.</p>
+<section id="play">
+<h2>Play</h2>
+<p>Zerconda runs in your web browser, with nothing to install. Walk with W A S D or the left stick, look around with the mouse or right stick, and use the on-screen buttons for doors, rides and activities.</p>
 <p><a class="play" href="https://nonasbrandon-commits.github.io/zerconda-assets/world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a></p>
 </section>
-
+</main>
+"""
+CREDITS = f"""<main>
 <section id="credits">
-<h2>Credits</h2>
+<h1>Credits</h1>
 <p>Zerconda is built with help from many artists who share their work. Thank you to every one of them.
 Assets marked CC0 are public domain; CC BY and similar licences ask for the credit below, which we give gladly.
 Models listed here were adapted for the game (simplified, rigged, refitted or retextured) unless noted otherwise.</p>
@@ -218,9 +215,13 @@ by Kasper Olesen (generated files released as CC0 1.0).</p>
 {sections}
 </section>
 </main>
-<footer>© <span id="year">2026</span> Zerconda. Third-party assets remain the property of their creators and are used under the licences listed above.</footer>
+"""
+FOOT = """<footer>© <span id="year">2026</span> Zerconda. Third-party assets remain the property of their creators and are used under the licences listed on the Credits page.</footer>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body></html>
 """
-open(OUT, "w", encoding="utf-8").write(page)
-print("wrote", OUT, len(rows), "models,", len(files), "credit files")
+for name, title, body in [("about.html", "About Zerconda", ABOUT), ("credits.html", "Credits · Zerconda", CREDITS)]:
+    page = HEAD.replace("{TITLE}", title) + HEADER + body.replace("{{", "{").replace("}}", "}") if name == "about.html" else HEAD.replace("{TITLE}", title) + HEADER + body
+    open(os.path.join(ROOT, name), "w", encoding="utf-8").write(page + FOOT)
+
+print("wrote about.html and credits.html,", len(rows), "models,", len(files), "credit files")

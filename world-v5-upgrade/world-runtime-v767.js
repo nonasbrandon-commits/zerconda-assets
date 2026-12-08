@@ -9329,6 +9329,8 @@ const worldView={
   }else{
    this.stableFrames=0;
   }
+  // from the Z-View deck the whole town is in view: draw all of it
+  try{if(Hn&&!mobileWorldStreaming)this.distance=Math.max(this.distance,softwareRendering?600:1000)}catch{}
   this.allowWindowReflections=!softwareRendering&&!Mr&&this.distance>=500&&this.stableFrames>=12;
  },
  render(draw){
