@@ -5,8 +5,8 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v9";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v9";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v10";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v10";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v9", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v10", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -285,7 +285,11 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .5 + diffuseColor.rgb * .25, head.g * zmBrowShade);
   vec3 fadeMask = texture2D(zmFadeMask, vMapUv).rgb;
   float cover = zmFade < .5 ? head.r : zmFade < 1.5 ? fadeMask.r : fadeMask.g;
-  float scalp = clamp(cover * zmScalp * (.84 + .16 * hair), 0.0, .97);
+  // natural hairline: near the edge the paint breaks up into fine strands
+  vec2 sc = vMapUv * vec2(1500.0, 560.0);
+  float sseed = fract(sin(dot(floor(sc), vec2(39.3468, 11.135))) * 43758.5453);
+  float edge = smoothstep(sseed * .8, sseed * .8 + .2, cover);
+  float scalp = clamp(edge * zmScalp * (.84 + .16 * hair), 0.0, .97);
   diffuseColor.rgb = mix(diffuseColor.rgb, zmScalpColor * .36, scalp);  // dense, dark short hair
  }
 #endif`);
@@ -566,7 +570,7 @@ export function applySharedSkirtAndShoes(root, outfit = {}) {
   if (outfit.topStyle === "sports-bra" && mesh.name.startsWith("option742_top_")) mesh.visible = false;
   if (mesh.name.startsWith("zf_cloth_") && mesh.name !== FEMALE_FLATS) {
    mesh.visible = mesh.name === skirt;
-   if (mesh.visible) { ownMaterials(mesh); const tight = mesh.name === FEMALE_SKIRTS.leggings[0], under = outfit.topStyle === "sports-bra" ? 0 : 3; mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = tight ? -2 : under; mesh.material.polygonOffsetUnits = tight ? -2 : under; if (mesh.name === "zf_cloth_toigo_long_full_skirt" && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map ? .35 : 0); }
+   if (mesh.visible) { ownMaterials(mesh); const tight = mesh.name === FEMALE_SKIRTS.leggings[0], under = outfit.topStyle === "sports-bra" ? 0 : 3; mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = tight ? -2 : under; mesh.material.polygonOffsetUnits = tight ? -2 : under; if (mesh.name === "zf_cloth_toigo_long_full_skirt" && mesh.material.map) { mesh.material.map = null; mesh.material.needsUpdate = true; } if (outfit.pants) mesh.material.color.set(outfit.pants).lerp(new Color("#ffffff"), mesh.material.map && mesh.name === FEMALE_SKIRTS["skirt-mini"][0] ? .35 : 0); }
   }
   if (mesh.name === FEMALE_FLATS) { mesh.visible = flats; if (flats) { ownMaterials(mesh); mesh.material.color.set(outfit.shoes || "#1d1c20"); } }
   if (skirt && mesh.name.startsWith("option742_bottom_")) mesh.visible = false;
