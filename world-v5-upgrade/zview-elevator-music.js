@@ -127,6 +127,10 @@
   try { muted = localStorage.getItem("zerconda-elevator-music-muted") === "true"; } catch {}
   globalThis.zviewElevatorMusic = {start, stop, renderPreview, get playing() { return playing; },
     set muted(v) { muted = !!v; try { localStorage.setItem("zerconda-elevator-music-muted", String(muted)); } catch {} if (muted) stop(); }, get muted() { return muted; }};
+  // browsers only allow sound after the player has pressed something: unlock the
+  // audio on the first key or tap so the ride music can start on its own later
+  const unlock = () => { if (setup()) ctx.resume().catch(() => {}); };
+  for (const ev of ["pointerdown", "keydown", "touchstart"]) addEventListener(ev, unlock, {capture: true, passive: true});
   // follow the Z-View glass elevator
   setInterval(() => {
     const lift = globalThis.zviewLift;
