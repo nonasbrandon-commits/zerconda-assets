@@ -229,8 +229,10 @@ for (const mesh of A.getRoot().listMeshes()) {
         for (let r = 1; r <= 4 && bi < 0; r++) for (let a2 = -r; a2 <= r; a2++) for (let b2 = -r; b2 <= r; b2++) for (let c2 = -r; c2 <= r; c2++) for (const i of bg.get(key(Math.floor(x/bc)+a2, Math.floor(y/bc)+b2, Math.floor(z/bc)+c2)) ?? []) { const d = (bPosA[i*3]-x)**2 + (bPosA[i*3+1]-y)**2 + (bPosA[i*3+2]-z)**2; if (d < best) { best = d; bi = i; } }
         if (bi < 0) continue; const d = Math.sqrt(best);
         // men: snug over the chest and back, roomier at the hem so belts and waistbands stay under it
-        const cl = CL === .009 ? .009 + .009 * Math.min(1, Math.max(0, (1.16 - y) / .12)) : CL; if (d <= cl) continue;
-        const nd = cl + (d - cl) * .25, f = nd / d;
+        let armW = 0; for (let c = 0; c < 4; c++) if (/upperarm|forearm/i.test(tJoints[J[v*4+c]]?.getName().replace(/[ _]/g, '') ?? '')) armW += W[v*4+c];
+        const sleeve = CL === .009 && armW > .35;  // men's sleeves: snug round the arm, no puffed shoulder caps
+        const cl = sleeve ? .007 : CL === .009 ? .009 + .009 * Math.min(1, Math.max(0, (1.16 - y) / .12)) : CL; if (d <= cl) continue;
+        const nd = cl + (d - cl) * (sleeve ? .1 : .25), f = nd / d;
         for (let c = 0; c < 3; c++) Q[v*3+c] = bPosA[bi*3+c] + (Q[v*3+c] - bPosA[bi*3+c]) * f; fitted++;
       }
       PA2.setArray(Q); { let lo = 9, hi = -9; for (let v = 0; v < nV; v++) { lo = Math.min(lo, Q[v*3+1]); hi = Math.max(hi, Q[v*3+1]); } console.log('tee fitted', fitted, 'y', lo.toFixed(2), hi.toFixed(2)); }
