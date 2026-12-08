@@ -23,7 +23,7 @@ for(let t=0;t<idx0.length;t+=3){const a=idx0[t],b=idx0[t+1],c=idx0[t+2];if(inZ[a
 for(let i=0;i<N;i++){POS.getElement(i,e);const w=vec3.transformMat4(vec3.create(),e,M);P.push([...e]);Y[i]=w[1];}
 // a straight hem: the lowest torso line of the zone, cut by height instead of by triangle
 const ys=[];for(let i=0;i<N;i++)if(inZ[i]){JO.getElement(i,e);WE.getElement(i,f);let arm=0;for(let c=0;c<4;c++)if(armJ.has(e[c]))arm+=f[c];if(arm<.05)ys.push(Y[i]);}
-ys.sort((x,y)=>x-y);const hemY=ys[Math.floor(ys.length*.03)]+.012;console.log('tee hem',hemY.toFixed(3));
+ys.sort((x,y)=>x-y);const hemY=ys[Math.floor(ys.length*.03)]-.015;console.log('tee hem',hemY.toFixed(3));
 for(let i=0;i<N;i++){JO.getElement(i,e);WE.getElement(i,f);let arm=0;for(let c=0;c<4;c++)if(armJ.has(e[c]))arm+=f[c];
  const torsoLow=arm<.05&&Y[i]<hemY+.06;cov[i]=torsoLow?Y[i]-hemY:(inZ[i]?.02:-.02);if(torsoLow&&Y[i]>hemY-.03)sel[i]=1;}
 // a smooth crew neckline: per direction round the neck, the top of the zone, smoothed
@@ -42,6 +42,53 @@ for(let i=0;i<N;i++){const r=Math.hypot(WX[i],WZ[i]-nz);if(r<R+.02&&Y[i]>topAll-
  if(cv<.006&&(zarr[i]&8)){zarr[i]&=~8;inZ[i]=0;freed++;}
  cov[i]=Math.min(inZ[i]||cv>0?.02:-.02,cv);if(cv>-.03)sel[i]=1;}}
 ZO.setArray(zarr);console.log('neck skin freed',freed);
+// clean sleeve hems: cut each sleeve square across the upper arm instead of along triangle edges
+const sleeves={};
+for(const side of ['L','R']){
+ const jU=J('Bip01_'+side+'_UpperArm'),jF=J('Bip01_'+side+'_Forearm');if(jU<0||jF<0){console.log('sleeve: no bones',side);continue;}
+ const bonePos=j=>{const m=[];sk.getInverseBindMatrices().getElement(j,m);const w=mat4.invert(mat4.create(),m);return vec3.transformMat4(vec3.create(),[w[12],w[13],w[14]],M);};
+ const S=bonePos(jU),E=bonePos(jF),ax=vec3.normalize([],vec3.sub([],E,S)),len=vec3.distance(S,E);
+ const tOf=i=>{POS.getElement(i,e);const w=vec3.transformMat4([],e,M);return vec3.dot(vec3.sub([],w,S),ax)/len;};
+ const wOn=i=>{JO.getElement(i,e);WE.getElement(i,f);let w=0;for(let c=0;c<4;c++)if(e[c]===jU||e[c]===jF)w+=f[c];return w;};
+ const ts=[];for(let i=0;i<N;i++)if(inZ[i]&&wOn(i)>.5){const t=tOf(i);if(t>.2&&t<1.2)ts.push(t);}
+ if(!ts.length)continue;ts.sort((x,y)=>x-y);const tEnd=ts[Math.floor(ts.length*.9)];let n2=0;
+ const rOf=i=>{POS.getElement(i,e);const w=vec3.transformMat4([],e,M);const d=vec3.sub([],w,S);const t=vec3.dot(d,ax);return vec3.length(vec3.scaleAndAdd([],d,ax,-t));};
+ for(let i=0;i<N;i++){if(wOn(i)<.02)continue;const t=tOf(i);if(t<-.2||t>1.3||rOf(i)>.1)continue;const cv=(tEnd-t)*len;
+  if(cv<-.004&&(zarr[i]&8)){zarr[i]&=~8;inZ[i]=0;}
+  if(cv>.004)zarr[i]|=8;
+  cov[i]=Math.min(inZ[i]||cv>0?.02:-.02,cv);if(cv>-.03){sel[i]=1;n2++;}}
+ // the side of the body under the arm (between sleeve and torso) is covered too
+ for(let i=0;i<N;i++){if(inZ[i]||cov[i]>0)continue;POS.getElement(i,e);const w=vec3.transformMat4([],e,M);if(vec3.distance(w,S)>.17||w[1]>S[1])continue;const t=tOf(i);if(t>=tEnd-.02)continue;if(rOf(i)<=.1&&wOn(i)>=.02)continue;
+  JO.getElement(i,e);WE.getElement(i,f);let hand=0;for(let c=0;c<4;c++)if(/Hand|Forearm/.test(joints[e[c]].getName()))hand+=f[c];if(hand>.1)continue;
+  cov[i]=.02;zarr[i]|=8;inZ[i]=1;sel[i]=1;n2++;}
+ console.log('sleeve',side,'end t',tEnd.toFixed(2),'len',len.toFixed(3),n2);sleeves[side]={jU,jF,S,ax,len,tEnd};}
+// final, purely geometric outline: sleeves cut square across the arm, hem straight,
+// neckline smooth; the body is hidden exactly under the shirt
+{
+ const wp=i=>{POS.getElement(i,e);return vec3.transformMat4([],e,M);};
+ let nfix=0;
+ for(let i=0;i<N;i++){
+  const w=wp(i);if(w[1]<hemY-.06||w[1]>topAll+.06)continue;
+  JO.getElement(i,e);WE.getElement(i,f);let hand=0,head=0;const on={L:0,R:0};
+  for(let c=0;c<4;c++){const nm=joints[e[c]].getName();if(/Hand|index|middle|pinky|ring|thumb/.test(nm))hand+=f[c];if(/Head/.test(nm))head+=f[c];for(const sd of ['L','R'])if(sleeves[sd]&&(e[c]===sleeves[sd].jU||e[c]===sleeves[sd].jF))on[sd]+=f[c];}
+  if(hand>.05||head>.05)continue;
+  const sd=on.L>=on.R?'L':'R',a=on[sd],sl=sleeves[sd];
+  let armCv=.02;if(sl){const t=vec3.dot(vec3.sub([],w,sl.S),sl.ax)/sl.len;armCv=(sl.tEnd-t)*sl.len;}
+  const r=Math.hypot(w[0],w[2]-nz);let torsoCv=w[1]-hemY;if(r<R+.03)torsoCv=Math.min(torsoCv,line[ang(i)]-.004-w[1]);
+  const k=Math.min(1,Math.max(0,(a-.1)/.3));const cv=torsoCv*(1-k)+Math.min(armCv,torsoCv+ .5)*k;
+  cov[i]=Math.max(-.02,Math.min(.02,cv));
+  if(cv>-.03)sel[i]=1;
+  // hide the skin to just past the hem: the last row of skin triangles then ends at the hem
+  // instead of running up under the cloth, where folds at the armpit could poke through
+  if(cv>-.012){zarr[i]|=8;inZ[i]=1;}else{zarr[i]&=~8;inZ[i]=0;}
+  nfix++;
+ }
+ console.log('outline vertices',nfix);
+}
+// the whole torso between the hem and the neckline is shirt (fills gaps the old zone left)
+{let filled=0;for(let i=0;i<N;i++){if(cov[i]>0)continue;JO.getElement(i,e);WE.getElement(i,f);let arm=0,hand=0;for(let c=0;c<4;c++){if(armJ.has(e[c]))arm+=f[c];if(/Hand|Forearm|Head|Neck/.test(joints[e[c]].getName()))hand+=f[c];}
+ if(arm>.3||hand>.05||Y[i]<hemY+.03||Y[i]>topAll-.1)continue;cov[i]=.02;zarr[i]|=8;inZ[i]=1;sel[i]=1;filled++;}console.log('torso filled',filled);}
+ZO.setArray(zarr);
 const buf=d.getRoot().listBuffers()[0];const acc=(t,a)=>d.createAccessor().setType(t).setArray(a).setBuffer(buf);
 const idx=pr.getIndices().getArray();const names=bm.getExtras().targetNames;
 const map=new Int32Array(N).fill(-1);const I=[];let n=0;
@@ -51,11 +98,30 @@ const Pn=new Float32Array(n*3),Nn=new Float32Array(n*3),Jn=new Uint16Array(n*4),
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 for(let k=0;k<n;k++){const v=src[k];const y=Y[v];
  // close fitting cotton: 9 mm over the chest and back, a little easier at the hem
- const off=.009+.006*sm(1.2,1.0,y);
+ let armW0=0;{const ej=[],ew=[];JO.getElement(v,ej);WE.getElement(v,ew);for(let c=0;c<4;c++)if(armJ.has(ej[c]))armW0+=ew[c];}
+ const off=.009+.006*sm(1.2,1.0,y)+.008*Math.min(1,armW0*2);
  NOR.getElement(v,e);const l=Math.hypot(e[0],e[1],e[2])||1;for(let c=0;c<3;c++){Nn[k*3+c]=e[c]/l;Pn[k*3+c]=P[v][c]+off*e[c]/l;}
  JO.getElement(v,e);WE.getElement(v,f);const s=f[0]+f[1]+f[2]+f[3]||1;for(let c=0;c<4;c++){Jn[k*4+c]=e[c];Wn[k*4+c]=f[c]/s;}UV.getElement(v,e);Un[k*2]=e[0];Un[k*2+1]=e[1];
  const cv=cov[v];let shade=1;
  C[k*4]=C[k*4+1]=C[k*4+2]=shade;C[k*4+3]=Math.min(1,Math.max(0,.5+cv/.006));}
+// cotton drapes: below the chest the front falls straight instead of following the
+// underside of the pecs (which read as a woman's bust), and the back falls straight
+// below the shoulder blades
+{
+  const Mi2=mat4.invert(mat4.create(),M);const Wp=[];for(let k=0;k<n;k++)Wp.push(vec3.transformMat4([],[Pn[k*3],Pn[k*3+1],Pn[k*3+2]],M));
+  const armOf=k=>{let a=0;for(let c=0;c<4;c++)if(armJ.has(Jn[k*4+c]))a+=Wn[k*4+c];return a;};
+  let cz=0,cc=0;for(let k=0;k<n;k++)if(armOf(k)<.05){cz+=Wp[k][2];cc++;}cz/=cc;
+  let moved=0;
+  for(const front of [true,false]){
+    const peak=new Map();
+    for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.05||p[1]<1.1||p[1]>1.45)continue;const d=front?p[2]-cz:cz-p[2];if(d<=0)continue;const b=Math.round(p[0]/.02);const q=peak.get(b);if(!q||d>q[0])peak.set(b,[d,p[1]]);}
+    for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.02||Math.abs(p[0])>.13)continue;const q=peak.get(Math.round(p[0]/.02));if(!q||p[1]>=q[1])continue;
+      const d=front?p[2]-cz:cz-p[2];if(d<=0)continue;const want=q[0]-(front?.16:.22)*(q[1]-p[1]);
+      if(d<want){const t=Math.min(1,armOf(k)<.05?1:1-(armOf(k)-.05)/.25);p[2]+=(front?1:-1)*(want-d)*t;moved++;}}
+  }
+  for(let k=0;k<n;k++){const r=vec3.transformMat4([],Wp[k],Mi2);Pn[k*3]=r[0];Pn[k*3+1]=r[1];Pn[k*3+2]=r[2];}
+  console.log('drape moved',moved);
+}
 // --- carry the original jeans texture (pockets, seams, fades) over by projecting
 // each triangle onto the old jeans' UV island it lies over
 const oldNode=d.getRoot().listNodes().find(x=>x.getName()===(process.env.TARGET||'option742_top_tee'));
@@ -86,7 +152,13 @@ for(let t=0;t<I.length;t+=3){const cen=[0,1,2].map(c=>(Pn[I[t]*3+c]+Pn[I[t+1]*3+
 console.log('jeans verts after island split',nSrc.length);
 const tex=oldTex;
 const mat=d.createMaterial(op.getMaterial().getName()).setBaseColorTexture(tex).setBaseColorFactor([1,1,1,1]).setRoughnessFactor(.9).setMetallicFactor(0).setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(.5);
-const n2=nSrc.length;const p=d.createPrimitive().setAttribute('POSITION',acc('VEC3',new Float32Array(nP))).setAttribute('NORMAL',acc('VEC3',new Float32Array(nN))).setAttribute('JOINTS_0',acc('VEC4',new Uint16Array(nJ))).setAttribute('WEIGHTS_0',acc('VEC4',new Float32Array(nW))).setAttribute('TEXCOORD_0',acc('VEC2',new Float32Array(nU))).setAttribute('COLOR_0',acc('VEC4',new Float32Array(nC))).setIndices(acc('SCALAR',new Uint32Array(I2))).setMaterial(mat);
+const n2=nSrc.length;
+if(process.env.DBG){const dd=new (await import('@gltf-transform/core')).Document();const b2=dd.createBuffer();const A=(t,a)=>dd.createAccessor().setType(t).setArray(a).setBuffer(b2);
+ const pp=new Float32Array(nP.length);for(let k=0;k<n2;k++){const w=vec3.transformMat4([],[nP[k*3],nP[k*3+1],nP[k*3+2]],M);pp.set(w,k*3);}
+ const cc=new Float32Array(n2*4);for(let k=0;k<n2;k++){const al=nC[k*4+3];cc[k*4]=al>.5?.2:1;cc[k*4+1]=al>.5?.3:0;cc[k*4+2]=al>.5?.8:0;cc[k*4+3]=1;}
+ const pr1=dd.createPrimitive().setAttribute('POSITION',A('VEC3',pp)).setAttribute('COLOR_0',A('VEC4',cc)).setIndices(A('SCALAR',new Uint32Array(I2))).setMaterial(dd.createMaterial('t').setDoubleSided(true));
+ dd.createScene().addChild(dd.createNode('t').setMesh(dd.createMesh('t').addPrimitive(pr1)));await new NodeIO().write(process.env.DBG,dd);}
+const p=d.createPrimitive().setAttribute('POSITION',acc('VEC3',new Float32Array(nP))).setAttribute('NORMAL',acc('VEC3',new Float32Array(nN))).setAttribute('JOINTS_0',acc('VEC4',new Uint16Array(nJ))).setAttribute('WEIGHTS_0',acc('VEC4',new Float32Array(nW))).setAttribute('TEXCOORD_0',acc('VEC2',new Float32Array(nU))).setAttribute('COLOR_0',acc('VEC4',new Float32Array(nC))).setIndices(acc('SCALAR',new Uint32Array(I2))).setMaterial(mat);
 for(const [ti,tg] of pr.listTargets().entries()){const tp=tg.getAttribute('POSITION');const D=new Float32Array(n2*3);for(let k=0;k<n2;k++){tp.getElement(nSrc[k],e);D[k*3]=e[0];D[k*3+1]=e[1];D[k*3+2]=e[2];}
  p.addTarget(d.createPrimitiveTarget(names[ti]).setAttribute('POSITION',acc('VEC3',D)));}
 const mesh=d.createMesh(oldNode.getMesh().getName()).addPrimitive(p).setWeights(new Array(pr.listTargets().length).fill(0)).setExtras({targetNames:[...names]});
