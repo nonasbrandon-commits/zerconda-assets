@@ -1072,6 +1072,31 @@ for (const teeName of ['option742_top_tee', 'option742_top_crew']) {
     console.log('tee torso weights', teeName, 'verts freed from the arms', changed);
   }
 }
+// Smooth the shirts' skin weights over the cloth (positions welded across UV
+// seams) so the sleeve and the side of the body bend together under the arm
+// instead of folding into a notch at the armpit.
+for (const teeName of ['option742_top_tee', 'option742_top_crew']) {
+  if (process.env.ZPREFIX && process.env.ZPREFIX !== 'zm') break;
+  const nd = A.getRoot().listNodes().find(x => x.getName() === teeName); if (!nd?.getSkin()) continue;
+  for (const prim of nd.getMesh().listPrimitives()) {
+    const P2 = prim.getAttribute('POSITION'), JA2 = prim.getAttribute('JOINTS_0'), WA2 = prim.getAttribute('WEIGHTS_0');
+    const nV = P2.getCount(), pe = [], weld = new Int32Array(nV), keyMap = new Map();
+    for (let v = 0; v < nV; v++) { P2.getElement(v, pe); const k = pe.map(x => Math.round(x * 2000)).join(','); if (!keyMap.has(k)) keyMap.set(k, v); weld[v] = keyMap.get(k); }
+    const adj = Array.from({length: nV}, () => new Set()); const idx = prim.getIndices().getArray();
+    for (let t = 0; t < idx.length; t += 3) for (let a2 = 0; a2 < 3; a2++) for (let b2 = 0; b2 < 3; b2++) if (a2 !== b2) adj[weld[idx[t+a2]]].add(weld[idx[t+b2]]);
+    const Jn = JA2.getArray(), Wn = WA2.getArray();
+    let w = Array.from({length: nV}, (_, v) => { const m = new Map(); for (let c = 0; c < 4; c++) if (Wn[v*4+c] > 0) m.set(Jn[v*4+c], (m.get(Jn[v*4+c]) ?? 0) + Wn[v*4+c]); return m; });
+    const iters = +(process.env.TEE_SMOOTH ?? 6);
+    for (let it = 0; it < iters; it++) {
+      const nw = w.map((m, v) => { if (weld[v] !== v) return m; const s2 = new Map(); for (const [j, x] of m) s2.set(j, x * .5); const nb = adj[v]; if (!nb.size) return m; for (const u of nb) for (const [j, x] of w[u]) s2.set(j, (s2.get(j) ?? 0) + x * .5 / nb.size); return s2; });
+      w = nw.map((m, v) => nw[weld[v]]);
+    }
+    const J2 = new (Jn.constructor)(Jn.length), W2 = new (Wn.constructor)(Wn.length);
+    for (let v = 0; v < nV; v++) { const top = [...w[v]].sort((x, y) => y[1] - x[1]).slice(0, 4), tot = top.reduce((a3, x) => a3 + x[1], 0) || 1; top.forEach(([j, x], c) => { J2[v*4+c] = j; W2[v*4+c] = x / tot; }); }
+    JA2.setArray(J2); WA2.setArray(W2);
+    console.log('shirt weights smoothed', teeName, nV, 'verts', iters, 'passes');
+  }
+}
 // --- inverse bind matrices from the moved joints ---
 for (const skin of A.getRoot().listSkins()) {
   const ibm = new Float32Array(skin.listJoints().length * 16);
