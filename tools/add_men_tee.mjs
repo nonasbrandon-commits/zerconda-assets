@@ -104,6 +104,7 @@ for(let k=0;k<n;k++){const v=src[k];const y=Y[v];
  JO.getElement(v,e);WE.getElement(v,f);const s=f[0]+f[1]+f[2]+f[3]||1;for(let c=0;c<4;c++){Jn[k*4+c]=e[c];Wn[k*4+c]=f[c]/s;}UV.getElement(v,e);Un[k*2]=e[0];Un[k*2+1]=e[1];
  const cv=cov[v];let shade=1;
  C[k*4]=C[k*4+1]=C[k*4+2]=shade;C[k*4+3]=Math.min(1,Math.max(0,.5+cv/.006));}
+const draped=new Set();let WpAll=[],czAll=0,drapedAll=new Set();
 // cotton drapes: below the chest the front falls straight instead of following the
 // underside of the pecs (which read as a woman's bust), and the back falls straight
 // below the shoulder blades
@@ -119,8 +120,33 @@ for(let k=0;k<n;k++){const v=src[k];const y=Y[v];
       const d=front?p[2]-cz:cz-p[2];if(d<=0)continue;const want=q[0]-(front?.16:.22)*(q[1]-p[1]);
       if(d<want){const t=Math.min(1,armOf(k)<.05?1:1-(armOf(k)-.05)/.25);p[2]+=(front?1:-1)*(want-d)*t;moved++;}}
   }
+  // over the seat the shirt bridges across (no cleft), and below the waist it hangs
+  // straight down from the lower back instead of wrapping the buttocks
+  {let waistZ=new Map();
+   for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.05||p[2]>cz)continue;const yb=Math.round(p[1]/.01),xb=Math.round(p[0]/.02);const key=yb+','+xb;const v=waistZ.get(key);if(v===undefined||p[2]<v)waistZ.set(key,p[2]);}
+   let bridged=0;
+   for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.05||p[2]>cz||p[1]>1.12)continue;const yb=Math.round(p[1]/.01),xb=Math.round(p[0]/.02);
+    let env=p[2];for(let dy=-2;dy<=2;dy++)for(let dx=-8;dx<=8;dx++){const v=waistZ.get((yb+dy)+','+(xb+dx));if(v!==undefined)env=Math.min(env,v+1.5*(dx*.02)**2+3*(dy*.01)**2);}
+    // hang: never further in than the back at 1.08 m in this column
+    let top=null;for(let dy=0;dy<4;dy++){const v=waistZ.get(Math.round(1.08/.01-dy)+','+xb);if(v!==undefined){top=v;break;}}
+    let want=env;if(top!==null&&p[1]<1.0)want=Math.min(want,Math.max(top,env));
+    if(want<p[2]-.0005){p[2]=want;bridged++;draped.add(k);}}
+   console.log('seat bridged',bridged);}
+  // vertical drape across the small of the back: per column, the back profile is
+  // the outer (convex) hull from the shoulder blades down to the hem
+  {const cols=new Map();
+   for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.05||p[2]>cz||p[1]>1.32)continue;const xb=Math.round(p[0]/.025);(cols.get(xb)||cols.set(xb,[]).get(xb)).push(k);}
+   let moved=0;
+   for(const [xb,ks] of cols){
+    // points (y, depth = cz - z), upper hull in depth
+    const pts=[];for(const xb2 of [xb-1,xb,xb+1])for(const k of cols.get(xb2)||[])pts.push([Wp[k][1],cz-Wp[k][2]]);
+    pts.sort((a,b)=>a[0]-b[0]);const hull=[];
+    for(const p of pts){while(hull.length>=2){const [a,b]=[hull[hull.length-2],hull[hull.length-1]];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>=0)hull.pop();else break;}hull.push(p);}
+    for(const k of ks){const y=Wp[k][1];let j=0;while(j<hull.length-2&&hull[j+1][0]<y)j++;const [a,b]=[hull[j],hull[j+1]||hull[j]];const t=b[0]>a[0]?Math.min(1,Math.max(0,(y-a[0])/(b[0]-a[0]))):0;const d=a[1]+(b[1]-a[1])*t;
+     const cur=cz-Wp[k][2];if(d>cur+.0005){Wp[k][2]=cz-d;moved++;draped.add(k);}}}
+   console.log('back hull moved',moved);}
   for(let k=0;k<n;k++){const r=vec3.transformMat4([],Wp[k],Mi2);Pn[k*3]=r[0];Pn[k*3+1]=r[1];Pn[k*3+2]=r[2];}
-  console.log('drape moved',moved);
+  console.log('drape moved',moved);WpAll=Wp;czAll=cz;drapedAll=draped;
 }
 // --- carry the original jeans texture (pockets, seams, fades) over by projecting
 // each triangle onto the old jeans' UV island it lies over
@@ -143,9 +169,9 @@ function closest(p,a,b,c){ // closest point on triangle, returns [dist2,u,v,w]
  const den=1/(va+vb+vc),v=vb*den,w=vc*den;return [vec3.sqrDist(p,vec3.scaleAndAdd([],vec3.scaleAndAdd([],a,ab,v),ac,w)),1-v-w,v,w];}
 function proj(p,isl){let best=[1e9];for(let t=0,k=0;t<oI.length;t+=3,k++){if(isl!==undefined&&triIsl[k]!==isl)continue;const r=closest(p,OP[oI[t]],OP[oI[t+1]],OP[oI[t+2]]);if(r[0]<best[0])best=[...r,k];}return best;}
 // assign each new triangle an island, then give each (vertex,island) its own UV
-const key2=new Map();const nP=[],nN=[],nJ=[],nW=[],nC=[],nU=[],nSrc=[],I2=[];
+const key2=new Map();const nP=[],nN=[],nJ=[],nW=[],nC=[],nU=[],nSrc=[],I2=[],nOrig=[];
 for(let t=0;t<I.length;t+=3){const cen=[0,1,2].map(c=>(Pn[I[t]*3+c]+Pn[I[t+1]*3+c]+Pn[I[t+2]*3+c])/3);const isl=triIsl[proj(cen)[4]];
- for(let q=0;q<3;q++){const k=I[t+q],kk=k+':'+isl;let ni=key2.get(kk);if(ni===undefined){ni=nSrc.length;key2.set(kk,ni);nSrc.push(src[k]);
+ for(let q=0;q<3;q++){const k=I[t+q],kk=k+':'+isl;let ni=key2.get(kk);if(ni===undefined){ni=nSrc.length;key2.set(kk,ni);nSrc.push(src[k]);nOrig.push(k);
   const p=[Pn[k*3],Pn[k*3+1],Pn[k*3+2]];const r=proj(p,isl);const k3=r[4]*3;const u=OU[oI[k3]],v=OU[oI[k3+1]],w=OU[oI[k3+2]];
   nU.push(u[0]*r[1]+v[0]*r[2]+w[0]*r[3],u[1]*r[1]+v[1]*r[2]+w[1]*r[3]);nP.push(...p);nN.push(Nn[k*3],Nn[k*3+1],Nn[k*3+2]);for(let c=0;c<4;c++){nJ.push(Jn[k*4+c]);nW.push(Wn[k*4+c]);nC.push(C[k*4+c]);}}
   I2.push(ni);}}
@@ -153,6 +179,15 @@ console.log('jeans verts after island split',nSrc.length);
 const tex=oldTex;
 const mat=d.createMaterial(op.getMaterial().getName()).setBaseColorTexture(tex).setBaseColorFactor([1,1,1,1]).setRoughnessFactor(.9).setMetallicFactor(0).setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(.5);
 const n2=nSrc.length;
+// normals from the finished cloth shape (welded across UV seams), so the lighting
+// shows the shirt's own drape rather than the body underneath
+{const acc=new Map();const kOf=k=>Math.round(nP[k*3]*4000)+','+Math.round(nP[k*3+1]*4000)+','+Math.round(nP[k*3+2]*4000);
+ for(let t=0;t<I2.length;t+=3){const [a,b,c]=[I2[t],I2[t+1],I2[t+2]];const pa=[nP[a*3],nP[a*3+1],nP[a*3+2]],pb=[nP[b*3],nP[b*3+1],nP[b*3+2]],pc=[nP[c*3],nP[c*3+1],nP[c*3+2]];
+  const fn=vec3.cross([],vec3.sub([],pb,pa),vec3.sub([],pc,pa));for(const v of [a,b,c]){const kk=kOf(v);const q=acc.get(kk)||[0,0,0];vec3.add(q,q,fn);acc.set(kk,q);}}
+ let flip=0,same=0;for(let k=0;k<n2;k++){const q=acc.get(kOf(k));if(!q)continue;const nn=vec3.normalize([],q);if(vec3.dot(nn,[nN[k*3],nN[k*3+1],nN[k*3+2]])<0)flip++;else same++;}
+ const sg=flip>same?-1:1;
+ for(let k=0;k<n2;k++){const q=acc.get(kOf(k));if(!q)continue;const nn=vec3.normalize([],q);nN[k*3]=sg*nn[0];nN[k*3+1]=sg*nn[1];nN[k*3+2]=sg*nn[2];}}
+
 if(process.env.DBG){const dd=new (await import('@gltf-transform/core')).Document();const b2=dd.createBuffer();const A=(t,a)=>dd.createAccessor().setType(t).setArray(a).setBuffer(b2);
  const pp=new Float32Array(nP.length);for(let k=0;k<n2;k++){const w=vec3.transformMat4([],[nP[k*3],nP[k*3+1],nP[k*3+2]],M);pp.set(w,k*3);}
  const cc=new Float32Array(n2*4);for(let k=0;k<n2;k++){const al=nC[k*4+3];cc[k*4]=al>.5?.2:1;cc[k*4+1]=al>.5?.3:0;cc[k*4+2]=al>.5?.8:0;cc[k*4+3]=1;}
@@ -160,6 +195,10 @@ if(process.env.DBG){const dd=new (await import('@gltf-transform/core')).Document
  dd.createScene().addChild(dd.createNode('t').setMesh(dd.createMesh('t').addPrimitive(pr1)));await new NodeIO().write(process.env.DBG,dd);}
 const p=d.createPrimitive().setAttribute('POSITION',acc('VEC3',new Float32Array(nP))).setAttribute('NORMAL',acc('VEC3',new Float32Array(nN))).setAttribute('JOINTS_0',acc('VEC4',new Uint16Array(nJ))).setAttribute('WEIGHTS_0',acc('VEC4',new Float32Array(nW))).setAttribute('TEXCOORD_0',acc('VEC2',new Float32Array(nU))).setAttribute('COLOR_0',acc('VEC4',new Float32Array(nC))).setIndices(acc('SCALAR',new Uint32Array(I2))).setMaterial(mat);
 for(const [ti,tg] of pr.listTargets().entries()){const tp=tg.getAttribute('POSITION');const D=new Float32Array(n2*3);for(let k=0;k<n2;k++){tp.getElement(nSrc[k],e);D[k*3]=e[0];D[k*3+1]=e[1];D[k*3+2]=e[2];}
+ // draped back: the shape morphs must not pull the cloth back into the hollows; each draped
+ // vertex moves out at least as far as the most outward vertex of its column
+ {const colMin=new Map();for(let k=0;k<n2;k++){const o=nOrig[k];if(o<0)continue;const w=WpAll[o];if(w[2]>czAll||w[1]>1.32||w[1]<.85)continue;const c=Math.round(w[0]/.025);const v=colMin.get(c);if(v===undefined||D[k*3+2]<v)colMin.set(c,D[k*3+2]);}
+  for(let k=0;k<n2;k++){const o=nOrig[k];if(o<0||!drapedAll.has(o))continue;const c=Math.round(WpAll[o][0]/.025);let m=Infinity;for(const cc of [c-1,c,c+1]){const v=colMin.get(cc);if(v!==undefined)m=Math.min(m,v);}if(m<D[k*3+2])D[k*3+2]=D[k*3+2]*.3+m*.7;}}
  p.addTarget(d.createPrimitiveTarget(names[ti]).setAttribute('POSITION',acc('VEC3',D)));}
 const mesh=d.createMesh(oldNode.getMesh().getName()).addPrimitive(p).setWeights(new Array(pr.listTargets().length).fill(0)).setExtras({targetNames:[...names]});
 const node=d.getRoot().listNodes().find(x=>x.getName()===(process.env.TARGET||'option742_top_tee'));const old=node.getMesh();node.setMesh(mesh).setSkin(sk);old.dispose();
