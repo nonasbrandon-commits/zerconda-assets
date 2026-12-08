@@ -43,7 +43,7 @@ for(let i=0;i<N;i++){const r=Math.hypot(WX[i],WZ[i]-nz);if(r<R+.02&&Y[i]>topAll-
  cov[i]=Math.min(inZ[i]||cv>0?.02:-.02,cv);if(cv>-.03)sel[i]=1;}}
 ZO.setArray(zarr);console.log('neck skin freed',freed);
 // clean sleeve hems: cut each sleeve square across the upper arm instead of along triangle edges
-const sleeves={};
+const sleeves={};const snap=new Map();
 for(const side of ['L','R']){
  const jU=J('Bip01_'+side+'_UpperArm'),jF=J('Bip01_'+side+'_Forearm');if(jU<0||jF<0){console.log('sleeve: no bones',side);continue;}
  const bonePos=j=>{const m=[];sk.getInverseBindMatrices().getElement(j,m);const w=mat4.invert(mat4.create(),m);return vec3.transformMat4(vec3.create(),[w[12],w[13],w[14]],M);};
@@ -65,7 +65,7 @@ for(const side of ['L','R']){
 // final, purely geometric outline: sleeves cut square across the arm, hem straight,
 // neckline smooth; the body is hidden exactly under the shirt
 {
- const wp=i=>{POS.getElement(i,e);return vec3.transformMat4([],e,M);};
+ const wp=i=>{POS.getElement(i,e);return vec3.transformMat4([],e,M);};const Mi0=mat4.invert(mat4.create(),M);
  let nfix=0;
  for(let i=0;i<N;i++){
   const w=wp(i);if(w[1]<hemY-.06||w[1]>topAll+.06)continue;
@@ -78,6 +78,9 @@ for(const side of ['L','R']){
   const k=Math.min(1,Math.max(0,(a-.1)/.3));const cv=torsoCv*(1-k)+Math.min(armCv,torsoCv+ .5)*k;
   cov[i]=Math.max(-.02,Math.min(.02,cv));
   if(cv>-.03)sel[i]=1;
+  // straight hems: cloth vertices past the hem slide back onto it (sleeve: along the arm,
+  // body: straight up), so the edge is a clean line instead of a zigzag through triangles
+  if(cv<0&&cv>-.03&&(k>.6||k<.05)&&!(r<R+.03&&torsoCv===line[ang(i)]-.004-w[1])){const dw=k>.6?vec3.scale([],sl.ax,cv):[0,-cv,0];const rawT=vec3.transformMat4([],vec3.add([],w,dw),Mi0);POS.getElement(i,e);snap.set(i,[rawT[0]-e[0],rawT[1]-e[1],rawT[2]-e[2]]);}
   // hide the skin to just past the hem: the last row of skin triangles then ends at the hem
   // instead of running up under the cloth, where folds at the armpit could poke through
   if(cv>-.012){zarr[i]|=8;inZ[i]=1;}else{zarr[i]&=~8;inZ[i]=0;}
@@ -100,10 +103,10 @@ for(let k=0;k<n;k++){const v=src[k];const y=Y[v];
  // close fitting cotton: 9 mm over the chest and back, a little easier at the hem
  let armW0=0;{const ej=[],ew=[];JO.getElement(v,ej);WE.getElement(v,ew);for(let c=0;c<4;c++)if(armJ.has(ej[c]))armW0+=ew[c];}
  const off=.009+.006*sm(1.2,1.0,y)+.008*Math.min(1,armW0*2);
- NOR.getElement(v,e);const l=Math.hypot(e[0],e[1],e[2])||1;for(let c=0;c<3;c++){Nn[k*3+c]=e[c]/l;Pn[k*3+c]=P[v][c]+off*e[c]/l;}
+ NOR.getElement(v,e);const l=Math.hypot(e[0],e[1],e[2])||1;for(let c=0;c<3;c++){Nn[k*3+c]=e[c]/l;Pn[k*3+c]=P[v][c]+off*e[c]/l+(snap.get(v)?.[c]??0);}
  JO.getElement(v,e);WE.getElement(v,f);const s=f[0]+f[1]+f[2]+f[3]||1;for(let c=0;c<4;c++){Jn[k*4+c]=e[c];Wn[k*4+c]=f[c]/s;}UV.getElement(v,e);Un[k*2]=e[0];Un[k*2+1]=e[1];
  const cv=cov[v];let shade=1;
- C[k*4]=C[k*4+1]=C[k*4+2]=shade;C[k*4+3]=Math.min(1,Math.max(0,.5+cv/.006));}
+ C[k*4]=C[k*4+1]=C[k*4+2]=shade;C[k*4+3]=snap.has(v)?1:Math.min(1,Math.max(0,.5+cv/.006));}
 const draped=new Set();let WpAll=[],czAll=0,drapedAll=new Set();
 // cotton drapes: below the chest the front falls straight instead of following the
 // underside of the pecs (which read as a woman's bust), and the back falls straight

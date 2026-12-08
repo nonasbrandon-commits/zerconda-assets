@@ -5,8 +5,8 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls2";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v20";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v20";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261207-v21";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261207-v21";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v20", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261207-v21", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -464,6 +464,27 @@ const FADED = {fade: 1, afro: 1, short: 2, slick: 2, textured: 2, curls: 2};
 const PAINT_ONLY = new Set(["buzz", "shaved"]);
 
 /** Buzz cut / shaved: hide the cut meshes and paint the scalp. */
+// Long Straight: trim the fringe above the eyes so it never covers her face.
+const BANG_CUT = globalThis.zercondaBangCut ?? .075;
+function trimBangs(mesh, root) {
+ if (mesh.userData.bangsTrimmed) return;
+ mesh.userData.bangsTrimmed = true;
+ const head = mesh.skeleton?.bones.find(b => /head$/i.test(b.name.replace(/[ _]/g, "")));
+ if (!head) return;
+ const mat = mesh.material, hp = head.position.clone(), fw = head.position.clone();
+ const uni = {zbHead: {value: hp}, zbFwd: {value: fw}, zbCut: {value: BANG_CUT}};
+ const prev = mat.onBeforeCompile;
+ mat.onBeforeCompile = (sh, r) => {
+  prev?.call(mat, sh, r);
+  Object.assign(sh.uniforms, uni);
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 zbW;").replace("#include <skinning_vertex>", "#include <skinning_vertex>\nzbW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 zbW; uniform vec3 zbHead; uniform vec3 zbFwd; uniform float zbCut;").replace("void main() {", "void main() {\n vec3 zd = zbW - zbHead; float zf = dot(zd, zbFwd); vec3 zl = zd - zf * zbFwd; zl.y = 0.0;\n if (zf > .035 && zd.y < zbCut && length(zl) < .085) discard;");
+ };
+ const prevKey = mat.customProgramCacheKey?.bind(mat);
+ mat.customProgramCacheKey = () => (prevKey ? prevKey() : "") + "|bangs";
+ mat.needsUpdate = true;
+ mesh.onBeforeRender = () => { head.getWorldPosition(uni.zbHead.value); root.getWorldDirection(uni.zbFwd.value); uni.zbFwd.value.y = 0; uni.zbFwd.value.normalize(); };
+}
 export function applySharedAvatarHair(root, hair = {}) {
  if (root?.getObjectByName("zf_hair_" + FEMALE_HAIR_MESH["bob-bangs"])) {
   const entry = byId.get(root.userData.sharedAvatar);
@@ -480,6 +501,7 @@ export function applySharedAvatarHair(root, hair = {}) {
    mesh.material.color.copy(tone).multiplyScalar(2);
    // hair lying on the chest and shoulders draws in front of the clothes it touches
    mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = -6; mesh.material.polygonOffsetUnits = -6;
+   if (mesh.name === "zf_hair_elvs_katherine_hair") trimBangs(mesh, root);
    if (!mesh.material.alphaToCoverage && mesh.material.alphaTest > 0) { mesh.material.alphaToCoverage = true; mesh.material.needsUpdate = true; }
   });
   // paint the scalp in the hair colour under every cut so the hairline never
