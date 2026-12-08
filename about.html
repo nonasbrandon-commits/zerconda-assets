@@ -8,8 +8,7 @@ body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c3a6b 0,tran
  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:#8fbaff} a:hover{color:#fff}
 header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line)}
-header .brand{font-weight:800;letter-spacing:.06em;font-size:22px;color:#fff;text-decoration:none}
-header .brand span{color:var(--blue)}
+header .brand{font:800 22px system-ui,sans-serif;letter-spacing:.09em;color:#f3f1e7;text-decoration:none}
 header nav a{margin-left:20px;color:var(--muted);text-decoration:none;font-weight:600}
 header nav a:hover{color:#fff}
 main{max-width:980px;margin:0 auto;padding:40px 24px 80px}
@@ -30,17 +29,18 @@ th{color:var(--gold);font-weight:700}
 .file p,.file ul{margin:6px 0;color:#cfd8e6}
 details.file summary{cursor:pointer;color:var(--gold);font-family:ui-monospace,Menlo,monospace}
 .muted{color:var(--muted)}
+a.play{display:inline-block;padding:11px 20px;border-radius:8px;background:var(--gold);color:#1b1407;font-weight:800;text-decoration:none}
 footer{border-top:1px solid var(--line);padding:22px 28px;color:var(--muted);font-size:14px;text-align:center}
 </style></head>
 <body>
-<header><a class="brand" href="./">ZER<span>CONDA</span></a>
-<nav><a href="./">Home</a><a href="./world-v5-upgrade/index.html?avatars=shared">Play</a><a href="#about">About</a><a href="#credits">Credits</a></nav></header>
+<header><a class="brand" href="./">ZERCONDA</a>
+<nav><a href="./">Home</a><a href="#explore">Explore</a><a href="#community">Community</a><a href="#help">Help</a><a href="#credits">Credits</a><a href="./world-v5-upgrade/index.html?avatars=shared">Play</a></nav></header>
 <main>
 <section id="about">
 <h1>About <span>Zerconda</span></h1>
-<p class="lead">A 3D virtual world where you belong.</p>
-<p>Zerconda is a living city you explore with your own character. Walk, run or ride through its neighbourhoods,
-meet the residents and other players, find a place to live and make it yours, and earn and spend Zer Bucks as you go.</p>
+<p class="lead">The virtual world and game of survival.</p>
+<p>Zerconda is a living city you explore with your own character. Build a home and make it yours, explore every corner of the world,
+choose the life you want to lead, and complete objectives to earn and spend Zer Bucks as you go.</p>
 <div class="grid">
  <div class="card"><b>Make your Zercondian</b><p>Choose from 30 starting characters, then change hair, skin, eyes, facial hair and clothes in your profile.</p></div>
  <div class="card"><b>Meet new people</b><p>Town Plaza, Club Zerconda, the pier and the boardwalk are always busy with residents and visitors.</p></div>
@@ -49,6 +49,48 @@ meet the residents and other players, find a place to live and make it yours, an
  <div class="card"><b>Things to do</b><p>Bowling, darts, the carnival, the skate park, fishing, golf and the view from the top of the Z-View needle.</p></div>
  <div class="card"><b>Earn &amp; spend Zer Bucks</b><p>Pick up rewards as you play and spend them on clothes, items and your home.</p></div>
 </div>
+</section>
+
+<section id="explore">
+<h2>Explore</h2>
+<p>A whole city to walk, ride and drive through, from Town Plaza and the Z-View needle to the pier, the woods and the airfield.</p>
+<div class="grid">
+ <div class="card"><b>Town Plaza &amp; Z-View</b><p>Start at the fountain, then ride the elevator to the top of the Z-View needle for the view over the city and mountains.</p></div>
+ <div class="card"><b>Beach, pier &amp; boardwalk</b><p>Rent a scooter, take a watercraft out from the pier or just walk the boardwalk.</p></div>
+ <div class="card"><b>Neighbourhoods</b><p>Apartments, family homes and estates, each with its own streets, yards and neighbours.</p></div>
+ <div class="card"><b>Out of town</b><p>Forest trails, the campground, the airfield and more beyond the city limits.</p></div>
+</div>
+</section>
+<section id="community">
+<h2>Community</h2>
+<p>Zerconda is about the people in it. Make your character, meet residents and other players, and spend time together.</p>
+<div class="grid">
+ <div class="card"><b>Make your Zercondian</b><p>Pick from 30 starting characters and change hair, skin, eyes, facial hair and clothes whenever you like.</p></div>
+ <div class="card"><b>Club Zerconda</b><p>Music, lights and a dance floor for nights out.</p></div>
+ <div class="card"><b>Games together</b><p>Bowling at Luxe Lanes, darts, the carnival, the skate park and the golf club.</p></div>
+</div>
+</section>
+<section id="rewards">
+<h2>Rewards</h2>
+<p>Earn Zer Bucks as you play: complete objectives, try the activities around town and keep coming back.</p>
+<div class="grid">
+ <div class="card"><b>Objectives</b><p>Goals around the city that pay out as you complete them.</p></div>
+ <div class="card"><b>Activities</b><p>Bowling, fishing, darts and more, each with its own bests to beat.</p></div>
+</div>
+</section>
+<section id="store">
+<h2>Store</h2>
+<p>Spend Zer Bucks on what makes your Zercondian yours.</p>
+<div class="grid">
+ <div class="card"><b>Clothing &amp; style</b><p>New looks at Thread &amp; Coast, cuts at Z Style Cuts and ink at Z Tattoo.</p></div>
+ <div class="card"><b>Homes</b><p>Move up from your first apartment to a house you can make your own.</p></div>
+ <div class="card"><b>Vehicles</b><p>From rental scooters to the dealership showroom.</p></div>
+</div>
+</section>
+<section id="help">
+<h2>Help</h2>
+<p>Walk with W A S D or the left stick, look around with the mouse or right stick, and use the on-screen buttons for doors, rides and activities. Controller and mouse guides are in the game’s lower-left corner.</p>
+<p><a class="play" href="./world-v5-upgrade/index.html?avatars=shared">Play Zerconda</a></p>
 </section>
 
 <section id="credits">
