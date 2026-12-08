@@ -116,8 +116,8 @@ const draped=new Set();let WpAll=[],czAll=0,drapedAll=new Set();
   for(const front of [true,false]){
     const peak=new Map();
     for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.05||p[1]<1.1||p[1]>1.45)continue;const d=front?p[2]-cz:cz-p[2];if(d<=0)continue;const b=Math.round(p[0]/.02);const q=peak.get(b);if(!q||d>q[0])peak.set(b,[d,p[1]]);}
-    for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.02||Math.abs(p[0])>.13)continue;const q=peak.get(Math.round(p[0]/.02));if(!q||p[1]>=q[1])continue;
-      const d=front?p[2]-cz:cz-p[2];if(d<=0)continue;const want=q[0]-(front?.16:.22)*(q[1]-p[1]);
+    for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.02||Math.abs(p[0])>(front?.17:.13))continue;const q=peak.get(Math.round(p[0]/.02));if(!q||p[1]>=q[1])continue;
+      const d=front?p[2]-cz:cz-p[2];if(d<=0)continue;const want=q[0]-(front?.07:.22)*(q[1]-p[1]);
       if(d<want){const t=Math.min(1,armOf(k)<.05?1:1-(armOf(k)-.05)/.25);p[2]+=(front?1:-1)*(want-d)*t;moved++;}}
   }
   // over the seat the shirt bridges across (no cleft), and below the waist it hangs
@@ -146,6 +146,11 @@ const draped=new Set();let WpAll=[],czAll=0,drapedAll=new Set();
      const cur=cz-Wp[k][2];if(d>cur+.0005){Wp[k][2]=cz-d;moved++;draped.add(k);}}}
    console.log('back hull moved',moved);}
   for(let k=0;k<n;k++){const r=vec3.transformMat4([],Wp[k],Mi2);Pn[k*3]=r[0];Pn[k*3+1]=r[1];Pn[k*3+2]=r[2];}
+  {let sm=0;const wide=new Map();
+   for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.05||p[1]<1.05||p[1]>1.32)continue;const zb=Math.round((p[2]-cz)/.02),sd=p[0]>0?1:-1;const key=sd+','+zb;const v=wide.get(key);if(v===undefined||Math.abs(p[0])>v)wide.set(key,Math.abs(p[0]));}
+   for(let k=0;k<n;k++){const p=Wp[k];if(armOf(k)>.05||p[1]>1.2)continue;const zb=Math.round((p[2]-cz)/.02),sd=p[0]>0?1:-1;let w=0;for(const d of [-1,0,1]){const v=wide.get(sd+','+(zb+d));if(v!==undefined)w=Math.max(w,v);}if(!w)continue;
+    const want=w-.1*(1.2-p[1]);if(Math.abs(p[0])<want&&Math.abs(p[0])>want-.05){p[0]=sd*(Math.abs(p[0])*.4+want*.6);sm++;}}
+   console.log('side drape',sm);}
   console.log('drape moved',moved);WpAll=Wp;czAll=cz;drapedAll=draped;
 }
 // --- carry the original jeans texture (pockets, seams, fades) over by projecting
