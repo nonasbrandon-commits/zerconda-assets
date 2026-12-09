@@ -5,8 +5,8 @@
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls2";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v42";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v42";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v43";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v43";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -14,8 +14,8 @@ export function sharedAvatarsEnabled() {
  try {
   const value = new URLSearchParams(location.search).get("avatars");
   if (value === "shared") localStorage.setItem("zerconda-shared-avatars", "1");
-  if (value === "legacy") localStorage.removeItem("zerconda-shared-avatars");
-  return localStorage.getItem("zerconda-shared-avatars") === "1";
+  if (value === "legacy") localStorage.setItem("zerconda-shared-avatars", "0");
+  return localStorage.getItem("zerconda-shared-avatars") !== "0"; // new characters are the default; ?avatars=legacy opts out
  } catch { return false; }
 }
 
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v42", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v43", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
