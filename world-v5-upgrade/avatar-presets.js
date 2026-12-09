@@ -2,11 +2,11 @@
 // (assets/zerconda-male-v2.glb, MakeHuman/MPFB, CC0) and differs only in morph
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
-import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
+import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261208-curls3";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v49";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v49";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v50";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v50";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -22,24 +22,24 @@ export function sharedAvatarsEnabled() {
 // MakeHuman community skins (Skins 02 pack, all CC0).
 const SKIN_DIR = "./assets/avatar-skins/";
 export const SHARED_SKINS = {
- africanMiddleage: {map: "male-african-middleage.webp", normal: "male-african-middleage-normal.webp", tone: "#ffffff", credit: "Mindfront"},
- bronze: {map: "male-light-bronze.webp", tone: "#ffffff", credit: "MargaretToigo"},
- freckles: {map: "male-light-freckles.webp", tone: "#ffffff", credit: "MargaretToigo"},
- ginger: {map: "male-light-ginger.webp", tone: "#ffffff", credit: "MargaretToigo"},
- oldEurasian: {map: "male-old-eurasian.webp", tone: "#ffffff", credit: "OnlyTheGhosts"},
- slavicMiddleage: {map: "male-slavic-middleage.webp", tone: "#ffffff", credit: "jartur69"},
- slavicOld: {map: "male-slavic-old.webp", tone: "#ffffff", credit: "jartur69"},
+ africanMiddleage: {map: "male-african-middleage.webp", normal: "male-african-middleage-normal.webp", tone: "#ffffff", credit: "Mindfront", avg: "#6e4532"},
+ bronze: {map: "male-light-bronze.webp", tone: "#ffffff", credit: "MargaretToigo", avg: "#d79466"},
+ freckles: {map: "male-light-freckles.webp", tone: "#ffffff", credit: "MargaretToigo", avg: "#e3ae92"},
+ ginger: {map: "male-light-ginger.webp", tone: "#ffffff", credit: "MargaretToigo", avg: "#e3ab8c"},
+ oldEurasian: {map: "male-old-eurasian.webp", tone: "#ffffff", credit: "OnlyTheGhosts", avg: "#daa47f"},
+ slavicMiddleage: {map: "male-slavic-middleage.webp", tone: "#ffffff", credit: "jartur69", avg: "#c4a890"},
+ slavicOld: {map: "male-slavic-old.webp", tone: "#ffffff", credit: "jartur69", avg: "#c1a892"},
  // MakeHuman system skins (CC0) for the women.
- fYoungLight: {map: "female-young-light.webp", tone: "#ffffff", female: true},
- fYoungLight2: {map: "female-young-light2.webp", tone: "#ffffff", female: true},
- fYoungDark: {map: "female-young-dark.webp", tone: "#ffffff", female: true},
- fYoungAsian: {map: "female-young-asian.webp", tone: "#ffffff", female: true},
- fMiddleLight: {map: "female-middle-light.webp", tone: "#ffffff", female: true},
- fMiddleDark: {map: "female-middle-dark.webp", tone: "#ffffff", female: true},
- fMiddleAsian: {map: "female-middle-asian.webp", tone: "#ffffff", female: true},
- fOldLight: {map: "female-old-light.webp", tone: "#ffffff", female: true},
- fOldDark: {map: "female-old-dark.webp", tone: "#ffffff", female: true},
- fOldAsian: {map: "female-old-asian.webp", tone: "#ffffff", female: true},
+ fYoungLight: {map: "female-young-light.webp", tone: "#ffffff", female: true, avg: "#cea083"},
+ fYoungLight2: {map: "female-young-light2.webp", tone: "#ffffff", female: true, avg: "#cc9a7d"},
+ fYoungDark: {map: "female-young-dark.webp", tone: "#ffffff", female: true, avg: "#693b2b"},
+ fYoungAsian: {map: "female-young-asian.webp", tone: "#ffffff", female: true, avg: "#cda07c"},
+ fMiddleLight: {map: "female-middle-light.webp", tone: "#ffffff", female: true, avg: "#d2a88a"},
+ fMiddleDark: {map: "female-middle-dark.webp", tone: "#ffffff", female: true, avg: "#6a3c2a"},
+ fMiddleAsian: {map: "female-middle-asian.webp", tone: "#ffffff", female: true, avg: "#d7af8d"},
+ fOldLight: {map: "female-old-light.webp", tone: "#ffffff", female: true, avg: "#dcb79e"},
+ fOldDark: {map: "female-old-dark.webp", tone: "#ffffff", female: true, avg: "#682d19"},
+ fOldAsian: {map: "female-old-asian.webp", tone: "#ffffff", female: true, avg: "#ca9570"},
 };
 
 // Face shapes: each preset gets its own combination of face sliders so the
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v49", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v50", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -356,7 +356,20 @@ const BROW_SHAPES = {"zm-01": "07", "zm-02": "08", "zm-03": "05", "zm-04": "14",
 export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairColor} = {}) {
  const entry = byId.get(id);
  if (!root || !entry) return false;
- const skinSpec = SHARED_SKINS[entry.skinMap];
+ // A chosen skin tone picks the closest real complexion texture (lighter textures darken cleanly,
+ // so prefer one at or above the target), then tints it the rest of the way.
+ const lum = c => { const k = new Color(c); return .2126 * k.r + .7152 * k.g + .0722 * k.b; };
+ let skinKey = entry.skinMap;
+ if (skin && skin !== entry.skin) {
+  const target = lum(skin), own = SHARED_SKINS[entry.skinMap];
+  const fam = /^f(Young|Middle|Old)/.exec(entry.skinMap || "")?.[0];
+  const pool = Object.entries(SHARED_SKINS).filter(([k, v]) => !!v.female === !!entry.female && v.avg && (!fam || k.startsWith(fam)));
+  if (!(own?.avg && Math.abs(lum(own.avg) - target) < .06)) {
+   const above = pool.filter(([, v]) => lum(v.avg) >= target - .02).sort((a, b) => lum(a[1].avg) - lum(b[1].avg));
+   skinKey = (above[0] ?? pool.sort((a, b) => Math.abs(lum(a[1].avg) - target) - Math.abs(lum(b[1].avg) - target))[0])?.[0] ?? skinKey;
+  }
+ }
+ const skinSpec = SHARED_SKINS[skinKey];
  const style = facialHair ?? entry.facialHair;
  const strands = new Set((STRANDS[style] ?? []).map(name => "zm_strands_" + name));
  // Geometry brows (Mindfront Eyebrows 01, CC0); the strand brow is the fallback.
@@ -404,8 +417,11 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
      material.normalMap = normal;
     }
     // The texture carries the complexion; a chosen swatch only nudges it.
-    const base = new Color(entry.tint ?? skinSpec.tone);
-    if (skin && skin !== entry.skin) base.lerp(new Color(skin).multiplyScalar(1.25), .35);
+    const base = new Color(skinKey === entry.skinMap ? (entry.tint ?? skinSpec.tone) : skinSpec.tone);
+    if (skin && skin !== entry.skin && skinSpec.avg) {
+     const want = new Color(skin), have = new Color(skinSpec.avg), clamp = v => Math.min(1.35, Math.max(.45, v));
+     base.setRGB(clamp(want.r / Math.max(have.r, .02)), clamp(want.g / Math.max(have.g, .02)), clamp(want.b / Math.max(have.b, .02)));
+    }
     material.color.copy(base);
     material.roughness = .58;
     const [weights, shade, dots] = BEARD_SKIN[style] ?? BEARD_SKIN.none;
@@ -419,7 +435,25 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
     if (scalp?.color) beard.zmScalpColor.value.set(scalp.color);
     material.needsUpdate = true;
    }
-   if (material?.name === "Iris" && (eyes || entry.eyes)) material.color.set(eyes || entry.eyes);
+   if (material?.name === "Iris") {
+    // The iris texture carries its own colour (dark on the men), so a chosen eye colour paints a
+    // neutral copy of it; "Original" puts the scan's own iris back.
+    const original = material.userData.irisMap ??= material.map;
+    if (eyes && original?.image) {
+     if (!material.userData.irisGrey) {
+      const img = original.image, w = img.width || 256, h = img.height || 256, cv = document.createElement("canvas");
+      cv.width = w; cv.height = h; const g = cv.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+      const px = g.getImageData(0, 0, w, h), d = px.data;
+      for (let i = 0; i < d.length; i += 4) { const l = Math.min(255, (.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]) * 1.9 + 30); d[i] = d[i + 1] = d[i + 2] = l; }
+      g.putImageData(px, 0, 0);
+      const t = new CanvasTexture(cv); t.flipY = original.flipY; t.colorSpace = SRGBColorSpace; t.offset.copy(original.offset); t.repeat.copy(original.repeat); t.wrapS = original.wrapS; t.wrapT = original.wrapT;
+      material.userData.irisGrey = t;
+     }
+     material.map = material.userData.irisGrey; material.color.set(eyes); material.needsUpdate = true;
+    } else if (original) {
+     material.map = original; material.color.set(entry.eyes || "#ffffff"); material.needsUpdate = true;
+    } else if (eyes || entry.eyes) material.color.set(eyes || entry.eyes);
+   }
    if (material?.name === "Sneaker") sneakerShader(material);
    // the cargo shorts keep their own white cloth texture under the chosen colour
    if (material?.name === "Cargo shorts") sneakerShader(material, 2, false);
