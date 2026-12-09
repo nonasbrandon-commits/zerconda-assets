@@ -3,10 +3,10 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
-import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261207-curls2";
+import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261208-curls3";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v46";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v46";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v47";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v47";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -220,7 +220,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v46", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v47", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -235,7 +235,9 @@ function texture(file, color = true) {
 const STRANDS = {
  none: [], stubble: [], "heavy-stubble": [],
  mustache: ["wild_moustache"], goatee: ["goatee"], "mustache-goatee": ["wild_moustache", "goatee"],
- full: ["short_beard", "short_moustache"],  // short and neatly trimmed "medium-beard": ["wild_beard", "wild_moustache"], "thick-beard": ["wild_thick_beard", "wild_thick_moustache"],
+ full: ["short_beard", "short_moustache"],  // short and neatly trimmed
+ "medium-beard": ["wild_beard", "wild_moustache"],
+ "thick-beard": ["wild_thick_beard", "wild_thick_moustache"],
 };
 
 // Beard shadow and stubble on the skin. The mask is in the body's UV layout:

@@ -86,6 +86,7 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7} 
  // "Up" and "down" of the head in bone space (the body is modelled Y-up).
  const up = new Vector3(0, 1, 0).applyMatrix3(toBoneNormal).normalize();
  const front = new Vector3(0, 0, 1).applyMatrix3(toBoneNormal).normalize();
+ const earAxis = new Vector3().crossVectors(up, front).normalize();
 
  // Scalp triangles, weighted by area.
  const triangles = [], areas = [];
@@ -142,7 +143,12 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7} 
   // Longer on top, shorter at the sides, nape and hairline.
   const top = rootNormal.dot(up);
   const frontness = rootNormal.dot(front);
+  // Keep the ears clear: no curls rooted low on the sides of the head, shorter ones just above.
+  const lateral = Math.abs(rootNormal.dot(earAxis));
+  const rise = ((rootPoint.x * up.x + rootPoint.y * up.y + rootPoint.z * up.z) - low) / Math.max(1e-6, crown - low);
+  if (lateral > .5 && rise < .42 && frontness > -.55) { strand--; if (rand() < .02) break; continue; }
   let length = curlLength(top, coverage) * (.8 + .4 * rand());
+  if (lateral > .45 && rise < .6 && frontness > -.55) length *= .55;
   if (frontness > .3 && top < .55) length *= .85;
   // Grows out of the scalp, the ringlet springs outward and settles a little.
   axis.copy(rootNormal).addScaledVector(outward, .3).addScaledVector(up, -.1 * (1 - top)).normalize();
