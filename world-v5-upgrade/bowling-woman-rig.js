@@ -6,7 +6,7 @@ export function createBowlingWomanRig(model,actor){
  for(const [side,h,k,a]of [[-1,[-.085,.89,.07],[-.052,.48,-.13],[.005,.14,-.30]],[1,[.080,.89,.13],[.035,.48,.055],[.015,.14,.075]]]){
   const hip=new THREE.Vector3(...h),knee=new THREE.Vector3(...k),ankle=new THREE.Vector3(...a),l1=hip.distanceTo(knee),l2=knee.distanceTo(ankle),thigh=bone('Marina thigh '+side,base,hip),shin=bone('Marina knee '+side,thigh,new THREE.Vector3(0,-l1,0)),foot=bone('Marina ankle '+side,shin,new THREE.Vector3(0,-l2,0));const q1=new THREE.Quaternion().setFromUnitVectors(down,knee.clone().sub(hip).normalize()),q2=new THREE.Quaternion().setFromUnitVectors(down,ankle.clone().sub(knee).normalize());thigh.quaternion.copy(q1);shin.quaternion.copy(q1.clone().invert().multiply(q2));foot.quaternion.copy(q2.clone().invert());legs.push({side,hip,knee,ankle,thigh,shin,foot,l1,l2,ids:[bones.indexOf(thigh),bones.indexOf(shin),bones.indexOf(foot)]});
  }
- const arms=[bone('Marina free arm',base,new THREE.Vector3(-.20,1.34,.04)),bone('Marina handbag arm',base,new THREE.Vector3(.18,1.34,.13))],meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o);});
+ const arms=[bone('Marina free arm',base,new THREE.Vector3(-.20,1.34,.04)),bone('Marina handbag arm',base,new THREE.Vector3(.18,1.34,.13))],meshes=[];const HEAD_PIVOT=new THREE.Vector3(0,1.455,.06),head=bone('Marina head',base,HEAD_PIVOT),headId=bones.indexOf(head);head.position.copy(HEAD_PIVOT);model.traverse(o=>{if(o.isMesh)meshes.push(o);});
  function segmentDistance(p,a,b){const d=b.clone().sub(a),t=THREE.MathUtils.clamp(p.clone().sub(a).dot(d)/d.lengthSq(),0,1);return p.distanceTo(a.clone().addScaledVector(d,t));}
  // UV seams duplicate positions. Resolve clothing regions and leg ownership on
  // welded triangle topology so a dark texel cannot pin part of a trouser leg.
@@ -27,6 +27,8 @@ export function createBowlingWomanRig(model,actor){
  }
  for(const source of meshes){const geo=source.geometry.clone(),p=source.geometry.attributes.position,n=source.geometry.attributes.normal,xyz=new Float32Array(p.count*3),norm=n?new Float32Array(n.count*3):null;for(let i=0;i<p.count;i++){tmp.fromBufferAttribute(p,i);xyz.set(tmp.toArray(),i*3);if(n){tmp.fromBufferAttribute(n,i);norm.set(tmp.toArray(),i*3);}}geo.setAttribute('position',new THREE.BufferAttribute(xyz,3));if(norm)geo.setAttribute('normal',new THREE.BufferAttribute(norm,3));geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse,source.matrixWorld));const region=regions(geo,source),pos=geo.attributes.position,indices=new Uint16Array(pos.count*4),weights=new Float32Array(pos.count*4);
   for(let i=0;i<pos.count;i++){tmp.fromBufferAttribute(pos,i);const{x,y,z}=tmp;let entries=[[0,1]];const bag=y<.77&&y>.28&&x>.06&&z>.13;
+   const hd=Math.hypot(x-.0,z-.085),hw=y>1.38&&hd<.26?smooth(1.41,1.52,y)*(1-smooth(.17+(y-1.4)*.5,.21+(y-1.4)*.5,hd)):0;
+   if(hw>0&&!region[i].active)entries=[[0,1-hw],[headId,hw]];
    if(region[i].active){const leg=legs[region[i].leg],rootWeight=smooth(.77,.94,y),thighWeight=smooth(.39,.56,y)*(1-rootWeight),footWeight=(1-smooth(.18,.29,y))*(1-rootWeight),shinWeight=Math.max(0,1-rootWeight-thighWeight-footWeight);entries=[[0,rootWeight],[leg.ids[0],thighWeight],[leg.ids[1],shinWeight],[leg.ids[2],footWeight]];if(y<.30)leg.footMin=Math.min(leg.footMin??Infinity,y);}
    const total=entries.reduce((s,e)=>s+e[1],0)||1;entries.forEach(([b,w],j)=>{indices[i*4+j]=b;weights[i*4+j]=w/total;});
   }
@@ -39,7 +41,9 @@ export function createBowlingWomanRig(model,actor){
   for(let i=0;i<pos.count;i++){const f=field[region.ids[i]],top=Array.from(f,(w,k)=>[k,w]).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=top.reduce((a,e)=>a+e[1],0)||1;for(let j=0;j<4;j++){indices[i*4+j]=top[j][0];weights[i*4+j]=top[j][1]/sum;}}
   geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));const mesh=new THREE.SkinnedMesh(geo,source.material);mesh.name=source.name;mesh.frustumCulled=false;root.add(mesh);
  }
- const skeleton=new THREE.Skeleton(bones);actor.updateMatrixWorld(true);for(const m of root.children)if(m.isSkinnedMesh)m.bind(skeleton);model.removeFromParent();let distance=0,blend=0,last=actor.position.clone();const stride=.88,stance=.61;
+ const skeleton=new THREE.Skeleton(bones);actor.updateMatrixWorld(true);for(const m of root.children)if(m.isSkinnedMesh)m.bind(skeleton);model.removeFromParent();
+ // the scan looks down over her left shoulder: lift and turn the head to face where she walks
+ head.quaternion.setFromEuler(new THREE.Euler(-.18,-.4,0,'YXZ'));let distance=0,blend=0,last=actor.position.clone();const stride=.88,stance=.61;
  function gait(phase){
   const t=THREE.MathUtils.euclideanModulo(phase,1),reach=stride*stance/2;
   if(t<stance){
@@ -87,6 +91,8 @@ export function createBowlingWomanRig(model,actor){
    if(walking)distance+=moved;
    blend=THREE.MathUtils.damp(blend,walking?1:0,10,dt);
    const phase=distance/stride,bob=(.008-.013*Math.cos(phase*Math.PI*4))*blend;
+   // a gentle hip turn and sway with each step so the whole body walks, not only the legs
+   base.rotation.set(0,Math.sin(phase*Math.PI*2)*.035*blend,Math.sin(phase*Math.PI*2)*.012*blend);
    legs.forEach((leg,i)=>{
     const step=gait(phase+i*.5);
     pose(leg,{z:step.z*blend,lift:step.lift*blend,pitch:step.pitch*blend,bob});
