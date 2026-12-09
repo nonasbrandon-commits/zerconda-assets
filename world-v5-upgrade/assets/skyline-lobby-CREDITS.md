@@ -5,3 +5,5 @@
 - **Lobby furniture and pendant lights** (`ph-*.glb`): Poly Haven models — Sofa 02, Modern Arm Chair 01, Mid-Century Lounge Chair, Modern Coffee Table 01, Side Table 01, Modern Ceiling Lamp 01 — [polyhaven.com](https://polyhaven.com/models), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Marble tile floor** (`skyline-marble-floor-v1.webp`): built from [ambientCG Marble016](https://ambientcg.com/view?id=Marble016), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Potted palms**: [[FREE] Dyspis Lutescens - Potted Palm](https://sketchfab.com/3d-models/free-dyspis-lutescens-potted-palm-92f75abd656049608248cf76a8c88136) by AllQuad, CC BY 4.0.
+- **Reception desk and feature wall**: ambientCG Marble012 / Marble016 and Poly Haven Stacked Stone Wall / American Walnut Veneer textures, all CC0.
+- **Lobby TV picture**: city skyline image generated with FLUX (fal.ai) for Zerconda.
