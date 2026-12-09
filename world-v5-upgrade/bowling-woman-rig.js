@@ -76,7 +76,7 @@ export function createBowlingWomanRig(model,actor){
   leg.thigh.position.copy(hip);
   leg.thigh.quaternion.copy(thigh);
   leg.shin.quaternion.copy(thigh.clone().invert().multiply(shin));
-  footRotation.set(target.pitch-.1,.32+leg.side*.095,0);  // -.1: whole sole on the ground, not up on the toes
+  footRotation.set(target.pitch-.1+(leg.side<0?-.35:0),.32+leg.side*.095,0);  // -.1: whole sole on the ground, not up on the toes
   leg.foot.quaternion.copy(shin.invert().multiply(new THREE.Quaternion().setFromEuler(footRotation)));
  }
  root.userData.characterRig={source:'Realistic Women by Michal · CC BY 4.0',faceRigid:true,walkByActualDistance:true,stride,handbagAndCoatRigid:true,topologyAwareTrouserWeights:true};
