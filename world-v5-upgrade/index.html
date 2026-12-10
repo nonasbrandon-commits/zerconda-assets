@@ -14,6 +14,12 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 #boot-status{position:fixed;inset:0;z-index:2149183647;background:#071a25;color:#eef3e8;display:grid;place-items:center;text-align:center;isolation:isolate;overflow:hidden}#loading-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;z-index:-2}#boot-status:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,#071a250d 75%,#071a2577);z-index:-1}.loading-card{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(360px,78vw);padding:14px 20px;border-radius:14px;background:#102b36e8;max-width:min(420px,80vw);border:1px solid #d6e4c844}.loading-card h1{letter-spacing:.18em;font-size:26px}.loading-bar{height:4px;background:#ffffff26;border-radius:4px;margin-top:12px;overflow:hidden}.loading-bar:after{content:"";display:block;height:100%;width:35%;background:#d6e4c8;animation:loading 1.8s ease-in-out infinite alternate}@keyframes loading{to{transform:translateX(185%)}}@media(prefers-reduced-motion:reduce){.loading-bar:after{animation:none;width:100%}}#mobile-loading-brand{display:none}@media(max-width:600px),(pointer:coarse){#loading-shot{mask-image:linear-gradient(to bottom,transparent 0 22%,#000 30%);-webkit-mask-image:linear-gradient(to bottom,transparent 0 22%,#000 30%)}#mobile-loading-brand{display:block;position:absolute;left:0;right:0;top:0;padding:calc(18px + env(safe-area-inset-top)) 8px 18px;background:linear-gradient(#061c2bf2,#061c2b9c,transparent);font:900 clamp(30px,10vw,58px)/1.1 system-ui;letter-spacing:.035em;text-align:center;text-shadow:0 3px 2px #031018,0 0 14px #36c8ff;color:#f1f7fc;box-sizing:border-box}#mobile-loading-brand span{display:block;font:600 10px/1.6 system-ui;letter-spacing:.34em;margin-top:7px}}#boot-status[hidden]{display:none}#boot-message{margin:0;font:14px system-ui}#retry-world{margin-top:12px;font:600 15px system-ui;background:#d6e4c8;color:#173238;border:0;border-radius:7px;padding:10px 18px;cursor:pointer}#retry-world[hidden]{display:none}#startup-error-details{white-space:pre-wrap;overflow-wrap:anywhere;font:12px system-ui;text-align:left;max-height:180px;overflow:auto}
 
 </style>
+<script>/* Signed in on the home page: the link carries the account (#za=...). Keep it, then clear it from the address. */
+(function(){try{var m=location.hash.match(/[#&]za=([A-Za-z0-9_-]+)/);if(!m)return;var b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";var d=JSON.parse(decodeURIComponent(escape(atob(b))));
+if(d&&d.v===2&&/^[0-9a-f-]{36}$/i.test(d.id)&&(/^[0-9a-f]{64}$/.test(d.msk)||/^[0-9a-f]{128}$/.test(d.akey))){localStorage.setItem("zerconda.account.session.v1",JSON.stringify({email:String(d.email||"").slice(0,120),id:d.id,name:String(d.name||"Resident").slice(0,32),admin:!!d.admin,msk:d.msk||undefined,akey:d.akey||undefined,since:Date.now()}));
+var k="zerconda-profile-settings-v1",st={};try{st=JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){}if(!st.name&&d.name){st.name=String(d.name).slice(0,24);localStorage.setItem(k,JSON.stringify(st))}
+if(d.code&&/^\d{5}$/.test(d.code))sessionStorage.setItem("zerconda.account.admin-pending",d.code)}
+history.replaceState(null,"",location.pathname+location.search)}catch(e){}})();</script>
 <script>/* Hand-off from the home page (which may be on zerconda.com): apply the player's name before the game starts. */
 (function(){try{var m=location.hash.match(/[#&]zh=([A-Za-z0-9_-]+)/);if(!m)return;var b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";var d=JSON.parse(decodeURIComponent(escape(atob(b))));
 var k="zerconda-profile-settings-v1",st={};try{st=JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){}
@@ -111,12 +117,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v70');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v71');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v70');
+ const world=await import('./world-runtime-v767.js?v=20261208-v71');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;
