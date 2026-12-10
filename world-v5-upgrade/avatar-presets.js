@@ -3,10 +3,10 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
-import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261210-cuts4";
+import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261210-cuts7";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v69";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v69";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v70";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v70";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -222,7 +222,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v69", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v70", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -494,7 +494,8 @@ export function sharedHairStyle(style) { if (FEMALE_HAIR_MESH[style]) return sty
 export function sharedHairMesh(style) { return HAIR_MESH[sharedHairStyle(style)] ?? null; }
 // Scalp paint under each style: it carries the buzz cut and the shaved head on
 // its own, and softens the hairline under the cut meshes (the curly top has a fade).
-const PAINTED_HAIR = {buzz: .72, shaved: .3, fade: .97, afro: .97, short: .9, slick: .9, textured: .9, curls: .97};
+// Men's cuts are built as hair on the scalp (avatar-curls.js); nothing is painted on the skin, and Shaved is bald.
+const PAINTED_HAIR = {};
 // Short back and sides: the paint under the cut fades toward the ears and nape,
 // so the cut's edge sits on hair, not on bare skin.
 // 1 = full fade (the curly top), 2 = back and sides only under the cut meshes
