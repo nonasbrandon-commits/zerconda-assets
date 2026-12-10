@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createApartmentTowerChooser} from './apartment-tower-chooser.js?v=20261210-my-homes';
+import {createApartmentTowerChooser} from './apartment-tower-chooser.js?v=20261210-list';
 import {createCityviewApartments} from './cityview-apartments.js?v=487';
 import {CITYVIEW} from './cityview-building.js?v=487';
 export const CITYVIEW_WEST={...CITYVIEW,id:'cityview-west',mapId:'CW',name:'Cityview West',roofName:'CITYVIEW WEST',x:-449.5,z:-48,angle:Math.PI/2,depthScale:.88,storagePrefix:'zerconda-cityview-west:',residents:false,openFloors:true};

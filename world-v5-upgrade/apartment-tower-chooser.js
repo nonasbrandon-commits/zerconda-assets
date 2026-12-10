@@ -91,11 +91,6 @@ export function createApartmentTowerChooser(towers, onClose) {
   button.className = 'tower-choice';
   button.textContent = name;
   button.addEventListener('click', open);
-  const arrow = document.createElement('span');
-  arrow.className = 'tower-arrow';
-  arrow.setAttribute('aria-hidden', 'true');
-  arrow.textContent = '›';
-  button.append(arrow);
   item.append(button);
   list.append(item);
  }
