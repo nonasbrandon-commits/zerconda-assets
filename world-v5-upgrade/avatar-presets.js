@@ -5,8 +5,8 @@
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
 import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261209-curls4";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v64";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v64";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v65";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v65";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -168,6 +168,8 @@ export function applySharedAvatarShape(root, id, overrides = {}) {
   }
  });
  if (body) followBodyShape(root, body);
+ // men's tops always draw in front of the skin under them, so no skin threads show at the sleeve hems and armpits
+ root.traverse(mesh => { if (mesh.isMesh && /^(Cloth_shirt|Cloth_tshirt|option742_top_crew)$/.test(mesh.name)) for (const m of [mesh.material].flat()) if (m && !m.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.needsUpdate = true; } });
  root.userData.sharedAvatar = id;
  // The curls are grown on the shaped head; regrow them for the new shape.
  if (root.userData.zmCurls) { root.userData.zmCurls.key = null; updateCurls(root); }
@@ -220,7 +222,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v64", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v65", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
