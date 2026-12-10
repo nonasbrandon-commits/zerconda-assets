@@ -132,7 +132,7 @@ export function createSeasideCarnival(scene,{getPlayer,getCamera=()=>null,getCan
  function update(dt){time+=dt;updateCarouselMusic(dt);gameAttendants.update(dt);balloonGame.update(dt);dartsHuman.update(dt,0);const dartsDistance=Math.hypot(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);if(dartsDistance>7&&!balloonGame.active){dartsAsked=false;if(dartsInvitationOpen)closeDartsInvitation();}if(dartsDistance<3.1&&!dartsAsked&&!ride&&canUse()&&!games.active&&!invitationOpen)askDarts();if(dartsDistance<7)dartsAttendant.rotation.y=Math.atan2(getPlayer().x-dartsPost.x,getPlayer().z-dartsPost.z);for(const operator of models.operators){
  const {type}=operator;
  const distance=Math.hypot(getPlayer().x-operator.x,getPlayer().z-operator.z);
- const queueDistance=type==='wheel'?Math.hypot(getPlayer().x-wheelEntry.x,getPlayer().z-wheelEntry.z):Infinity;
+ const queueEntry=type==='wheel'?wheelEntry:carouselEntry,queueDistance=Math.hypot(getPlayer().x-queueEntry.x,getPlayer().z-queueEntry.z);
  if(distance>7&&queueDistance>7&&!ride){
   askedThisVisit.delete(type);
   if(invitedRide===type)closeInvitation();

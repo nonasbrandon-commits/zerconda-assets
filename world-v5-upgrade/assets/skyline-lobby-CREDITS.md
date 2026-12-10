@@ -7,3 +7,6 @@
 - **Potted palms**: [[FREE] Dyspis Lutescens - Potted Palm](https://sketchfab.com/3d-models/free-dyspis-lutescens-potted-palm-92f75abd656049608248cf76a8c88136) by AllQuad, CC BY 4.0.
 - **Reception desk and feature wall**: ambientCG Marble012 / Marble016 and Poly Haven Stacked Stone Wall / American Walnut Veneer textures, all CC0.
 - **Lobby TV picture**: city skyline image generated with FLUX (fal.ai) for Zerconda.
+
+## Rooftop terrace furniture (v59)
+- roof-wicker-sofa-v1.glb, roof-wicker-armchair-v1.glb, roof-stone-fire-pit-v1.glb, roof-dining-set-v1.glb, roof-umbrella-v1.glb, roof-flower-planter-v1.glb — generated for Zerconda from the owner's rooftop reference sheet (FLUX.1 [dev] images via fal, 3D via TRELLIS/Meshy); owned by the project.
