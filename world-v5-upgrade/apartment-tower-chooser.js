@@ -79,7 +79,7 @@ export function createApartmentTowerChooser(towers, onClose) {
  const styles = document.createElement('style');
  styles.textContent = chooserStyles;
  const title = document.createElement('h2');
- title.textContent = 'Apartment towers';
+ title.textContent = 'My homes';
  const list = document.createElement('ul');
  list.className = 'tower-list';
  list.setAttribute('role', 'list');

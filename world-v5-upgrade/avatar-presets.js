@@ -3,10 +3,10 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
-import {buildSharedCurls, removeSharedCurls, CURLS_MESH} from "./avatar-curls.js?v=20261209-curls4";
+import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261210-cuts4";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v66";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v66";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v67";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v67";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -222,7 +222,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v66", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v67", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -494,11 +494,11 @@ export function sharedHairStyle(style) { if (FEMALE_HAIR_MESH[style]) return sty
 export function sharedHairMesh(style) { return HAIR_MESH[sharedHairStyle(style)] ?? null; }
 // Scalp paint under each style: it carries the buzz cut and the shaved head on
 // its own, and softens the hairline under the cut meshes (the curly top has a fade).
-const PAINTED_HAIR = {buzz: 1, shaved: .3, fade: .97, afro: .97, short: .9, slick: .9, textured: .9, curls: .9};
+const PAINTED_HAIR = {buzz: .72, shaved: .3, fade: .97, afro: .97, short: .9, slick: .9, textured: .9, curls: .97};
 // Short back and sides: the paint under the cut fades toward the ears and nape,
 // so the cut's edge sits on hair, not on bare skin.
 // 1 = full fade (the curly top), 2 = back and sides only under the cut meshes
-const FADED = {fade: 1, afro: 1, short: 2, slick: 2, textured: 2, curls: 2};
+const FADED = {fade: 1, afro: 1, short: 2, slick: 2, textured: 2, curls: 1};
 const PAINT_ONLY = new Set(["buzz", "shaved"]);
 
 /** Buzz cut / shaved: hide the cut meshes and paint the scalp. */
@@ -559,16 +559,17 @@ export function applySharedAvatarHair(root, hair = {}) {
  const amount = PAINTED_HAIR[style] ?? 0;
  const color = hair.color || "#1b1410";
  root.userData.zmHair = {amount, color, fade: FADED[style] ?? 0};
- // Curls: ringlets grown from the scalp replace the old hair-card cut.
- if (style === "curls") {
-  root.userData.zmCurls = {color, key: root.userData.zmCurls?.key ?? null};
+ // Every men's cut is a hair mass built on the scalp (avatar-curls.js); the old card meshes stay hidden.
+ const built = HAIR_CUT_STYLES.has(style);
+ if (built) {
+  root.userData.zmCurls = {color, style, key: root.userData.zmCurls?.key ?? null};
   updateCurls(root);
  } else if (root.userData.zmCurls) {
   root.userData.zmCurls = null;
   removeSharedCurls(root);
  }
  root.traverse(mesh => {
-  if ((PAINT_ONLY.has(style) || style === "curls") && mesh.isMesh && mesh.name.startsWith("option742_hair_")) mesh.visible = false;
+  if ((PAINT_ONLY.has(style) || built) && mesh.isMesh && mesh.name.startsWith("option742_hair_")) mesh.visible = false;
   // soften the cut-out edge of the hair cards (alpha to coverage on MSAA)
   if (mesh.isMesh && mesh.name.startsWith("option742_hair_")) for (const m of [mesh.material].flat()) if (m && !m.alphaToCoverage && m.alphaTest > 0) { m.alphaToCoverage = true; m.needsUpdate = true; }
   for (const material of [mesh.material].flat()) {
@@ -591,12 +592,12 @@ function updateCurls(root) {
   addEventListener("zerconda-avatar-texture", retry);
   return;
  }
- const key = `${root.userData.sharedAvatar}|${state.color}`;
+ const key = `${root.userData.sharedAvatar}|${state.color}|${state.style}`;
  let present = false;
  root.traverse(mesh => { if (mesh.name === CURLS_MESH) present = true; });
  if (present && state.key === key) return;
  try {
-  if (buildSharedCurls(root, mask, {color: state.color})) state.key = key;
+  if (buildSharedCurls(root, mask, {color: state.color, style: state.style})) state.key = key;
  } catch (error) { console.warn("Curls could not be built", error); }
 }
 
