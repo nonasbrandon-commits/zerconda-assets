@@ -146,9 +146,9 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7} 
   // Keep the ears clear: no curls rooted low on the sides of the head, shorter ones just above.
   const lateral = Math.abs(rootNormal.dot(earAxis));
   const rise = ((rootPoint.x * up.x + rootPoint.y * up.y + rootPoint.z * up.z) - low) / Math.max(1e-6, crown - low);
-  if (lateral > .5 && rise < .42 && frontness > -.55) { strand--; if (rand() < .02) break; continue; }
+  if (lateral > .42 && rise < .6 && frontness > -.65) { strand--; if (rand() < .02) break; continue; }
   let length = curlLength(top, coverage) * (.8 + .4 * rand());
-  if (lateral > .45 && rise < .6 && frontness > -.55) length *= .55;
+  if (lateral > .38 && rise < .78 && frontness > -.65) length *= .42;
   if (frontness > .3 && top < .55) length *= .85;
   // Grows out of the scalp, the ringlet springs outward and settles a little.
   axis.copy(rootNormal).addScaledVector(outward, .3).addScaledVector(up, -.1 * (1 - top)).normalize();
@@ -158,7 +158,7 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7} 
   const coil = .0026 + .0016 * rand();
   const turns = 1.8 + length * 70 + rand() * .8;
   const phase = rand() * Math.PI * 2;
-  const droop = .15 * length * (1 - Math.max(0, top));
+  const droop = .15 * length * (1 - Math.max(0, top)) * (lateral > .4 ? .2 : 1);
   for (let s = 0; s <= SEGMENTS; s++) {
    const t = s / SEGMENTS;
    const radius = coil * smooth(0, .25, t);
@@ -205,15 +205,20 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7} 
  // A dark inner volume under the ringlets, so the head reads as a full head of
  // curls without needing a strand for every hair. It thins to the scalp at the edges.
  const shellIndex = new Int32Array(vertexCount).fill(-1);
+ const earVertex = new Uint8Array(vertexCount), ev = new Vector3();
+ for (let at = 0; at < triangles.length; at++) { const vtx = triangles[at]; ev.fromArray(normals, vtx * 3); const rs = ((points[vtx * 3] * up.x + points[vtx * 3 + 1] * up.y + points[vtx * 3 + 2] * up.z) - low) / Math.max(1e-6, crown - low); earVertex[vtx] = Math.abs(ev.dot(earAxis)) > .42 && rs < .6 && ev.dot(front) > -.65 ? 1 : 0; }
  for (let at = 0; at < triangles.length; at++) {
+  // the dark under-volume stops above the ears too
+  if (at % 3 === 0 && (earVertex[triangles[at]] || earVertex[triangles[at + 1]] || earVertex[triangles[at + 2]])) { at += 2; continue; }
   const vertex = triangles[at];
   if (shellIndex[vertex] < 0) {
    shellIndex[vertex] = positionsOut.length / 3;
    rootNormal.fromArray(normals, vertex * 3);
    const coverage = maskAt(mask, uv.getX(vertex), uv.getY(vertex));
    const towardFace = Math.max(0, rootNormal.dot(front)) * (1 - Math.max(0, rootNormal.dot(up)));
+   const shellRise = ((points[vertex * 3] * up.x + points[vertex * 3 + 1] * up.y + points[vertex * 3 + 2] * up.z) - low) / Math.max(1e-6, crown - low), earSide = Math.abs(rootNormal.dot(earAxis)) > .42 && shellRise < .6 && rootNormal.dot(front) > -.65;
    const lift = curlLength(rootNormal.dot(up), coverage) * (.4 + .12 * smooth(.2, -.6, rootNormal.dot(front))) * smooth(.45, .9, coverage) * (1 - .8 * smooth(.1, .5, towardFace));
-   rootPoint.fromArray(points, vertex * 3).addScaledVector(rootNormal, lift);
+   rootPoint.fromArray(points, vertex * 3).addScaledVector(rootNormal, earSide ? 0 : lift);
    positionsOut.push(rootPoint.x, rootPoint.y, rootPoint.z);
    normalsOut.push(rootNormal.x, rootNormal.y, rootNormal.z);
    const speck = .24 + .12 * rand();
