@@ -10,3 +10,6 @@
 
 ## Rooftop terrace furniture (v59)
 - roof-wicker-sofa-v1.glb, roof-wicker-armchair-v1.glb, roof-stone-fire-pit-v1.glb, roof-dining-set-v1.glb, roof-umbrella-v1.glb, roof-flower-planter-v1.glb — generated for Zerconda from the owner's rooftop reference sheet (FLUX.1 [dev] images via fal, 3D via TRELLIS/Meshy); owned by the project.
+
+## Carnival plush prizes (v60)
+- carnival-plush-teddy-v1.glb, carnival-plush-dog-v1.glb, carnival-plush-dino-v1.glb, carnival-plush-shark-v1.glb — generated for Zerconda (FLUX.1 [dev] reference images via fal, 3D via TRELLIS); owned by the project.

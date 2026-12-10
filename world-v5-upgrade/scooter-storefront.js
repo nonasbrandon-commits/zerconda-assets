@@ -5,7 +5,7 @@ export function createScooterStorefront(parent){const root=new THREE.Group();roo
  box(18.4,.35,14.4,126,.025,69,paving);box(18,.20,14,126,6.06,69,charcoal);box(18,5.7,.20,126,3.0,62.1,charcoal);for(const x of [117.1,134.9])box(.20,5.7,14,x,3.0,69,charcoal);box(17.6,.10,13.6,126,.25,69,M('#737878',.8));
  // Display windows have real depth behind their glazing.
  for(const x of [118.0,127.1,131.0,134.0])box(.11,3.6,.18,x,2.04,76.18,frame);for(const y of [.3,3.76])box(16,.12,.18,126,y,76.18,frame);
- const panes=[];for(const [x,w]of [[119.0,1.85],[121.05,1.95],[123.15,1.95],[125.2,1.8],[132.5,2.75]])panes.push(box(w,3.32,.035,x,2.03,76.20,glass));for(const x of [120,122.1,124.2,126.1])box(.075,3.45,.13,x,2.03,76.23,frame);
+ const panes=[];for(const [x,w]of [[119.0,1.85],[121.05,1.95],[123.15,1.95],[125.2,1.8],[126.6,.98],[127.34,.42],[130.67,.66],[132.5,2.75]])panes.push(box(w,3.32,.035,x,2.03,76.20,glass));for(const x of [120,122.1,124.2,126.1])box(.075,3.45,.13,x,2.03,76.23,frame);
  // Double glass doors, dark metal frames and bright pull handles.
  for(const x of [128.25,129.65]){box(1.36,3.52,.15,x,1.99,76.26,frame);panes.push(box(1.13,3.03,.035,x,2.04,76.35,glass));for(const y of [.27,3.7])box(1.38,.10,.20,x,y,76.27,frame);}for(const x of [128.84,129.06]){box(.055,.70,.09,x,1.76,76.45,silver);box(.13,.055,.12,x,1.43,76.43,silver);box(.13,.055,.12,x,2.09,76.43,silver);}
  for(const x of [117.45,134.55]){box(1.15,4.27,.65,x,2.34,76.13,stone);box(1.28,.18,.79,x,4.49,76.13,paving);box(1.28,.15,.79,x,.28,76.13,paving);box(.20,.55,.17,x,2.8,76.55,frame);box(.21,.10,.18,x,3.10,76.55,warm);box(.21,.10,.18,x,2.50,76.55,warm);const light=new THREE.PointLight('#ffc573',4.5,7,2);light.position.set(x,3.05,76.88);root.add(light);}
