@@ -1,4 +1,4 @@
-import {avatarBaseModel} from "./avatar-presets.js?v=20261208-v79";
+import {avatarBaseModel} from "./avatar-presets.js?v=20261208-v80";
 export const hasOliveShirt = outfit => outfit?.tee === false && outfit.topAsset === "olive";
 export const hasLongSleeveShirt = outfit =>
  outfit?.tee === false && (outfit.topAsset === "long-sleeve" || outfit.topAsset === "olive");
