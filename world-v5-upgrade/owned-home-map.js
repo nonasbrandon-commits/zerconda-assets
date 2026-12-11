@@ -25,7 +25,7 @@ export function collectOwnedMapHomes({registered=[],realEstate,apartments=[],own
  return unique;
 }
 
-export function drawOwnedHomePins(ctx,homes,sx,sz,width,height,label){
+export function drawOwnedHomePins(ctx,homes,sx,sz,width,height,label,numberAt=null){
  ctx.save();
  let count=0;
  const projected=[];
@@ -42,7 +42,8 @@ export function drawOwnedHomePins(ctx,homes,sx,sz,width,height,label){
   ctx.lineTo(x-3.7,y-.5);ctx.closePath();ctx.fill();
   ctx.fillStyle='#b8f6c7';ctx.fillRect(x-1,y+1.5,2,3.4);
   for(const [dx,dy] of [[0,-18],[0,18],[50,0],[-50,0],[0,-40],[0,40]]){
-   if(label('My home',x+dx,y+dy,'#153e31','#c0f5c9',true))break;
+   const n=numberAt?.(home.x,home.z)||0;
+   if(label(n?'My home '+n:'My home',x+dx,y+dy,'#153e31','#c0f5c9',true))break;
   }
  }
  ctx.restore();

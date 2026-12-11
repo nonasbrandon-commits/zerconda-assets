@@ -17,7 +17,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 </style>
 <script>/* Signed in on the home page: the link carries the account (#za=...). Keep it, then clear it from the address. */
 (function(){try{var m=location.hash.match(/[#&]za=([A-Za-z0-9_-]+)/);if(!m)return;var b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";var d=JSON.parse(decodeURIComponent(escape(atob(b))));
-if(d&&d.v===2&&/^[0-9a-f-]{36}$/i.test(d.id)&&(/^[0-9a-f]{64}$/.test(d.msk)||/^[0-9a-f]{128}$/.test(d.akey))){localStorage.setItem("zerconda.account.session.v1",JSON.stringify({email:String(d.email||"").slice(0,120),id:d.id,name:String(d.name||"Resident").slice(0,32),admin:!!d.admin,msk:d.msk||undefined,akey:d.akey||undefined,since:Date.now()}));
+if(d&&d.v===2&&/^[0-9a-f-]{36}$/i.test(d.id)&&(/^[0-9a-f]{64}$/.test(d.msk)||/^[0-9a-f]{128}$/.test(d.akey))){/* game data on this device belongs to one user ID: a different account starts from its own saved game */var OWN="zerconda.account.owner.v1",prev=localStorage.getItem(OWN);if(prev&&prev!==d.id){var drop=[];for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);kk&&kk.indexOf("zerconda")===0&&!/^zerconda(-shared-avatars|-gunshot-sound)$/.test(kk)&&drop.push(kk)}drop.forEach(function(x){localStorage.removeItem(x)})}localStorage.setItem(OWN,d.id);localStorage.setItem("zerconda.account.session.v1",JSON.stringify({email:String(d.email||"").slice(0,120),id:d.id,name:String(d.name||"Resident").slice(0,32),admin:!!d.admin,msk:d.msk||undefined,akey:d.akey||undefined,since:Date.now()}));
 var k="zerconda-profile-settings-v1",st={};try{st=JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){}if(!st.name&&d.name){st.name=String(d.name).slice(0,24);localStorage.setItem(k,JSON.stringify(st))}
 if(d.code&&/^\d{5}$/.test(d.code))sessionStorage.setItem("zerconda.account.admin-pending",d.code)}
 history.replaceState(null,"",location.pathname+location.search)}catch(e){}})();</script>
@@ -118,12 +118,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v73');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v74');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v73');
+ const world=await import('./world-runtime-v767.js?v=20261208-v74');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;
