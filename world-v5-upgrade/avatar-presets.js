@@ -234,9 +234,10 @@ function texture(file, color = true) {
 }
 
 // Facial hair styles -> strand groups (MPFB hair-editor grooms, CC0).
+// The skin mask gives goatees a closer, more even edge than the source groom.
 const STRANDS = {
  none: [], stubble: [], "heavy-stubble": [],
- mustache: ["wild_moustache"], goatee: ["goatee"], "mustache-goatee": ["wild_moustache", "goatee"],
+ mustache: ["short_moustache"], goatee: [], "mustache-goatee": ["short_moustache"],
  full: ["short_beard", "short_moustache"],  // short and neatly trimmed
  "medium-beard": ["wild_beard", "wild_moustache"],
  "thick-beard": ["wild_thick_beard", "wild_thick_moustache"],
@@ -278,9 +279,9 @@ uniform sampler2D zmBeardMask; uniform vec3 zmBeardWeights; uniform float zmBear
   vec4 mask = texture2D(zmBeardMask, vMapUv);
   vec3 bm = mask.rgb;
   float area = max(max(bm.r * zmBeardWeights.x, bm.g * zmBeardWeights.y), bm.b * zmBeardWeights.z);
-  vec2 cell = vMapUv * 2600.0;
+  vec2 cell = vMapUv * 1600.0;
   float seed = fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453);
-  float hair = smoothstep(.42, .16, length(fract(cell) - .5)) * step(.38, seed);
+  float hair = (1.0 - smoothstep(.16, .42, length(fract(cell) - .5))) * step(.38, seed);
   float amount = clamp(area * (zmBeardShade + zmBeardDots * hair), 0.0, .95);
   diffuseColor.rgb = mix(diffuseColor.rgb, zmBeardColor * .45 + diffuseColor.rgb * .12, amount);
   // short head hair: the scalp takes the hair colour under the strands
@@ -393,8 +394,8 @@ export function applySharedAvatarLook(root, id, {skin, eyes, facialHair, hairCol
   if (mesh.name.startsWith("zm_strands_")) {
    mesh.visible = strands.has(mesh.name) || mesh.name === brows;
    mesh.frustumCulled = false;
-   mesh.material.color.copy(hairTone).multiplyScalar(.6);
-   mesh.material.roughness = .78; mesh.material.metalness = 0;
+   mesh.material.color.copy(hairTone).multiplyScalar(.78);
+   mesh.material.roughness = .84; mesh.material.metalness = 0;
    return;
   }
   if (mesh.name === "Eyebrows") mesh.visible = false;
