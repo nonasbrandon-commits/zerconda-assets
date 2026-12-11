@@ -251,8 +251,8 @@ const BEARD_SKIN = {
  stubble: [[1, 0, 0], .16, .55],
  "heavy-stubble": [[1, 0, 0], .32, .8],
  mustache: [[0, 1, 0], .3, .35],
- goatee: [[0, 0, 1], .3, .35],
- "mustache-goatee": [[0, 1, 1], .3, .35],
+ goatee: [[0, 0, 1], .98, .22],
+ "mustache-goatee": [[0, 1, 1], .98, .22],
  full: [[1, 1, 1], 1.05, .25],  // dense: the skin under a trimmed beard reads as beard
  "medium-beard": [[1, 1, 1], .42, .45],
  "thick-beard": [[1, 1, 1], .5, .5],
@@ -561,8 +561,12 @@ export function applySharedAvatarHair(root, hair = {}) {
  const amount = PAINTED_HAIR[style] ?? 0;
  const color = hair.color || "#1b1410";
  root.userData.zmHair = {amount, color, fade: FADED[style] ?? 0};
- // Every men's cut is a hair mass built on the scalp (avatar-curls.js); the old card meshes stay hidden.
- const built = HAIR_CUT_STYLES.has(style);
+ // Afro Fade already has a fitted MakeHuman mesh with tapered sides; don't
+ // replace it with the procedural mass, which leaves a visible gap at the ears.
+ const fitted = style === "afro" ? sharedHairMesh(style) : null;
+ const built = HAIR_CUT_STYLES.has(style) && !fitted;
+ const hairTone = new Color(color);
+ const hasScan = root.getObjectByName("FittedScanHead") || root.getObjectByName("FittedScanHead001") || root.userData.fittedScan;
  if (built) {
   root.userData.zmCurls = {color, style, key: root.userData.zmCurls?.key ?? null};
   updateCurls(root);
@@ -572,7 +576,15 @@ export function applySharedAvatarHair(root, hair = {}) {
   removeSharedCurls(root);
  }
  root.traverse(mesh => {
-  if ((PAINT_ONLY.has(style) || built) && mesh.isMesh && mesh.name.startsWith("option742_hair_")) mesh.visible = false;
+  if (mesh.isMesh && mesh.name.startsWith("option742_hair_")) {
+   if (fitted) {
+    mesh.visible = (!hasScan || hair.style !== "original") && mesh.name === "option742_hair_" + fitted;
+    if (mesh.visible) {
+     ownMaterials(mesh);
+     for (const material of [mesh.material].flat()) if (material?.color) material.color.copy(hairTone).multiplyScalar(2);
+    }
+   } else if (PAINT_ONLY.has(style) || built) mesh.visible = false;
+  }
   // soften the cut-out edge of the hair cards (alpha to coverage on MSAA)
   if (mesh.isMesh && mesh.name.startsWith("option742_hair_")) for (const m of [mesh.material].flat()) if (m && !m.alphaToCoverage && m.alphaTest > 0) { m.alphaToCoverage = true; m.needsUpdate = true; }
   for (const material of [mesh.material].flat()) {
