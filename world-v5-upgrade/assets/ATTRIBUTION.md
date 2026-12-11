@@ -32,8 +32,5 @@ The women's leggings are cut from the shared body itself (original, CC0), modell
 ## Barber pole (barber-pole-v1.glb)
 "Barbers Pole" by Vinny Passmore (https://sketchfab.com/HPrendering), https://sketchfab.com/3d-models/barbers-pole-e5eb506d8d5c4cd5a775028a4a3e1d58 — licensed CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Textures converted to WebP and mesh compressed with meshopt.
 
-## Laura, seated clerk (laura-seated-v1.glb)
-"The woman talking on the phone" by ustunmesut0 (Sketchfab) — licensed CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Compressed for the web.
-
 ## Orientation film (zerconda-orientation-v3.mp4) and Jackie's voice line
 Presented by the same woman as the museum history film: her voice was cloned from that film's soundtrack with F5-TTS (fal.ai) and her talking was animated from a still of that film with InfiniTalk (fal.ai). The background pictures are Zerconda's own in-game views, enhanced with FLUX image-to-image (fal.ai). Jackie's greeting uses the Kokoro text-to-speech model (fal.ai).
