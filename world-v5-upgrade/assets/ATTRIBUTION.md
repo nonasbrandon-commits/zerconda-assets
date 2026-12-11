@@ -28,3 +28,6 @@ The women's "Long Natural" hair adapts **Long reddish hair for game** by CarlosT
 The women's leggings are cut from the shared body itself (original, CC0), modelled on **Upward Gaze in Gray Activewear** by restore50 ([source](https://sketchfab.com/3d-models/upward-gaze-in-gray-activewear-343a01169fe64e78a12045118310f938), CC BY 4.0), and the slim jeans fit follows **Gray Knit Sweater With Blue Jeans** by restore50 ([source](https://sketchfab.com/3d-models/gray-knit-sweater-with-blue-jeans-3ec86460b1d24b3690e819c4fce8d700), CC BY 4.0). Both were used as visual references only.
 
 - Men's hair surfaces (`curl-*-v1.webp`, `hair-combed|messy|stubble-*-v1.webp`): original, procedurally baked for Zerconda (tools/avatar-pipeline/curl_maps.py, hair_strand_maps.py), CC0.
+
+## Barber pole (barber-pole-v1.glb)
+"Barbers Pole" by Vinny Passmore (https://sketchfab.com/HPrendering), https://sketchfab.com/3d-models/barbers-pole-e5eb506d8d5c4cd5a775028a4a3e1d58 — licensed CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Textures converted to WebP and mesh compressed with meshopt.

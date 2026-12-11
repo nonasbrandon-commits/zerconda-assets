@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Zerconda | Walkable 3D World</title>
+<style>/* No pop-up messages anywhere in the game: only the action buttons (talk, enter, use...) appear. */#town-toast,#zerconda-weapon-status{display:none!important}</style>
 <style>
 html,body{margin:0;width:100%;height:100%;min-height:100dvh;overflow:hidden;background:#a9c6d8;font:14px system-ui,Arial,sans-serif}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -117,12 +118,12 @@ async function loadTown(){
  if(document.documentElement.dataset.zercondaMode==='plaza'){
   window.zercondaBootGraphics('reduced (mobile plaza)');
   window.zercondaBootStage('Opening the mobile plaza');
-  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v72');
+  const {startMobilePlaza}=await import('./mobile-plaza.js?v=20261208-v73');
   startMobilePlaza();
   return;
  }
  window.zercondaBootStage('Loading game and graphics modules');
- const world=await import('./world-runtime-v767.js?v=20261208-v72');
+ const world=await import('./world-runtime-v767.js?v=20261208-v73');
  world.startWorld();
  document.getElementById('boot-message').textContent='Preparing your character…';
  await world.initialReady;

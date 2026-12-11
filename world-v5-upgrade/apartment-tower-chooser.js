@@ -33,7 +33,10 @@ const chooserStyles = `
 #apartment-tower-chooser .tower-item + .tower-item {
  border-top: 1px solid #55748c;
 }
-#apartment-tower-chooser button.tower-choice {
+#apartment-tower-chooser .tower-choice {
+ box-sizing: border-box;
+ color: #fff;
+ font: 600 15px system-ui, sans-serif;
  width: 100%;
  min-height: 46px;
  padding: 10px 13px;
@@ -86,12 +89,12 @@ export function createApartmentTowerChooser(towers, onClose) {
  for (const {name, open} of towers) {
   const item = document.createElement('li');
   item.className = 'tower-item';
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'tower-choice';
-  button.textContent = name;
-  button.addEventListener('click', open);
-  item.append(button);
+  // Just a list of the homes: not clickable.
+  const label = document.createElement('span');
+  label.className = 'tower-choice';
+  label.textContent = name;
+  label.style.cursor = 'default';
+  item.append(label);
   list.append(item);
  }
 

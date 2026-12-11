@@ -102,7 +102,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
  * Returns false when the body, head bone or mask is not ready.
  */
 export function buildSharedCurls(root, maskImage, opts = {}) {
- try { return buildHair(root, maskImage, opts); }
+ try { const t0 = performance.now(), r = buildHair(root, maskImage, opts); (globalThis.zercondaHairTimes ||= []).push([opts.style, Math.round(performance.now() - t0)]); return r; }
  catch (error) { (globalThis.zercondaHairErrors ||= []).push(String(error?.stack || error).slice(0, 600)); console.warn("Hair build", error); return false; }
 }
 function buildHair(root, maskImage, {color = "#211c1a", seed = 7, style = "curls"} = {}) {
