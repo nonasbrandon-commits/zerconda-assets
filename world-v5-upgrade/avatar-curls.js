@@ -7,13 +7,26 @@ import {BufferGeometry, Color, Float32BufferAttribute, Matrix3, Matrix4, Mesh, M
 const HEAD_BONE = "Bip01_Head";
 export const CURLS_MESH = "zm_curls";
 
+// The scalp mask was painted from the head mesh, so its edge steps along the triangles.
+// Soften it once, so every hairline is a smooth curve instead of a saw-tooth.
+let smoothed = null;
+function smoothMask(image) {
+ if (smoothed?.source === image) return smoothed.canvas;
+ const canvas = document.createElement("canvas");
+ canvas.width = image.width; canvas.height = image.height;
+ const context = canvas.getContext("2d");
+ context.filter = `blur(${Math.max(2, Math.round(image.width / 160))}px)`;
+ context.drawImage(image, 0, 0);
+ smoothed = {source: image, canvas};
+ return canvas;
+}
 let maskData = null;
 function readMask(image) {
  if (maskData?.image === image) return maskData;
  const canvas = document.createElement("canvas");
  canvas.width = image.width; canvas.height = image.height;
  const context = canvas.getContext("2d", {willReadFrequently: true});
- context.drawImage(image, 0, 0);
+ context.drawImage(smoothMask(image), 0, 0);
  maskData = {image, width: image.width, height: image.height, pixels: context.getImageData(0, 0, image.width, image.height).data};
  return maskData;
 }
@@ -88,7 +101,11 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
  * Build (or rebuild) the curls on a shared-body avatar.
  * Returns false when the body, head bone or mask is not ready.
  */
-export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, style = "curls"} = {}) {
+export function buildSharedCurls(root, maskImage, opts = {}) {
+ try { return buildHair(root, maskImage, opts); }
+ catch (error) { (globalThis.zercondaHairErrors ||= []).push(String(error?.stack || error).slice(0, 600)); console.warn("Hair build", error); return false; }
+}
+function buildHair(root, maskImage, {color = "#211c1a", seed = 7, style = "curls"} = {}) {
  const cut = HAIR_CUTS[style] ?? HAIR_CUTS.curls;
  let body = null;
  root.traverse(mesh => { if (!body && mesh.isSkinnedMesh && mesh.name === "Body") body = mesh; });
@@ -113,15 +130,15 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
  const vertexCount = position.count;
  const points = new Float32Array(vertexCount * 3), normals = new Float32Array(vertexCount * 3);
  const scratch = new Vector3();
- const scalpVertex = new Uint8Array(vertexCount), core = new Uint8Array(vertexCount), maskOf = new Float32Array(vertexCount);
+ const headVertex = new Uint8Array(vertexCount), scalpVertex = new Uint8Array(vertexCount), core = new Uint8Array(vertexCount), maskOf = new Float32Array(vertexCount);
  const skinIndex = geometry.attributes.skinIndex, skinWeight = geometry.attributes.skinWeight;
  // only the head itself: other body parts whose UVs overlap the scalp area
  // would otherwise sprout stray curls in the air around the body
  const onHead = i => { if (!skinIndex || !skinWeight) return true; let w = 0; for (let c = 0; c < 4; c++) { const j = skinIndex.getComponent(i, c); if (j === boneIndex || /head/i.test(body.skeleton.bones[j]?.name || "")) w += skinWeight.getComponent(i, c); } return w > .5; };
  for (let i = 0; i < vertexCount; i++) {
+  if (!onHead(i)) continue;
   const m = maskAt(mask, uv.getX(i), uv.getY(i));
-  if (m < .03 || !onHead(i)) continue;
-  scalpVertex[i] = 1; maskOf[i] = m; core[i] = m >= .2 ? 1 : 0;
+  scalpVertex[i] = m >= .03 ? 1 : 0; maskOf[i] = m; core[i] = m >= .2 ? 1 : 0; headVertex[i] = 1;
   scratch.fromBufferAttribute(position, i);
   for (const [target, value] of active) {
    const delta = targets[target];
@@ -145,7 +162,8 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
  for (let at = 0; at < index.count; at += 3) {
   const i0 = index.getX(at), i1 = index.getX(at + 1), i2 = index.getX(at + 2);
   if (!(scalpVertex[i0] || scalpVertex[i1] || scalpVertex[i2])) continue;
-  if (!(scalpVertex[i0] && scalpVertex[i1] && scalpVertex[i2])) continue;
+  // one ring past the scalp too, so the hairline is set by the smooth mask curve, not the mesh edge
+  if (!(headVertex[i0] && headVertex[i1] && headVertex[i2])) continue;
   a.fromArray(points, i0 * 3); b.fromArray(points, i1 * 3); c.fromArray(points, i2 * 3);
   const area = b.sub(a).cross(c.sub(a)).length() / 2;
   total += area; triangles.push(i0, i1, i2); areas.push(total);
@@ -168,6 +186,42 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
  const base = new Color(color);
  // the cut is judged from the middle of the skull (at ear-top height), not the low scalp centroid
  const skull = centre.clone().addScaledVector(up, (crown - low) * .32);
+
+ // Find the ears on the head mesh (the parts that stick out furthest to each side), so every cut
+ // keeps a clean arc of skin around them, the way a barber lines around the ear.
+ const ears = {};
+ {
+  const pts = [], p = new Vector3();
+  for (let i = 0; i < vertexCount; i++) {
+   if (!onHead(i) || maskAt(mask, uv.getX(i), uv.getY(i)) >= .03) continue;   // the ear is skin, never scalp
+   p.fromBufferAttribute(position, i);
+   for (const [target, value] of active) { const delta = targets[target]; p.x += delta.getX(i) * value; p.y += delta.getY(i) * value; p.z += delta.getZ(i) * value; }
+   p.applyMatrix4(toBone).sub(skull);
+   const x = p.dot(earAxis), f = p.dot(front), h = p.dot(up);
+   if (h < -(crown - low) * 1.2 || h > (crown - low)) continue;   // the head only, not the neck
+   pts.push(x, f, h);
+  }
+  for (const side of [1, -1]) {
+   let far = 0;
+   for (let k = 0; k < pts.length; k += 3) far = Math.max(far, pts[k] * side);
+   let n0 = 0, f0 = Infinity, f1 = -Infinity, h0 = Infinity, h1 = -Infinity;
+   for (let k = 0; k < pts.length; k += 3) {
+    if (pts[k] * side < far - .016) continue;
+    n0++; f0 = Math.min(f0, pts[k + 1]); f1 = Math.max(f1, pts[k + 1]); h0 = Math.min(h0, pts[k + 2]); h1 = Math.max(h1, pts[k + 2]);
+   }
+   if (n0 > 8) ears[side] = {fc: (f0 + f1) / 2, hc: (h0 + h1) / 2 + .004, fr: (f1 - f0) / 2 + .008, hr: (h1 - h0) / 2 + .014};
+  }
+ }
+ globalThis.zercondaHairEars = ears;
+ const earDelta = new Vector3();
+ // 1 = hair allowed, 0 = on or right around the ear
+ const earClear = point => {
+  earDelta.subVectors(point, skull);
+  const x = earDelta.dot(earAxis), e = ears[x >= 0 ? 1 : -1];
+  if (!e || Math.abs(x) < .03) return 1;
+  const u = (earDelta.dot(front) - e.fc) / e.fr, w = (earDelta.dot(up) - e.hc) / e.hr;
+  return smooth(1, 1.18, Math.sqrt(u * u + w * w));
+ };
  const rise = p => ((p.x * up.x + p.y * up.y + p.z * up.z) - low) / Math.max(1e-6, crown - low);
  // Height of the curl mass over the scalp: fullest on the crown, a touch lower at the front line.
  const height = (n, coverage, top, r = 1) => {
@@ -183,7 +237,7 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
 
  // ---- the curl mass: the scalp lifted into a rounded, textured volume ----
  const shellIndex = new Int32Array(vertexCount).fill(-1);
- const shellPos = [], shellNrm = [], shellUv = [], shellCol = [], shellIdx = [];
+ const shellPos = [], shellNrm = [], shellUv = [], shellCol = [], shellIdx = [], shellKeep = [], shellTris = [];
  const vtxTop = new Float32Array(vertexCount).fill(-1);
  const v = new Vector3(), n = new Vector3(), dir = new Vector3();
  const okAt = new Int8Array(vertexCount).fill(-1);
@@ -192,14 +246,14 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
   if (okAt[i] >= 0) return okAt[i] === 1;
   v.fromArray(points, i * 3); dir.subVectors(v, skull).normalize(); n.fromArray(normals, i * 3);
   const lateral = Math.abs(dir.dot(earAxis));
-  const ok = n.dot(dir) > .45 && !(maskOf[i] < .12 && lateral > .45);
+  const ok = n.dot(dir) > .3 && lateral < .97;
   okAt[i] = ok ? 1 : 0;
   return ok;
  };
  const topAt = i => {
   if (vtxTop[i] >= 0) return vtxTop[i];
   v.fromArray(points, i * 3); n.subVectors(v, skull).normalize();
-  return vtxTop[i] = topOf(Math.abs(n.dot(earAxis)), n.dot(front), rise(v), cut);
+  return vtxTop[i] = topOf(Math.abs(n.dot(earAxis)), n.dot(front), rise(v), cut) * earClear(v);
  };
  const shellMaskUv = [], info = new Map(), dupes = new Map();
  const vertexInfo = vertex => {
@@ -210,22 +264,24 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
   v.fromArray(points, vertex * 3); dir.subVectors(v, skull).normalize();
   const lift = height(dir, coverage, tv, rise(v));
   n.fromArray(normals, vertex * 3);
-  v.addScaledVector(n, lift - .0008 + (cut.base || 0));
+  v.addScaledVector(n, Math.max(lift, .0004) + (cut.base || 0));
   dir.subVectors(v, centre).normalize();
   const lon = Math.atan2(dir.dot(earAxis), dir.dot(front)) / (Math.PI * 2) + .5, lat = Math.acos(Math.max(-1, Math.min(1, dir.dot(up)))) / Math.PI;
   const tone = .9 + .2 * rand();
-  rec = {p: [v.x, v.y, v.z], n: [n.x, n.y, n.z], lon, lat, m: [uv.getX(vertex), uv.getY(vertex)], c: [base.r * tone, base.g * tone, base.b * tone]};
+  rec = {p: [v.x, v.y, v.z], n: [n.x, n.y, n.z], lon, lat, keep: tv, m: [uv.getX(vertex), uv.getY(vertex)], c: [base.r * tone, base.g * tone, base.b * tone]};
   info.set(vertex, rec);
   return rec;
  };
  const emit = (rec, lon) => {
-  shellPos.push(...rec.p); shellNrm.push(...rec.n); shellCol.push(...rec.c); shellMaskUv.push(...rec.m);
+  shellPos.push(...rec.p); shellNrm.push(...rec.n); shellCol.push(...rec.c); shellMaskUv.push(...rec.m); shellKeep.push(rec.keep);
   shellUv.push(lon * cut.uv[0], rec.lat * cut.uv[1]);
   return shellPos.length / 3 - 1;
  };
  for (let at = 0; at < triangles.length; at += 3) {
   const tri = [triangles[at], triangles[at + 1], triangles[at + 2]];
-  if (cut.mass === false || !tri.every(onSkull) || tri.every(i => topAt(i) < .02)) continue;
+  // every scalp triangle is kept; the per-texel cut (below) draws the edge, so it never follows mesh steps
+  if (cut.mass === false || !tri.every(onSkull)) continue;
+  shellTris.push(tri[0], tri[1], tri[2]);
   const recs = tri.map(vertexInfo);
   // the wrap-around at the back of the head: give that triangle its own copies so the texture does not squeeze
   const lons = recs.map(r => r.lon), wraps = Math.max(...lons) - Math.min(...lons) > .5;
@@ -260,7 +316,7 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
   rootPoint.set(0, 0, 0).addScaledVector(a.fromArray(points, i0 * 3), w0).addScaledVector(b.fromArray(points, i1 * 3), r1).addScaledVector(c.fromArray(points, i2 * 3), r2);
   rootNormal.set(0, 0, 0).addScaledVector(a.fromArray(normals, i0 * 3), w0).addScaledVector(b.fromArray(normals, i1 * 3), r1).addScaledVector(c.fromArray(normals, i2 * 3), r2).normalize();
   dir.subVectors(rootPoint, skull).normalize();
-  const top = topOf(Math.abs(dir.dot(earAxis)), dir.dot(front), rise(rootPoint), cut);
+  const top = topOf(Math.abs(dir.dot(earAxis)), dir.dot(front), rise(rootPoint), cut) * earClear(rootPoint);
   if (top < .9 || coverage < .7) continue;
   if (rootNormal.dot(dir) < .5) continue;   // not on the outer skull (ears, creases)
   const h = height(dir, coverage, top, rise(rootPoint));
@@ -320,18 +376,50 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
  shell.setAttribute("uv", new Float32BufferAttribute(shellUv, 2));
  shell.setAttribute("color", new Float32BufferAttribute(shellCol, 3));
  shell.setAttribute("maskUv", new Float32BufferAttribute(shellMaskUv, 2));
+ shell.setAttribute("uv1", new Float32BufferAttribute(shellMaskUv, 2));   // body UVs, for the cut map
  shell.setIndex(new Uint32BufferAttribute(shellIdx, 1));
- shell.computeVertexNormals();
+ // keep the head's own smooth normals: recomputing them would crease the wrap-around seam at the back
  shell.computeBoundingSphere();
  const shellMaterial = new MeshStandardMaterial({name: "Hair mass", vertexColors: true, map: shade, normalMap, normalScale: new Vector2(cut.normal, cut.normal), roughness: cut.rough, metalness: 0});
  // a crisp hairline: the scalp mask cuts the mass per pixel (a clean line-up, not triangle steps)
  const maskTexture = hairlineTexture(maskImage);
- shellMaterial.onBeforeCompile = shader => {
-  shader.uniforms.zhMask = {value: maskTexture};
-  shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 maskUv; varying vec2 vZhMask;").replace("#include <uv_vertex>", "#include <uv_vertex>\nvZhMask = maskUv;");
-  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D zhMask; varying vec2 vZhMask;").replace("void main() {", "void main() {\n if (texture2D(zhMask, vZhMask).r < .42) discard;");
- };
- shellMaterial.customProgramCacheKey = () => "zerconda-hair-mass";
+ // Where this cut has hair, worked out for every texel of the scalp from the real head shape
+ // (not per triangle), then softened slightly: the edge is a smooth curve at any distance.
+ const cutTexture = (() => {
+  const S = 512, val = new Float32Array(S * S), P = new Vector3(), D = new Vector3();
+  const A = new Vector3(), B = new Vector3(), C = new Vector3();
+  for (let t = 0; t < shellTris.length; t += 3) {
+   const [i0, i1, i2] = [shellTris[t], shellTris[t + 1], shellTris[t + 2]];
+   const x0 = uv.getX(i0) * S, y0 = uv.getY(i0) * S, x1 = uv.getX(i1) * S, y1 = uv.getY(i1) * S, x2 = uv.getX(i2) * S, y2 = uv.getY(i2) * S;
+   const den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+   if (Math.abs(den) < 1e-9) continue;
+   A.fromArray(points, i0 * 3); B.fromArray(points, i1 * 3); C.fromArray(points, i2 * 3);
+   const minX = Math.max(0, Math.floor(Math.min(x0, x1, x2)) - 1), maxX = Math.min(S - 1, Math.ceil(Math.max(x0, x1, x2)) + 1);
+   const minY = Math.max(0, Math.floor(Math.min(y0, y1, y2)) - 1), maxY = Math.min(S - 1, Math.ceil(Math.max(y0, y1, y2)) + 1);
+   for (let py = minY; py <= maxY; py++) for (let px = minX; px <= maxX; px++) {
+    const cx = px + .5, cy = py + .5;
+    let w0 = ((y1 - y2) * (cx - x2) + (x2 - x1) * (cy - y2)) / den, w1 = ((y2 - y0) * (cx - x2) + (x0 - x2) * (cy - y2)) / den, w2 = 1 - w0 - w1;
+    if (w0 < -.08 || w1 < -.08 || w2 < -.08) continue;
+    P.set(0, 0, 0).addScaledVector(A, w0).addScaledVector(B, w1).addScaledVector(C, w2);
+    D.subVectors(P, skull).normalize();
+    const k = topOf(Math.abs(D.dot(earAxis)), D.dot(front), rise(P), cut) * earClear(P) * smooth(.62, .8, maskAt(mask, cx / S, cy / S));
+    const at = py * S + px;
+    if (k > val[at]) val[at] = k;
+   }
+  }
+  const raw = document.createElement("canvas"); raw.width = raw.height = S;
+  const rc = raw.getContext("2d"), img = rc.createImageData(S, S);
+  for (let i = 0; i < val.length; i++) { const g = Math.round(val[i] * 255); img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = g; img.data[i * 4 + 3] = 255; }
+  rc.putImageData(img, 0, 0);
+  const soft = document.createElement("canvas"); soft.width = soft.height = S;
+  const sc = soft.getContext("2d"); sc.filter = "blur(1.5px)"; sc.drawImage(raw, 0, 0);
+  const tex = new Texture(soft); tex.flipY = false; tex.channel = 1; tex.needsUpdate = true;
+  return tex;
+ })();
+ // the cut is a built-in alpha map + alpha test, so it survives the profile preview's material copies
+ shellMaterial.alphaMap = cutTexture;
+ shellMaterial.alphaTest = .5;
+ cutTextures.set(shellMaterial, cutTexture);
  // a buzz cut lets the scalp show through the stubble
  if (cut.opacity) { shellMaterial.transparent = true; shellMaterial.opacity = cut.opacity; shellMaterial.depthWrite = false; }
  const shellMesh = new Mesh(shell, shellMaterial);
@@ -353,7 +441,7 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
    const lateral = Math.abs(dir.dot(earAxis)), r = rise(v);
    let density = 1;
    if (cut.stubble === "fade") { const line = lineOf(lateral, dir.dot(front), cut); density = smooth(line - .3, line + .04, r); }
-   density *= smooth(.42, .85, maskOf[vertex]) * edgeOf(lateral, dir.dot(front), r);   // a soft natural hairline, not a hard edge
+   density *= smooth(.42, .85, maskOf[vertex]) * edgeOf(lateral, dir.dot(front), r) * earClear(v.fromArray(points, vertex * 3));   // a soft natural hairline, not a hard edge
    n.fromArray(normals, vertex * 3);
    v.addScaledVector(n, .0005);
    sp.push(v.x, v.y, v.z); sn.push(n.x, n.y, n.z);
@@ -384,8 +472,6 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
    g.setIndex(new Uint32BufferAttribute(si, 1));
    g.computeBoundingSphere();
    const mat = new MeshStandardMaterial({name: "Stubble", vertexColors: true, alphaMap: stubbleAlpha(), transparent: true, depthWrite: false, roughness: .9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
-   mat.onBeforeCompile = shellMaterial.onBeforeCompile;
-   mat.customProgramCacheKey = () => "zerconda-hair-stubble";
    const stubble = new Mesh(g, mat);
    stubble.renderOrder = 2;
    layers.push(stubble);
@@ -399,10 +485,12 @@ export function buildSharedCurls(root, maskImage, {color = "#211c1a", seed = 7, 
  return layers[0];
 }
 
+const cutTextures = new WeakMap();   // kept out of userData: avatar copies turn userData into plain JSON
 let hairlineTex = null;
 function hairlineTexture(image) {
- if (hairlineTex?.image === image) return hairlineTex;
- hairlineTex = new Texture(image);
+ if (hairlineTex?.userData.source === image) return hairlineTex;
+ hairlineTex = new Texture(smoothMask(image));
+ hairlineTex.userData.source = image;
  hairlineTex.flipY = false;   // glTF UVs
  hairlineTex.needsUpdate = true;
  return hairlineTex;
@@ -414,6 +502,6 @@ export function removeSharedCurls(root) {
  for (const mesh of old) {
   mesh.parent?.remove(mesh);
   // A cloned avatar shares its source's curls geometry; only the builder frees it.
-  if (mesh.userData.curlsOwner === root.uuid) { mesh.geometry.dispose(); mesh.material.map = mesh.material.normalMap = null; mesh.material.dispose(); }
+  if (mesh.userData.curlsOwner === root.uuid) { mesh.geometry.dispose(); cutTextures.get(mesh.material)?.dispose(); mesh.material.map = mesh.material.normalMap = null; mesh.material.dispose(); }
  }
 }

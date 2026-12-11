@@ -3,10 +3,10 @@
 // settings, skin texture, eyes, hair and facial hair, so every clothing item
 // fits every preset.
 import {CanvasTexture, Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3} from "three";
-import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261210-cuts7";
+import {buildSharedCurls, removeSharedCurls, CURLS_MESH, HAIR_CUT_STYLES} from "./avatar-curls.js?v=20261210-cuts22";
 
-export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v71";
-export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v71";
+export const SHARED_MALE_ASSET = "./assets/zerconda-male-v2.glb?v=20261208-v72";
+export const SHARED_FEMALE_ASSET = "./assets/zerconda-female-v1.glb?v=20261208-v72";
 export const SHARED_TEMPLATE_MODEL = "resident-10";
 
 // Test switch: ?avatars=shared (remembered) shows the presets in the profile.
@@ -222,7 +222,7 @@ function followBodyShape(root, body) {
 const textures = new Map();
 function texture(file, color = true) {
  if (!textures.has(file)) {
-  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v71", () => {
+  const map = new TextureLoader().load(SKIN_DIR + file + "?v=20261208-v72", () => {
    // Views that only draw on demand redraw once the image is in.
    try { dispatchEvent(new Event("zerconda-avatar-texture")); } catch {}
   });
@@ -565,7 +565,8 @@ export function applySharedAvatarHair(root, hair = {}) {
  if (built) {
   root.userData.zmCurls = {color, style, key: root.userData.zmCurls?.key ?? null};
   updateCurls(root);
- } else if (root.userData.zmCurls) {
+ } else {
+  // always clear: a copied avatar can carry the hair meshes without the state that made them
   root.userData.zmCurls = null;
   removeSharedCurls(root);
  }
