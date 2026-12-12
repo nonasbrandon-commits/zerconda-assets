@@ -32,5 +32,17 @@ The women's leggings are cut from the shared body itself (original, CC0), modell
 ## Barber pole (barber-pole-v1.glb)
 "Barbers Pole" by Vinny Passmore (https://sketchfab.com/HPrendering), https://sketchfab.com/3d-models/barbers-pole-e5eb506d8d5c4cd5a775028a4a3e1d58 — licensed CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Textures converted to WebP and mesh compressed with meshopt.
 
-## Orientation film (zerconda-orientation-v4.mp4) and Jackie's voice line
+## Orientation film (zerconda-orientation-v5.mp4) and Jackie's voice line
 Presented by the same woman as the museum history film: her voice was cloned from that film's soundtrack with F5-TTS (fal.ai) and her talking was animated from a still of that film with InfiniTalk (fal.ai). The background pictures are Zerconda's own in-game views, enhanced with FLUX image-to-image (fal.ai). Jackie's greeting uses the Kokoro text-to-speech model (fal.ai); her "sit back, relax" and "time to explore Zerconda" lines are F5-TTS (fal.ai) cloned from that greeting.
+
+## Museum table and chairs (table-and-chairs-v1.glb)
+"Table and Chairs" by KodaWowo (https://sketchfab.com/3d-models/table-and-chairs-7a7b79c097bb4d5fbbe338d02ff352c7), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Supplied by the owner; textures resized and compressed.
+
+## The Virus exhibit (virus-bear-3d-v2.glb, virus-plaque-v1.webp)
+3D bear made with Hunyuan3D (fal.ai) from the owner's reference sheet, with its fur texture painted from the sheet's own views; the plaque artwork is taken from the same sheet. The glass case, brass base and crown are built in the game.
+
+## Services reception clerk (receptionist-yes-*-v1.mp3, desk-phone-ring-v1.mp3)
+The clerk is the owner's curly-updo business woman (curly-updo-business-walk-v314.glb), posed in the game to hold a desk-phone handset. Her lines are ElevenLabs voices (via fal.ai); the desk-phone ring is synthesized for Zerconda.
+
+## Z View history display (zview-history-panel-v1.webp)
+Layout follows the owner's reference; the large tower photo is an in-game Zerconda picture, and the three small photos were made with FLUX (fal.ai).

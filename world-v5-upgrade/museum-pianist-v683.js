@@ -18,7 +18,7 @@ export function createMuseumPianist(parent,{colliders}){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  let rig=null,loading=false,ready=false,retryAt=0,error=null,lastPlaying=null,lastTime=-1;
  const bench=new T.Group();
- bench.position.z=1.45;
+ bench.position.z=1.33;
  const cushion=new T.MeshStandardMaterial({color:'#24211e',roughness:.72}),wood=new T.MeshStandardMaterial({color:'#1d1815',roughness:.33});
  function piece(w,h,d,x,y,z,material){
   const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);
@@ -51,7 +51,7 @@ export function createMuseumPianist(parent,{colliders}){
   if(!hips)throw Error('Pianist rig is missing its hips');
   const performer=new T.Group();
   performer.rotation.y=Math.PI;
-  performer.position.set(0,0,1.47);
+  performer.position.set(0,0,1.35);
   performer.add(person);stage.add(performer);
   stage.updateWorldMatrix(true,true);
   performer.position.y+=.555-localPoint(hips).y;
@@ -106,7 +106,8 @@ export function createMuseumPianist(parent,{colliders}){
    const elbow=shoulder.clone().addScaledVector(toward,along).addScaledVector(pole,offset);
    aim(upper,fore,elbow);
    aim(fore,hand,wrist);
-   if(finger)aim(hand,finger,wrist.clone().add(new T.Vector3(0,playing?-.035-.033*Math.sin(pulse*Math.PI):-.022,-.18)));
+   // keep the hand in line with the forearm (only a slight natural drop) instead of a sharp wrist bend
+   if(finger){const along2=wrist.clone().sub(elbow).normalize();aim(hand,finger,wrist.clone().addScaledVector(along2,.18).add(new T.Vector3(0,playing?-.012-.012*Math.sin(pulse*Math.PI):-.01,0)))}
    const note=Math.floor(beat*(right?1:2));
    const lead=fingering[(note+(right?0:3))%fingering.length];
    const strike=playing?Math.sin(pulse*Math.PI)**2:0;
