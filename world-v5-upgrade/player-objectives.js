@@ -1,4 +1,4 @@
-import {createObjectiveStore} from './objective-store.js?v=20261205-admin-objectives';
+import {createObjectiveStore} from './objective-store.js?v=20261211-objective-redo';
 
 export function renderPlayerObjectives(panel, {onClose, store = createObjectiveStore()}) {
   const document = panel.ownerDocument;
@@ -35,8 +35,23 @@ export function renderPlayerObjectives(panel, {onClose, store = createObjectiveS
     }
     const checks = [];
     if (showingCompleted && objectives.length) {
-      const list = element('ul', panel);
-      for (const {text} of objectives) element('li', list, text);
+      objectives.forEach((objective, index) => {
+        const row = element('div', panel);
+        row.className = 'z-objective-row';
+        row.style.cssText = 'display:flex;align-items:center;gap:10px;justify-content:space-between';
+        element('span', row, objective.text);
+        const redo = button(row, 'Redo', () => {
+          try {
+            const back = store.redo(objective.id);
+            render({message: back ? 'Objective moved back to your objectives.' : '', focusIndex: index});
+          } catch {
+            status.textContent = 'Could not redo that objective. Try again.';
+          }
+        });
+        redo.setAttribute('aria-label', 'Redo: ' + objective.text);
+        redo.style.flex = '0 0 auto';
+        checks.push(redo);
+      });
     } else {
       objectives.forEach((objective, index) => {
         const row = element('div', panel);

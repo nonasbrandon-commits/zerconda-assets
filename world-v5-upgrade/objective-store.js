@@ -73,6 +73,15 @@ export function createObjectiveStore({storage = browserStorage(), isAdmin = () =
       storage.removeItem(key);
       return true;
     },
+    redo(id) {
+      const done = read(completionsPrefix + id);
+      if (!done) return false;
+      const {completedAt, ...entry} = done;
+      if (!read(assignmentsPrefix + id)) write(assignmentsPrefix + id, entry);
+      storage.removeItem(completionsPrefix + id);
+      globalThis.dispatchEvent?.(new CustomEvent('zerconda-objective-redo', {detail: {id}}));
+      return true;
+    },
     complete(id) {
       const entry = read(assignmentsPrefix + id);
       if (!entry || read(completionsPrefix + id)) return false;

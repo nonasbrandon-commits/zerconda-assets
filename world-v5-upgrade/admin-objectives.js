@@ -1,4 +1,4 @@
-import {createObjectiveStore,OBJECTIVE_TEXT_LIMIT} from './objective-store.js?v=20261205-admin-objectives';
+import {createObjectiveStore,OBJECTIVE_TEXT_LIMIT} from './objective-store.js?v=20261211-objective-redo';
 
 export function createAdminObjectives({storage=localStorage,isAdmin=()=>false}={}) {
  const objectives=createObjectiveStore({storage,isAdmin});
