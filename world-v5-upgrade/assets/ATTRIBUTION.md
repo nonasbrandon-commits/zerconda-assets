@@ -46,3 +46,6 @@ The clerk is the owner's curly-updo business woman (curly-updo-business-walk-v31
 
 ## Z View history display (zview-history-panel-v1.webp)
 Layout follows the owner's reference; the large tower photo is an in-game Zerconda picture, and the three small photos were made with FLUX (fal.ai).
+
+- infected-pet-3d-v1.glb / infected-pet-plaque-v1.webp — "The Infected Pet" museum exhibit, generated from the owner's supplied reference sheet with Hunyuan3D v2 (fal.ai) and texture-baked from the sheet's views; plaque lettered from the owner's sheet.
+- museum-greeter-v516.glb — the owner-supplied museum greeter scan, texture atlas re-packed with padding (xatlas) and bright seam specks removed to stop sparkle.

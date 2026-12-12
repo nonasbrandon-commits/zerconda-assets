@@ -16,9 +16,9 @@ export const REAL_ESTATE_ALLEYS=[1,-1].map((side,index)=>({
  initialPickup:-2+index,
  roads:['Westhaven Avenue','Museum approach'],
  ...(index===0?{
-  startOpening:{x0:-468.5,x1:-464,z0:-143.1,z1:-137.9},
-  apronRects:[[-468.5,-464,-143.1,-137.9],[-432,-427.5,-143.1,-137.9]],
-  fillRects:[[-464,-432,-145.3,-135.7]]
+  startOpening:{x0:-468.5,x1:-464,z0:-145.3,z1:-135.7},
+  apronRects:[[-468.5,-464,-145.3,-135.7],[-432,-427.5,-145.3,-135.7]],
+  fillRects:[[-464,-432,-146.4,-135.1]]
  }:{shareRoadId:'real-estate-alley'})
 }));
 
@@ -39,7 +39,7 @@ export function addRealEstateCrossings(root,{asphalt,paving,ground}){
   mesh.name=name;mesh.receiveShadow=true;root.add(mesh);
  }
  for(const [x0,x1,curbX] of [[-468.5,-464,-468.5],[-432,-427.5,-427.5]]){
-  surface(curbX-.32,curbX+.32,-143.12,-137.88,ground-.003,asphalt,'Real estate alley · sealed road join');
-  surface(x0,x1,-143.12,-137.88,ground+.001,crossingMaterial,'Real estate alley · level sidewalk crossing');
+  surface(curbX-.32,curbX+.32,-145.32,-135.68,ground-.003,asphalt,'Real estate alley · sealed road join');
+  surface(x0,x1,-145.32,-135.68,ground+.001,crossingMaterial,'Real estate alley · level sidewalk crossing');/* full-width driveway: the alley meets the street across its whole width */
  }
 }
