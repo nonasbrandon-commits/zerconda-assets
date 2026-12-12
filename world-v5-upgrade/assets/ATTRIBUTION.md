@@ -52,3 +52,6 @@ Layout follows the owner's reference; the large tower photo is an in-game Zercon
 
 ## Umbrella bushes (umbrella-bushes-v1.glb)
 The owner's supplied "realistic bush/tree collection (dwarf umbrella)" model, slimmed for the game (textures 1024 px WebP, meshes simplified, meshopt). Used for the four bushes along the mulch strip at My home 3.
+
+## Z Bike Shop (zbike-*.webp)
+The sign, both storefront murals, the neon bike, the three side paintings and the gear wall are cropped from the owner's Z Bike Shop reference sheet and mockup, then upscaled with Real-ESRGAN (fal.ai). The building, bikes, counter, shelving and landscaping are built in the game; stone and walnut are Poly Haven (CC0); shrubs and planters reuse the game's existing models.
