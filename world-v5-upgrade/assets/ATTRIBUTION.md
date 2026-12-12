@@ -55,3 +55,6 @@ The owner's supplied "realistic bush/tree collection (dwarf umbrella)" model, sl
 
 ## Z Bike Shop (zbike-*.webp)
 The sign, both storefront murals, the neon bike, the three side paintings and the gear wall are cropped from the owner's Z Bike Shop reference sheet and mockup, then upscaled with Real-ESRGAN (fal.ai). The building, bikes, counter, shelving and landscaping are built in the game; stone and walnut are Poly Haven (CC0); shrubs and planters reuse the game's existing models.
+
+## Hedge (owner-hedge-v1.glb)
+The owner's supplied hedge model (textures converted to WebP, meshopt). Used for the hedge row at My home 3.
